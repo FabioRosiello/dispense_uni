@@ -1,7 +1,8 @@
 \chapter{Angular avanzato}
 
 Sappiamo che cosa sono i componenti, come si usa il Router integrato e come
-gestire \code{@Input} e \code{@Output}. In questo capitolo vediamo altre
+gestire gli \code{input()} e gli \code{output()} dei componenti. In questo
+capitolo vediamo altre
 funzionalità importanti del framework: i \textbf{form}, i \textbf{servizi} e
 l'iniezione delle dipendenze, la \textbf{protezione delle rotte}, il
 \textbf{client HTTP} e i \textbf{signal}.
@@ -19,6 +20,33 @@ dell'utente. In Angular si possono gestire in due modi:
         \textbf{esplicitamente} nel componente.
 \end{itemize}
 
+\subsection{Una pagina di login}
+
+Aggiungiamo all'applicazione un form di login. Per prima cosa creiamo il
+componente:
+
+\begin{console}[Terminale]
+$ ng generate component login
+\end{console}
+
+Poi lo associamo a una nuova rotta, sul percorso \code{/login}, e infine
+aggiungiamo un collegamento nel template di \code{AppComponent}, prima di
+\code{<router-outlet/>}:
+
+\begin{affianco}[0.42][c]
+\begin{lstlisting}[style=ts, name=app.routes.ts]
+{ // nuova rotta in app.routes.ts
+  path: "login",
+  title: "Login",
+  component: LoginComponent
+}
+\end{lstlisting}
+\risultato
+\begin{lstlisting}[style=html, name=app.component.ts (template)]
+<a routerLink="/login" routerLinkActive="active">Login</a>
+\end{lstlisting}
+\end{affianco}
+
 \subsection{Form guidati dal template}
 
 \begin{lstlisting}[style=ts, name=login.component.ts]
@@ -27,7 +55,6 @@ import { FormsModule } from '@angular/forms';
 
 @Component({
   selector: 'app-login',
-  standalone: true,
   imports: [FormsModule],
   templateUrl: './login.component.html',
   styleUrl: './login.component.scss'
@@ -37,6 +64,12 @@ export class LoginComponent {
   pass: string = "";
 }
 \end{lstlisting}
+
+Per usare \code{ngModel} il componente deve importare \code{FormsModule}. Nelle
+slide i metadati contengono \codel{template: './login.component.html'}: per un
+template in un file a parte serve però \code{templateUrl}, perché
+\code{template} prenderebbe il percorso come testo del template, e la pagina
+mostrerebbe la scritta \guillemotleft ./login.component.html\guillemotright.
 
 \begin{affianco}[0.52][c]
 \codicepiccolo
@@ -99,7 +132,6 @@ import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 
 @Component({
   selector: 'app-login',
-  standalone: true,
   imports: [ReactiveFormsModule],
   templateUrl: './login.component.html',
   styleUrl: './login.component.scss'
@@ -161,9 +193,15 @@ export class LoginComponent {
 \end{immagine}
 \end{affianco}
 
-Qui la struttura del form è dichiarata esplicitamente nella classe: è più
-verboso, ma rende il form ispezionabile e testabile dal codice, e permette di
-aggiungere validatori in modo strutturato.
+Qui la struttura del form è dichiarata esplicitamente nella classe: un
+\code{FormGroup} raccoglie i \code{FormControl}, uno per campo, e
+\code{loginForm.value} contiene in ogni momento i valori di tutti i campi. Nel
+template, \code{[formGroup]} lega il form al gruppo e \code{formControlName}
+lega ogni campo al suo controllo. All'invio del form (pulsante
+\textit{Submit}) scatta l'evento \code{ngSubmit}, che qui invoca
+\code{onSubmit()}. È più verboso del form guidato dal template, ma rende il form
+ispezionabile e testabile dal codice, e permette di aggiungere validatori in
+modo strutturato.
 
 \section{Servizi e iniezione delle dipendenze}
 
@@ -193,9 +231,19 @@ dipendenze (gestito generalmente da Angular).
 
 \subsection{Creare un servizio}
 
-\begin{lstlisting}[style=shell]
-ng generate service calculator
-\end{lstlisting}
+Anche il codice di partenza di un servizio lo prepara la CLI:
+
+\begin{console}[Terminale]
+$ ng generate service calculator --type=service
+CREATE src/app/calculator.service.spec.ts (377 bytes)
+CREATE src/app/calculator.service.ts (122 bytes)
+\end{console}
+
+Come per i componenti (capitolo 22), nelle slide il comando è senza opzioni e i
+file hanno il suffisso \code{.service}: con la CLI 21 si ottengono quei nomi
+aggiungendo \code{--type=service}, altrimenti nasce \code{calculator.ts}, con la
+classe \code{Calculator}. Al servizio generato, inizialmente vuoto, aggiungiamo
+un metodo:
 
 \begin{affianco}[0.46][c]
 \codicepiccolo
@@ -228,12 +276,15 @@ export class CalculatorService {
 \end{immagine}
 \end{affianco}
 
-Il decoratore \code{@Injectable} marca la classe come qualcosa che può essere
-iniettato in un componente come dipendenza.
+Il decoratore \code{@Injectable} marca \code{CalculatorService} come qualcosa
+che può essere iniettato in un componente come dipendenza. Con
+\code{providedIn: 'root'} il servizio è disponibile in tutta l'applicazione,
+tramite l'\textbf{iniettore radice}: Angular ne crea una sola istanza, la prima
+volta che qualcuno la chiede, e consegna sempre quella.
 
 \subsection{Iniettare un servizio}
 
-Ci sono due modi. Con la funzione \code{inject()}:
+Ci sono due modi. Il primo è la funzione \code{inject()}:
 
 \begin{affianco}[0.6][c]
 \codicepiccolo
@@ -243,8 +294,9 @@ import { CalculatorService } from '../calculator.service';
 
 @Component({
   selector: 'app-home-page',
-  standalone: true,
+  imports: [],
   template: "<p>The sum is <strong>{{sum}}</strong></p>",
+  styleUrl: './home-page.component.scss'
 })
 export class HomePageComponent {
   private calculatorService = inject(CalculatorService);
@@ -258,14 +310,29 @@ export class HomePageComponent {
 \wtnota{$1234 + 4321 = 5555$}
 \end{affianco}
 
-Oppure dichiarandolo nel costruttore della classe:
+Il secondo è dichiarare la dipendenza come parametro del costruttore della
+classe: Angular vede il tipo del parametro e passa l'istanza giusta.
 
 \begin{lstlisting}[style=ts, name=home-page.component.ts]
 export class HomePageComponent {
-  constructor(private calculatorService: CalculatorService) {}
-  sum = this.calculatorService.sum(1234, 4321);
+  sum = 0;
+  constructor(private calculatorService: CalculatorService) {
+    this.sum = this.calculatorService.sum(1234, 4321);
+  }
 }
 \end{lstlisting}
+
+Scrivere \code{private} davanti al parametro lo trasforma in una proprietà
+della classe (\code{this.calculatorService}), assegnata quando parte il
+costruttore. Per questo la somma si calcola \textbf{dentro} il costruttore:
+scritta come inizializzazione del campo,
+\codel{sum = this.calculatorService.sum(1234, 4321)}, verrebbe eseguita
+\textbf{prima}, quando \code{this.calculatorService} non esiste ancora, e la
+compilazione si fermerebbe con l'errore TS2729, \textit{\guillemotleft Property
+'calculatorService' is used before its initialization\guillemotright}. Con
+\code{inject()} il problema non si pone, perché il servizio è a sua volta un
+campo, inizializzato prima di \code{sum}: è uno dei motivi per cui oggi
+\code{inject()} è la forma preferita.
 
 In nessuno dei due casi il componente costruisce il servizio con \code{new}: è
 precisamente questo il punto dell'iniezione delle dipendenze, e ciò che rende il
@@ -283,9 +350,32 @@ Le guardie si indicano come proprietà degli oggetti \code{Route}. Se ne possono
 specificare più di una: Angular le esegue \textbf{in parallelo}, e l'azione è
 consentita solo se tutte restituiscono \code{true}.
 
-\begin{lstlisting}[style=shell]
-ng generate guard authorization
+\subsection{Creare una guardia}
+
+\begin{console}[Terminale]
+$ ng generate guard authorization --type-separator=.
+? Which type of guard would you like to create? CanActivate
+CREATE src/app/authorization.guard.spec.ts (497 bytes)
+CREATE src/app/authorization.guard.ts (137 bytes)
+\end{console}
+
+La CLI chiede quale tipo di guardia creare: scegliamo \code{CanActivate}, che
+decide se si può \textbf{attivare} una rotta, cioè navigare verso di essa.
+(L'opzione \code{--type-separator=.} dà ai file i nomi delle slide; senza, con la
+CLI 21, si chiamerebbero \code{authorization-guard.ts} e
+\code{authorization-guard.spec.ts}.) La guardia generata è una funzione che
+lascia sempre passare:
+
+\begin{lstlisting}[style=ts, name=authorization.guard.ts]
+import { CanActivateFn } from '@angular/router';
+
+export const authorizationGuard: CanActivateFn = (route, state) => {
+  return true;
+};
 \end{lstlisting}
+
+La completiamo così: se l'utente ha effettuato l'accesso la navigazione
+prosegue, altrimenti lo si rimanda alla pagina di login.
 
 \begin{lstlisting}[style=ts, name=authorization.guard.ts]
 import { inject } from '@angular/core';
@@ -304,6 +394,13 @@ export const authorizationGuard: CanActivateFn = (route, state) => {
   }
 };
 \end{lstlisting}
+
+La guardia ottiene con \code{inject()} il Router e un servizio
+\code{AuthService}, che supponiamo di avere già, con un metodo
+\code{isUserLoggedIn()}: \code{inject()} funziona anche qui, fuori da una
+classe, perché Angular esegue le guardie in un \textbf{contesto di iniezione}.
+Per proteggere una rotta, la guardia si elenca nella sua proprietà
+\code{canActivate}:
 
 \begin{affianco}[0.4][c]
 \begin{lstlisting}[style=ts, name=app.routes.ts]
@@ -359,17 +456,21 @@ Una guardia può restituire un valore booleano oppure un oggetto \code{UrlTree}:
 \section{HttpClient}
 
 Angular fornisce una API per effettuare richieste HTTP, implementata nella
-classe di servizio \code{HttpClient}. Va configurata tramite iniezione delle
-dipendenze.
+classe di servizio \code{HttpClient}. Per usarla bisogna configurarla tramite
+l'iniezione delle dipendenze, aggiungendo i suoi provider con la funzione
+dedicata \code{provideHttpClient()}:
 
 \begin{lstlisting}[style=ts, name=app.config.ts]
 export const appConfig: ApplicationConfig = {
   providers: [
-    provideHttpClient(),
+    provideHttpClient(),   // i provider di HttpClient, con la funzione dedicata
     provideRouter(routes)
   ]
 };
 \end{lstlisting}
+
+A quel punto \code{HttpClient} si può ottenere come dipendenza dei nostri
+servizi e componenti, con \code{inject()} o dichiarandola nel costruttore:
 
 \begin{lstlisting}[style=ts, name=rest-backend.service.ts]
 import { HttpClient } from '@angular/common/http';
@@ -388,24 +489,18 @@ export class RestBackendService {
 \begin{lstlisting}[style=ts, name=cat-facts.component.ts]
 @Component({
   selector: 'app-cat-facts',
-  standalone: true,
-  template: `
-    <h1>Cat Facts</h1>
-    <button (click)="loadCatFact()">
-      Click here to load a cat fact
-    </button>
-    <p>{{catFact}}</p>
-  `
+  template: `<h1>Cat Facts</h1>
+    <button (click)="loadCatFact()">Click here to load a cat fact</button>
+    <p>{{catFact}}</p>`
 })
 export class CatFactsComponent {
   constructor(private http: HttpClient) {}
-
   catFact: string = "";
 
   loadCatFact() {
-    let url = "https://cat-fact.herokuapp.com/facts/random";
-    this.http.get<{ text: string }>(url).subscribe(data => {
-      this.catFact = data.text;
+    let url = "https://catfact.ninja/fact";
+    this.http.get<{fact: string, length: number}>(url).subscribe(data => {
+      this.catFact = data.fact;
     });
   }
 }
@@ -427,11 +522,39 @@ export class CatFactsComponent {
     {<p>\{\{catFact\}\}</p>};
   \draw[a] (c) -- (g);
   \draw[a] (g) -- node[mnota, right]{risposta JSON} (s);
-  \draw[a] (s) -- node[mnota, right]{\code{this.catFact = data.text}} (v);
+  \draw[a] (s) -- node[mnota, right]{\code{this.catFact = data.fact}} (v);
 \end{tikzpicture}
 \end{immagine}
 \end{affianco}
+
+\code{http.get(url)} prepara una richiesta \code{GET}; il parametro di tipo,
+\code{\{fact: string, length: number\}}, descrive a TypeScript la forma del
+JSON atteso (è una promessa che facciamo noi: nessuno controlla davvero la
+risposta). La richiesta parte con \code{subscribe}, e la callback riceve il
+corpo della risposta già convertito da JSON in oggetto.
 \end{esempio}
+
+\begin{warningbox}{{Con Angular 21 il dato va messo in un signal}}
+  Provato in un progetto nuovo di Angular 21, l'esempio così com'è non funziona
+  come ci si aspetta: dopo il clic il paragrafo resta vuoto, e il fatto compare
+  soltanto al successivo evento della pagina (per esempio un altro clic). Il
+  motivo sta nel modo in cui Angular decide quando aggiornare la vista, la
+  \textit{change detection} di cui parliamo fra poco: nelle applicazioni nuove,
+  una proprietà normale modificata dentro una callback asincrona non basta a
+  far partire l'aggiornamento. La soluzione è tenere il dato in un
+  \textbf{signal}, l'argomento che chiude il capitolo:
+
+\begin{lstlisting}[style=ts, name=cat-facts.component.ts]
+catFact = signal("");                       // nel template: {{catFact()}}
+
+loadCatFact() {
+  let url = "https://catfact.ninja/fact";
+  this.http.get<{fact: string, length: number}>(url).subscribe(data => {
+    this.catFact.set(data.fact);            // la vista si aggiorna subito
+  });
+}
+\end{lstlisting}
+\end{warningbox}
 
 \section{Observable}
 
@@ -457,6 +580,40 @@ molte operazioni asincrone.
   Parte subito, alla creazione. & Parte alla sottoscrizione. \\
 \end{tabular}
 \end{center}
+
+\subsection{Le Promise, un ripasso}
+
+Ricordiamo come si lavora con una Promise (capitolo 8), con un esempio in
+TypeScript che useremo come termine di paragone: due secondi dopo la creazione,
+la Promise si risolve con un numero casuale, se è minore di 0,5, altrimenti
+viene rifiutata.
+
+\begin{lstlisting}[style=ts, name=promise_example.ts]
+let promise: Promise<number> = new Promise((resolve, reject) => {
+  let num = Math.random();
+  setTimeout( () => {
+    if(num < 0.5){
+      resolve(num);
+    } else {
+      reject(new Error(`You were unlucky! ${num}`));
+    }
+  }, 2000); // esegue la callback dopo 2 secondi
+});
+
+promise.then( (data) => {
+  console.log(`Promise resolved returning ${data}`);
+}).catch( err => {
+  console.log(`Promise rejected with ${err}`);
+});
+\end{lstlisting}
+
+\begin{console}[Terminale]
+$ tsc promise_example.ts
+$ node promise_example.js
+Promise resolved returning 0.2703732464333106
+$ node promise_example.js
+Promise rejected with Error: You were unlucky! 0.7872686842566992
+\end{console}
 
 \subsection{Sottoscriversi a un Observable}
 
@@ -547,7 +704,11 @@ const observable = new Observable<number>((subscriber) => {
 \end{immagine}
 \end{affianco}
 
+Ci sottoscriviamo con lo stesso \code{subscribe} di prima, poi compiliamo ed
+eseguiamo due volte:
+
 \begin{console}[Terminale]
+$ tsc observables_example.ts
 $ node observables_example.js
 Observable emitted value 0.33397894647355697
 Observable finished emitting values
@@ -608,12 +769,21 @@ function helper(subscriber: Subscriber<number>, level: number) {
 \end{immagine}
 \end{affianco}
 
+Ogni secondo la funzione \code{helper} estrae un numero: se è minore di 0,8 lo
+emette con \code{next} e si richiama, un livello più in basso; superato il
+terzo livello chiude la sequenza con \code{complete}. Se invece esce un numero
+da 0,8 in su, \code{error} termina tutto in anticipo. Ecco due esecuzioni, con
+lo stesso \code{subscribe}:
+
 \begin{console}[Terminale]
 $ node multiple_values.js
 Observable emitted value 0.6982903488018062
 Observable emitted value 0.5713928193844571
 Observable emitted value 0.005029574874092724
 Observable finished emitting values
+$ node multiple_values.js
+Observable emitted value 0.09009756551320991
+Observable emitted an Error: Error: You were unlucky! 0.8901570954122466
 \end{console}
 
 \section{Interceptor}
@@ -655,10 +825,11 @@ export const appConfig: ApplicationConfig = {
 \end{affianco}
 
 Gli interceptor sono una forma di \textbf{middleware} supportata da
-\code{HttpClient}: stesso concetto dei middleware di Express visti nel capitolo
-13, ma applicato alle richieste \textbf{in uscita}. Sono funzioni che ricevono
-la richiesta corrente e una funzione \code{next}, che rappresenta il passo
-successivo della catena.
+\code{HttpClient}: lo stesso concetto dei middleware di Express visti nel
+capitolo 15, ma applicato alle richieste \textbf{in uscita}. In definitiva sono
+funzioni che ricevono due argomenti: la richiesta \code{HttpRequest} in uscita e
+una funzione \code{next}, che rappresenta il passo successivo della catena di
+interceptor (l'ultimo passo è l'invio vero e proprio).
 
 \begin{affianco}[0.62][c]
 \codicepiccolo
@@ -674,6 +845,13 @@ http://localhost:3000/todos
 \end{console}
 \end{affianco}
 
+Questo interceptor scrive nella console la URL di ogni richiesta e la passa,
+invariata, al passo successivo. Nelle slide la firma è abbreviata in
+\code{log(req: HttpRequest, next: HttpHandlerFn): Observable}: TypeScript però
+vuole il parametro di tipo di \code{HttpRequest}, che qui è \code{unknown}
+perché il corpo della richiesta può essere di qualunque tipo; il tipo
+restituito, \code{Observable<HttpEvent<unknown>>}, si può lasciar dedurre.
+
 Casi d'uso tipici:
 
 \begin{itemize}
@@ -683,26 +861,80 @@ Casi d'uso tipici:
   \item registrare le richieste in uscita.
 \end{itemize}
 
+Gli interceptor da usare si dichiarano quando si configura \code{HttpClient},
+con \code{withInterceptors}, come nel file \code{app.config.ts} visto sopra:
+l'ordine dell'array è l'ordine in cui le richieste li attraversano.
+
 \section{Change detection}
 
-Quando una proprietà di un componente cambia, il suo template viene aggiornato
-automaticamente da Angular. Aggiornare i template \textbf{solo quando serve} e
-farlo in modo efficiente (aggiornando solo le parti necessarie) è essenziale per
-le prestazioni di una SPA.
+Quando una proprietà di un componente (cioè il suo stato) cambia, il suo
+template viene aggiornato automaticamente da Angular. Aggiornare i template
+\textbf{solo quando serve}, e farlo in modo efficiente (aggiornando solo le
+parti necessarie), è essenziale per le prestazioni di una SPA.
 
-Come fa Angular a sapere quando deve aggiornare la vista?
+Ma come fa Angular a sapere quando deve aggiornare la vista disegnata?
 
 In sostanza, quando accade qualcosa nell'applicazione (eventi del DOM,
-operazioni asincrone) si attiva il meccanismo di \term{change detection}.
-Angular percorre tutti i componenti della gerarchia e, per ciascuno, verifica se
-il suo stato è cambiato e se il cambiamento influisce sulla vista; in tal caso
-aggiorna la porzione di DOM corrispondente al template del componente.
+operazioni asincrone, \ldots) si attiva il meccanismo di
+\term{change detection}. Angular percorre tutti i componenti della gerarchia e,
+per ciascuno, verifica se il suo stato è cambiato e se il cambiamento influisce
+sulla vista; in tal caso aggiorna la porzione di DOM corrispondente al template
+del componente. Non entreremo nei dettagli interni del meccanismo: chi vuole
+approfondire li trova nella documentazione.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[
+      c/.style={wtnodeplain, font=\FiraCodeNL\scriptsize, minimum width=2.3cm},
+      a/.style={-{Stealth[length=4pt,width=3.5pt]}, line width=0.7pt,
+        draw=neutral!45!black},
+      v/.style={mcod, anchor=north, align=center}]
+    \node[c] (app) at (0,0) {AppComponent};
+    \foreach \i in {1,...,4}
+      \node[c] (l\i) at (4,2.1-0.7*\i) {RouterLink};
+    \node[c] (o) at (4,-1.4) {RouterOutlet};
+    \foreach \x in {l1,l2,l3,l4,o} \draw[mramo] (app.east) -- (\x.west);
+    \node[wtnodeacc, font=\FiraCodeNL\scriptsize, inner sep=4pt] (cf) at (8.6,-1.4)
+      {CatFactsComponent};
+    \draw[mramo] (o.east) -- (cf.west);
+    \node[v, text=neutral!45!black] (prima) at ([yshift=-4pt]cf.south)
+      {\sout{catFact = "Very interesting fact about cats."}};
+    \node[v, text=accent!75!black] at ([yshift=-1pt]prima.south)
+      {catFact = "Cats are pretty great."};
+    \node[font=\Lato\scriptsize\bfseries, text=merr] (ev) at (8.6,0.35) {Evento!};
+    \draw[a, draw=merr] (ev.south) -- (cf.north);
+    \node[mnota, anchor=west] at (9.5,0.35) {(per esempio, la risposta HTTP)};
+  \end{tikzpicture}
+  \caption{Change detection: dopo l'evento Angular visita l'albero dei
+           componenti e ridisegna solo \textup{\code{CatFactsComponent}}, l'unico il
+           cui stato è cambiato.}
+  \label{fig:change-detection}
+\end{figure}
+
+\begin{infobox}{{Angular 21 e le applicazioni \guillemotleft zoneless\guillemotright}}
+  Per sapere quando \guillemotleft accade qualcosa\guillemotright, Angular si è
+  appoggiato per anni a una libreria, \textbf{zone.js}, che intercetta tutte le
+  operazioni asincrone della pagina (eventi, timer, richieste HTTP, \ldots):
+  dopo ognuna partiva il controllo dell'intero albero. Dalla versione 21 le
+  applicazioni create con \code{ng new} ne fanno a meno: si dicono
+  \textbf{zoneless} (non c'è più il file \code{polyfills.js} che si vedeva
+  nell'output di \code{ng serve} delle versioni precedenti). La change
+  detection parte allora solo quando Angular sa che qualcosa è cambiato: per
+  esempio dopo un evento gestito in un template, come \code{(click)}, o quando
+  cambia un \textbf{signal} letto da un template. Una proprietà normale
+  modificata in una callback asincrona non basta più: è il motivo per cui
+  l'esempio di Cat Facts va scritto con un signal, e uno dei motivi per cui i
+  signal, l'argomento della prossima sezione, sono diventati centrali.
+\end{infobox}
 
 \section{Signal}
 
-I \term{signal} sono stati introdotti in Angular 17. Tracciano in modo
-\textbf{granulare} come e dove lo stato viene usato nell'applicazione,
-permettendo ad Angular di ottimizzare ulteriormente gli aggiornamenti.
+I \term{signal} sono stati introdotti in Angular 17 (un'anteprima c'era già
+nella versione 16). Tracciano in modo \textbf{granulare} come e dove lo stato
+viene usato nell'applicazione, permettendo ad Angular di ottimizzare
+ulteriormente gli aggiornamenti. Ne abbiamo già incontrati due: il valore
+restituito da \code{input()} nel capitolo 22 è un signal, e lo era anche il
+\code{catFact} corretto di questo capitolo.
 
 \dfn{Signal}{
   Si può pensare a un \term{signal} come a una variabile capace anche di
@@ -727,7 +959,6 @@ import { Component, signal } from '@angular/core';
 
 @Component({
   selector: 'app-counter-signal',
-  standalone: true,
   template: `
     <h1>Counter with Signals</h1>
     <button (click)="handleClick()">Click to Increment</button>
@@ -736,7 +967,7 @@ import { Component, signal } from '@angular/core';
   `
 })
 export class CounterSignalComponent {
-  count = signal(0);
+  count = signal(0);   // il valore iniziale e' zero
 
   handleClick() { this.count.update(value => value + 1); }
   handleReset() { this.count.set(0); }
@@ -763,8 +994,10 @@ export class CounterSignalComponent {
 \end{immagine}
 \end{affianco}
 
-Nel template il signal si legge \textbf{invocandolo}: \code{count()}, non
-\code{count}.
+\code{signal(0)} restituisce una funzione: nel template il signal si legge
+\textbf{invocandolo}, \code{count()} e non \code{count}. \code{update} riceve
+una funzione che calcola il nuovo valore a partire dal vecchio; \code{set}
+sostituisce il valore e basta.
 
 \subsection{Signal calcolati}
 
@@ -776,9 +1009,12 @@ errore.
 
 \begin{affianco}[0.48][c]
 \begin{lstlisting}[style=ts]
+import { Component, signal, computed } from '@angular/core';
+
 export class CounterSignalComponent {
   count = signal(0);
   double = computed(() => this.count() * 2);
+  // resto del componente omesso
 }
 \end{lstlisting}
 
@@ -803,10 +1039,16 @@ export class CounterSignalComponent {
 \end{browser}
 \end{affianco}
 
+Nelle slide l'esempio completo importa soltanto \code{signal}: anche
+\code{computed}, come ogni funzione di Angular, va importata da
+\code{@angular/core}.
+
 \subsection{Effetti}
 
-Un \term{effetto} è una funzione che viene eseguita ogni volta che certi signal
-cambiano. Si crea con la funzione \code{effect()}.
+I signal notificano i consumatori interessati quando cambiano. Un
+\term{effetto} è una funzione che viene eseguita ogni volta che certi signal
+cambiano; si crea con la funzione \code{effect()} (anch'essa da importare da
+\code{@angular/core}), di solito nel costruttore del componente.
 
 \begin{affianco}[0.56][c]
 \codicepiccolo
@@ -1144,7 +1386,7 @@ export class TodoPageComponent {
   toastr      = inject(ToastrService);
   router      = inject(Router);
 
-  todos: TodoItem[] = [];
+  todos = signal<TodoItem[]>([]);   // un signal: vedi la change detection
 
   newTodoForm = new FormGroup({
     todo: new FormControl('', [Validators.required])
@@ -1152,7 +1394,7 @@ export class TodoPageComponent {
 
   ngOnInit() { this.fetchTodos(); }
 
-  fetchTodos() { /* ... */ }
+  fetchTodos() { /* ... this.todos.set(...) con i dati del server */ }
   handleTodoSubmit() { /* ... */ }
   handleDelete(id: number | undefined) { /* ... */ }
 }
@@ -1162,7 +1404,7 @@ export class TodoPageComponent {
 \codicepiccolo
 \begin{lstlisting}[style=html, name=todo-page.component.html]
 <ul>
-  @for (item of todos; track item.id) {
+  @for (item of todos(); track item.id) {
     <app-todo-item [todoItem]="item"
                    (delete)="handleDelete($event)"/>
   } @empty {
@@ -1187,14 +1429,14 @@ export class TodoPageComponent {
 
 \begin{lstlisting}[style=ts, name=todo-item.component.ts]
 export class TodoItemComponent {
-  @Input({ required: true }) todoItem: TodoItem;
-  @Output() delete: EventEmitter<number | undefined> = new EventEmitter();
+  todoItem = input.required<TodoItem>();
+  delete = output<number | undefined>();
 
   editLink = "";
   restBackend = inject(RestBackendService);
   toastr      = inject(ToastrService);
 
-  ngOnInit() { this.editLink = "/todos/" + this.todoItem?.id; }
+  ngOnInit() { this.editLink = "/todos/" + this.todoItem().id; }
 
   handleToggleDoneStatus() { /* ... */ }
   handleDelete() { /* ... */ }
@@ -1202,9 +1444,16 @@ export class TodoItemComponent {
 \end{lstlisting}
 
 \code{<app-todo-item>} è un componente a sé, responsabile di mostrare un singolo
-elemento: riceve il dato tramite \code{@Input} e comunica al padre la richiesta
-di cancellazione tramite \code{@Output}. È esattamente lo schema di
-comunicazione descritto nel capitolo precedente, applicato a un caso reale.
+elemento: riceve il dato tramite un \code{input()} e comunica al padre la
+richiesta di cancellazione tramite un \code{output()}. È esattamente lo schema
+di comunicazione descritto nel capitolo precedente, applicato a un caso reale.
+Con \code{input.required} l'input è \textbf{obbligatorio}: non ha un valore
+predefinito, e il padre deve sempre passarlo. Il metodo \code{ngOnInit}, in
+entrambi i componenti, è un \textit{hook} del ciclo di vita: Angular lo chiama
+una volta, dopo aver creato il componente e averne impostato gli input. È il
+posto giusto per il lavoro iniziale che ha bisogno degli input, come costruire
+\code{editLink}, o per avviare il caricamento dei dati, come
+\code{fetchTodos()}.
 
 \info{Il percorso completo}{
   Vale la pena fermarsi un momento a osservare che cosa abbiamo costruito: un
