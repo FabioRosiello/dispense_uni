@@ -79,6 +79,46 @@ Navigare verso una \guillemotleft pagina\guillemotright\ diversa non provoca un 
 completo: i dati necessari vengono recuperati da un backend (per esempio una API
 REST) e il JavaScript lato client costruisce dinamicamente la nuova pagina.
 
+Lo si vede bene con gli strumenti per sviluppatori. Nella
+figura~\ref{fig:spa-rete} la scheda \textit{Rete} è stata aperta dopo il
+caricamento iniziale della SPA che costruiremo fra poco, e poi si è navigato
+fra le viste \textit{Home}, \textit{About} e \textit{Web Technologies}: la URL
+e il contenuto cambiano, ma non parte \textbf{nessuna richiesta di rete}. Tutto
+avviene dentro il browser.
+
+\begin{figure}[H]
+  \centering
+  \begin{minipage}[t]{5.6cm}\vspace{0pt}
+    \begin{browser}[localhost:5173]
+      \wtlink{Home}\enspace\wtlink{About}\enspace\wtlink{Web Technologies}
+      \par\vspace{4pt}
+      {\Lora\bfseries\LARGE Home\par}\vspace{6pt}
+      Semplice contatore di clic\par\vspace{6pt}
+      \wtbottone{Clicks : 0}
+    \end{browser}
+  \end{minipage}\hspace{0.5cm}%
+  \begin{minipage}[t]{9.6cm}\vspace{0pt}
+  \begin{devtools}{Rete}
+    {\Lato\scriptsize
+    \colorbox{dtbar}{\makebox[\dimexpr\linewidth-2\fboxsep][l]{%
+      \color{neutral!45!black}\quad Filtra URL\hfill
+      \color{neutral!20!black}\wtcasella{1}\ Disattiva cache\quad}}\par
+    \noindent\hspace*{6pt}{\color{neutral!30!black}\colorbox{dtline}{Tutti}\quad
+      HTML\quad CSS\quad JS\quad XHR\quad Caratteri\quad Immagini\quad
+      Media\quad WS\quad Altro}\par\vspace{2pt}
+    {\color{dtline}\hrule}\vspace{16pt}
+    \noindent\hspace*{18pt}\parbox{\dimexpr\linewidth-36pt}{\raggedright
+      \color{neutral!35!black}Effettua una richiesta o ricarica la pagina per
+      visualizzare informazioni dettagliate sull'attività di rete.}\par\vspace{16pt}
+    {\color{dtline}\hrule}\vspace{2pt}
+    \noindent\hspace*{6pt}{\color{neutral!25!black}Nessuna richiesta}\par\vspace{3pt}}
+  \end{devtools}
+  \end{minipage}
+  \caption{Una SPA in azione: si naviga fra le viste, ma la scheda
+           \textit{Rete} resta vuota.}
+  \label{fig:spa-rete}
+\end{figure}
+
 \section{Routing lato client}
 
 Le diverse \guillemotleft pagine\guillemotright\ di una SPA si chiamano tipicamente \term{viste}. La
@@ -465,6 +505,17 @@ Dal punto di vista della vista, il componente è indistinguibile da un tag HTML
 qualunque: è precisamente l'incapsulamento che cercavamo.
 \end{esempio}
 
+\info{Un solo conteggio per tutti i contatori}{
+  Nell'esempio la variabile \code{count} è dichiarata \textbf{fuori} dalla
+  classe, a livello di modulo: ne esiste una sola, condivisa da tutti gli
+  elementi \code{<click-counter>}. Con due contatori nella stessa vista, un clic
+  sul primo e poi uno sul secondo mostrerebbero \code{Clicks : 1} e
+  \code{Clicks : 2}. E poiché il modulo resta in memoria, tornando alla vista
+  \textit{Home} il nuovo contatore riparte dal numero raggiunto prima. Per dare
+  a ogni elemento il proprio conteggio basta farne un campo della classe:
+  \code{count = 0;} dentro la classe, e poi \code{this.count} al posto di
+  \code{count} nel costruttore e nel gestore del clic.}
+
 \section{Perché una SPA}
 
 Le SPA offrono alcuni vantaggi rispetto alle applicazioni multi-pagina
@@ -499,6 +550,236 @@ xhttp.send();
 \end{lstlisting}
 \end{infobox}
 
+\section{La lista di cose da fare come SPA}
+
+Mettiamo insieme quanto visto finora e realizziamo come SPA la nostra lista di
+cose da fare. Il backend esiste già: è l'API REST sviluppata nel capitolo 17.
+Le affianchiamo un front-end single page scritto in JavaScript puro, con la
+struttura di questo capitolo: l'unico \code{index.html} vuoto, il router e le
+viste. Le viste diventano quattro, perché se ne aggiunge una,
+\textit{To-do List}, che contiene un nuovo componente.
+
+\subsection{La vista e il componente}
+
+La nuova vista è costruita come \textit{Home}: importa il modulo del componente
+e lo usa come un tag qualunque. Nel router basta aggiungere una voce a
+\code{routes}.
+
+\begin{affianco}[0.46][c]
+\codicepiccolo
+\begin{lstlisting}[style=js, name=views/todo.js]
+import "../components/todo-list.js";
+
+export default () => /*html*/`
+  <h1>To-do List</h1>
+  <p>Ora realizzata come SPA in JavaScript puro!</p>
+  <todo-list></todo-list>
+`;
+\end{lstlisting}
+\begin{lstlisting}[style=js, name=main.js]
+"/todo": { title: "To-do List", render: todo },
+\end{lstlisting}
+\risultato
+\begin{browser}[localhost:5173/todo]
+  \wtlink{Home}\enspace\wtlink{To-do List}\enspace\wtlink{About}\enspace
+  \wtlink{Web Technologies}
+  \par\vspace{4pt}
+  {\Lora\bfseries\LARGE To-do List\par}\vspace{4pt}
+  Ora realizzata come SPA in JavaScript puro!\par\vspace{6pt}
+  \wtcampo[3.4cm]{\color{neutral!50!black}Scrivi qui cosa devi fare}\enspace
+  \wtbottone{Salva elemento}
+  \par\vspace{8pt}
+  {\bfseries To-do List\par}
+  \begin{itemize}[nosep, leftmargin=14pt, topsep=3pt]
+    \item Learn Angular \wtlink{(delete)}
+    \item Learn Sass \wtlink{(delete)}
+  \end{itemize}
+\end{browser}
+\wtnota{Tutto ciò che sta sotto il paragrafo\\ è disegnato dal componente.}
+\end{affianco}
+
+\subsection{Lo scheletro del componente}
+
+Il componente si definisce come il contatore, estendendo \code{HTMLElement}.
+Ecco la sua struttura: il costruttore lo vedremo per intero fra un momento.
+
+\begin{lstlisting}[style=js, name=components/todo-list.js]
+class TodoList extends HTMLElement {
+  list = [];                            // gli elementi della lista
+
+  constructor() { /* ... */ }
+
+  async fetchTodoItems() { /* ... */ }  // chiede la lista all'API
+  updateTodoList(list) { /* ... */ }    // disegna la lista nella pagina
+  async saveTodo(toSave) { /* ... */ }  // salva un nuovo elemento
+}
+
+customElements.define("todo-list", TodoList);
+\end{lstlisting}
+
+\begin{itemize}
+  \item \code{list} è un \textbf{campo} della classe: ogni elemento
+        \code{<todo-list>} ha la propria copia, che parte come array vuoto.
+        È la differenza con il contatore, dove \code{count} stava fuori dalla
+        classe.
+  \item \code{fetchTodoItems} e \code{saveTodo} sono \code{async} perché
+        comunicano con il server; \code{updateTodoList} lavora solo sul DOM, e
+        non ha bisogno di esserlo.
+  \item L'ultima riga registra il nuovo elemento, come per
+        \code{<click-counter>}.
+\end{itemize}
+
+\subsection{Il costruttore}
+
+\begin{lstlisting}[style=js, name=components/todo-list.js]
+constructor() {
+  super();
+  this.innerHTML = /*html*/`
+    <input id="todo-input" placeholder="Scrivi qui cosa devi fare">
+    <button id="save-todo">Salva elemento</button>
+    <h3>To-do List</h3>
+    <ul id="the-list"></ul>
+  `;
+  this.fetchTodoItems().then( (res) => {
+    this.list = res;
+    this.updateTodoList(res);
+  });
+  let btn = this.querySelector("#save-todo");
+  let input = this.querySelector("#todo-input");
+  btn.onclick = () => {/*...*/};        // gestisce il salvataggio
+}
+\end{lstlisting}
+
+Leggiamolo un pezzo alla volta:
+
+\begin{itemize}
+  \item \code{super()} va chiamato prima di usare \code{this}, come in ogni
+        costruttore di una sottoclasse.
+  \item \code{this.innerHTML} disegna l'interfaccia del componente: una casella
+        di testo, un pulsante, un titolo e una lista ancora vuota. Il commento
+        \code{/*html*/} davanti alla stringa non cambia nulla nel programma:
+        serve ad alcune estensioni dell'editor (per esempio
+        \textit{es6-string-html} per VS Code) per colorare la stringa come HTML.
+  \item \code{fetchTodoItems()} è asincrona e restituisce una Promise. Il
+        costruttore \textbf{non aspetta} la risposta del server (e non
+        potrebbe: un costruttore non può essere \code{async}). Il componente
+        compare subito, con la lista vuota, e la callback di \code{then} la
+        riempie quando arrivano i dati.
+  \item \code{this.querySelector} cerca solo fra i discendenti del componente,
+        non in tutto il documento.
+\end{itemize}
+
+\warning{Due piccole differenze rispetto alle slide}{
+  \begin{itemize}[leftmargin=14pt]
+    \item Nelle slide il campo di testo è scritto \code{<input ...></input>}.
+          Ma \tg{input} è un elemento \textbf{vuoto}, senza contenuto e senza
+          tag di chiusura: il parser HTML ignora semplicemente quel
+          \code{</input>}, e qui l'abbiamo tolto.
+    \item Nelle slide il costruttore contiene
+          \codel{this.list = this.fetchTodoItems().then(...)}. Così, però,
+          \code{this.list} non riceve l'array degli elementi, ma la Promise
+          restituita da \code{then}. Per conservare la lista nel campo bisogna
+          assegnarla dentro la callback, quando il valore è disponibile:
+          \code{this.list = res}.
+  \end{itemize}}
+
+\subsection{I metodi}
+
+Le slide non mostrano il corpo dei metodi. Eccone una versione possibile, fra
+le più semplici: con \code{fetch} (capitolo 8) parlano con l'API del
+capitolo 17, che risponde su \code{localhost:3000}.
+
+\begin{lstlisting}[style=js, name=components/todo-list.js]
+async fetchTodoItems() {
+  let res = await fetch("http://localhost:3000/todos", {
+    headers: { Authorization: "Bearer " + localStorage.getItem("token") }
+  });
+  return res.json();                     // l'array degli elementi
+}
+
+updateTodoList(list) {
+  let ul = this.querySelector("#the-list");
+  ul.innerHTML = "";                     // si svuota la lista...
+  for (let item of list) {               // ...e la si ridisegna da capo
+    let li = document.createElement("li");
+    li.textContent = item.todo;
+    ul.append(li);
+  }
+}
+
+async saveTodo(toSave) {
+  await fetch("http://localhost:3000/todos", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: "Bearer " + localStorage.getItem("token")
+    },
+    body: JSON.stringify({ todo: toSave })
+  });
+}
+\end{lstlisting}
+
+Resta il gestore del clic, che nel costruttore era omesso: salva il nuovo
+elemento, svuota la casella, chiede di nuovo la lista al server e la ridisegna.
+
+\begin{affianco}[0.42][c]
+\begin{lstlisting}[style=js, name=components/todo-list.js]
+btn.onclick = async () => {
+  await this.saveTodo(input.value);
+  input.value = "";
+  this.list = await this.fetchTodoItems();
+  this.updateTodoList(this.list);
+};
+\end{lstlisting}
+\risultato
+\begin{immagine}[Un clic su \textit{Salva elemento}: due richieste all'API,\\
+                 poi la lista viene ridisegnata.]
+\begin{tikzpicture}[
+    att/.style={rounded corners=3pt, draw=primary!65!black, fill=primary!12!white,
+      line width=0.7pt, font=\Lato\scriptsize\bfseries, minimum width=1.9cm,
+      minimum height=0.5cm, align=center},
+    vita/.style={dashed, draw=neutral!55!white, line width=0.7pt},
+    req/.style={-{Stealth[length=5pt,width=4pt]}, line width=0.8pt, draw=primary!70!black},
+    res/.style={-{Stealth[length=5pt,width=4pt]}, line width=0.8pt, draw=green-gradient-6},
+    msg/.style={mcod, above, inner sep=1.5pt}]
+  \node[att, font=\FiraCodeNL\scriptsize] (c) at (0,0) {<todo-list>};
+  \node[att] (s) at (5.6,0) {API REST};
+  \draw[vita] (c.south) -- (0,-3.55);
+  \draw[vita] (s.south) -- (5.6,-3.55);
+  \draw[req] (0,-0.75) -- node[msg]{POST /todos \{"todo": "Learn Sass"\}} (5.6,-0.75);
+  \draw[res] (5.6,-1.3) -- node[msg]{201 Created} (0,-1.3);
+  \draw[req] (0,-2.0) -- node[msg]{GET /todos} (5.6,-2.0);
+  \draw[res] (5.6,-2.55) -- node[msg]{200 [\{\ldots\}, \{\ldots\}]} (0,-2.55);
+  \node[mfun] (u) at (0,-3.2) {updateTodoList};
+  \node[mnota, anchor=west] at ([xshift=4pt]u.east) {ridisegna \code{<ul>} da capo};
+\end{tikzpicture}
+\end{immagine}
+\end{affianco}
+
+Qualche osservazione su questa versione:
+
+\begin{itemize}
+  \item Le richieste portano l'header \code{Authorization} con il token JWT
+        ottenuto con il login (capitolo 17), che qui supponiamo salvato nel
+        \code{localStorage} con la chiave \code{token}.
+  \item La SPA è servita da Vite su \code{localhost:5173}, mentre l'API
+        risponde su \code{localhost:3000}: sono \textbf{origini diverse}. Le
+        richieste funzionano perché il server del capitolo 17 abilita CORS; ne
+        parleremo nel capitolo 24.
+  \item Il testo di ogni elemento entra nella pagina con \code{textContent}, non
+        con \code{innerHTML}: se qualcuno salvasse come cosa da fare il testo
+        \codel{<img src=x onerror=alert(1)>}, verrebbe mostrato così com'è,
+        senza essere interpretato come HTML. È una difesa contro il
+        \textit{Cross-site Scripting}, anche questo argomento del capitolo 24.
+  \item \code{updateTodoList} ridisegna \textbf{tutta} la lista a ogni
+        modifica. Funziona, ma è uno dei limiti di cui parliamo nella prossima
+        sezione.
+\end{itemize}
+
+Nell'applicazione mostrata a lezione ogni elemento ha anche un collegamento
+\textit{(delete)}: un clic invia \code{DELETE /todos/:id} e poi ridisegna la
+lista. Aggiungerlo è un buon esercizio per mettere alla prova quanto visto.
+
 \section{I limiti del fare tutto a mano}
 
 Realizzare la lista di cose da fare come SPA in JavaScript puro è stato
@@ -532,7 +813,8 @@ generazione di codice ripetitivo, automazione di build e rilascio.
 Ciascun framework fornisce inoltre un modo in qualche misura
 \guillemotleft standardizzato\guillemotright\ di costruire front-end: chi è abituato a lavorare con
 un dato framework avrà meno difficoltà a inserirsi in un altro progetto che usa
-lo stesso framework. Nel prossimo capitolo conosceremo Angular.
+lo stesso framework. Nel prossimo capitolo conosceremo Angular, nella versione
+21.
 
 \section{Riferimenti}
 

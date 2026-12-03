@@ -49,6 +49,21 @@ relativa facilità: \term{Cross-site Scripting}, \term{Cross-site Request
 Forgery}, \term{SQL injection}, \term{session hijacking} e validazione
 insufficiente degli input.
 
+Gli attacchi si vedono meglio dal vivo, su applicazioni web reali e con un
+browser moderno. A lezione se ne usano tre:
+
+\begin{itemize}
+  \item il \textbf{gioco XSS} di Google (\code{xss-game.appspot.com}), fatto
+        apposta per esercitarsi;
+  \item \textbf{OWASP Juice Shop}, un negozio online volutamente pieno di
+        vulnerabilità, nella versione adattata al corso
+        (\guillemotleft OWASP Web Tech \& Juice Shop\guillemotright): è
+        un'applicazione moderna, con il front-end in Angular e il back-end in
+        Express con Sequelize (e altro);
+  \item la \textbf{lista di cose da fare} tradizionale, realizzata con Express
+        nel capitolo 16.
+\end{itemize}
+
 \section{Cross-site Scripting}
 
 \dfn{Cross-site Scripting (XSS)}{
@@ -58,14 +73,51 @@ insufficiente degli input.
 
 I difetti che rendono possibili questi attacchi si verificano quando
 un'applicazione \textbf{mostra input non affidabile} (per esempio proveniente
-dagli utenti) \textbf{senza validazione né escaping}.
+dagli utenti) \textbf{senza validazione né escaping} (cioè senza codificarlo).
+
+\begin{esempio}{Un attacco XSS in pratica}
+Il primo livello del gioco XSS è la pagina di ricerca di un sito immaginario,
+\textit{FourOrFour}. Cerchiamo \code{webtech}: il termine finisce nella URL,
+come parametro \code{query}, e la pagina lo ripete nella risposta.
+
+\begin{affianco}[0.5][c]
+\renewcommand{\wtdialogohost}{xss-game.appspot.com}
+\begin{browser}[xss-game.appspot.com/level1/frame?query=webtech]
+  \centering
+  {\Lato\bfseries\LARGE\color[HTML]{4B0B4E} FourOrFour\par}\vspace{6pt}
+  Sorry, no results were found for \textbf{webtech}. \wtlink{Try again}.
+\end{browser}
+\risultato
+\renewcommand{\wtdialogohost}{xss-game.appspot.com}
+\begin{browser}[\ldots/level1/frame?query=<script>alert("XSS")</script>]
+  \centering
+  \wtdialogo{XSS}{\wtbottone[blue!70!black][white][blue!70!black]{OK}}
+\end{browser}
+\wtnota{Cercando \code{<script>alert("XSS")</script>},\\ lo script viene eseguito.}
+\end{affianco}
+
+Il termine cercato viene inserito nell'HTML della risposta così com'è: se
+contiene un tag \tg{script}, il browser lo esegue come qualunque altro script
+della pagina. E poiché il termine viaggia nella URL, basta far aprire alla
+vittima quell'indirizzo.
+\end{esempio}
 
 \subsection{Conseguenze}
 
 Il codice iniettato viene eseguito dal browser \textbf{come se fosse codice
 fidato}: è indistinguibile dal JavaScript legittimo della pagina. Gli utenti
 possono essere attaccati semplicemente facendo clic su un collegamento
-malevolo.
+malevolo, magari con il payload codificato nella URL per non dare nell'occhio:
+
+\begin{lstlisting}[style=html]
+Clicca <a href="https://legit.app?q=%3Cscript%3Ealert%28%22XSS%22%29%3C%2Fscript%3E">qui</a>
+\end{lstlisting}
+
+Decodificato, il parametro \code{q} vale \code{<script>alert("XSS")</script>}.
+Nelle slide è codificata anche la parte iniziale dell'indirizzo,
+\code{https://legit.app?q=}: così però l'indirizzo non comincerebbe più con
+\code{https:}, e il browser lo tratterebbe come un percorso relativo alla
+pagina corrente. Va codificato solo il valore del parametro.
 
 Può fare tutto quello che può fare il JavaScript fidato:
 
@@ -127,6 +179,54 @@ iniettare codice JavaScript:
 
 OWASP pubblica un intero \textit{cheatsheet} di tecniche di evasione dei filtri.
 
+\begin{esempio}{Il filtro aggirato}
+\newcommand{\juiceshop}[2]{%
+  {\setlength{\fboxsep}{4pt}\colorbox[HTML]{1976D2}{\makebox[\dimexpr\linewidth-8pt][l]{%
+    \color{white}\Lato\small OWASP Web Tech \& Juice Shop\hfill
+    \FiraCodeNL\scriptsize #1}}}\par\vspace{2pt}
+  {\setlength{\fboxsep}{6pt}\colorbox[HTML]{303030}{\parbox{\dimexpr\linewidth-12pt}{%
+    \color{white}\Lato\small #2}}}}
+Nel Web Tech \& Juice Shop il termine cercato compare nel titolo dei risultati:
+cercando \code{Book} si legge \textit{Search Results - Book}. Con il payload
+del gioco XSS, invece, il titolo resta vuoto e non succede nulla: il nostro
+\tg{script} è stato neutralizzato.
+
+\begin{affianco}[0.5][c]
+\begin{browser}[localhost:3000/\#/search?q=Book]
+  \juiceshop{Book}{Search Results - Book\par\vspace{4pt}
+    {\color{neutral!25!white}\footnotesize The Book of Programming \quad 59.99}}
+\end{browser}
+\risultato
+\begin{browser}[localhost:3000/\#/search?q=<script>\ldots]
+  \juiceshop{<script>alert("XSS")<\ldots}{Search Results -\par\vspace{4pt}
+    {\color{neutral!25!white}\footnotesize No results found}}
+\end{browser}
+\end{affianco}
+
+Proviamo allora il quarto payload dell'elenco, l'immagine con
+\code{onerror}:
+
+\begin{affianco}[0.5][c]
+\renewcommand{\wtdialogohost}{localhost:3000}
+\begin{browser}[localhost:3000/\#/search?q=<img src=x onerror=\ldots>]
+  \juiceshop{\ldots 0000039\&\#0000041">}{Search Results -\par\vspace{4pt}
+    {\centering\color{black}%
+     \wtdialogo{XSS}{\wtbottone[blue!70!black][white][blue!70!black]{OK}}\par}}
+\end{browser}
+\risultato
+Il codice JavaScript entra comunque nella pagina. Che ci sia un filtro o no,
+un \tg{script} inserito nella pagina con \code{innerHTML} non viene mai
+eseguito dai browser: serviva un'altra strada. L'immagine ha una sorgente
+inesistente (\code{src=x}), quindi il suo caricamento fallisce e scatta il
+gestore \code{onerror}. Il codice del gestore è scritto con riferimenti
+numerici a carattere: \code{\&\#0000106} è il carattere di codice 106, cioè
+\code{j}, e così via. Il parser HTML li decodifica prima di passare
+l'attributo a JavaScript, che riceve \code{javascript:alert('XSS')} (dove
+\code{javascript:} è un'innocua etichetta); un filtro che cercasse le parole
+\code{javascript} o \code{alert} nell'input non le troverebbe.
+\end{affianco}
+\end{esempio}
+
 \error{Le liste nere non funzionano}{
   Elencare ciò che è pericoloso è una battaglia persa: basta un caso non
   previsto e la difesa cade. La strada corretta è l'opposto: assumere che tutto
@@ -185,9 +285,12 @@ filterTable() {
 }
 \end{lstlisting}
 
-La vulnerabilità stava proprio nella chiamata a \code{bypassSecurityTrustHtml}
-su un dato che veniva dalla query string: rimuoverla ripristina la sanitizzazione
-automatica.
+È la correzione della ricerca del Web Tech \& Juice Shop, quella dell'esempio
+sul filtro aggirato. La vulnerabilità stava proprio nella chiamata a
+\code{bypassSecurityTrustHtml} su un dato che veniva dalla query string (il
+parametro \code{q} della URL): rimuoverla ripristina la sanitizzazione
+automatica, e Angular toglie dal termine cercato tutto ciò che potrebbe
+eseguire codice, come l'attributo \code{onerror}.
 
 \section{Cross-site Request Forgery}
 
@@ -211,34 +314,52 @@ applicazione.
       bad/.style={-{Stealth[length=6pt,width=5pt]}, line width=0.9pt,
                   draw=red-gradient-6},
       ml/.style={font=\FiraCodeNL\scriptsize, midway, above, inner sep=2.5pt,
-                 fill=white, text=neutral!15!black}]
+                 fill=white, text=neutral!15!black},
+      num/.style={circle, fill=red-gradient-6, text=white, inner sep=1pt,
+                  font=\Lato\scriptsize\bfseries}]
 
-    \def\xv{0} \def\xm{5.0} \def\xb{10.2}
+    \def\xv{0} \def\xm{5.0} \def\xb{11.4}
 
     \node[hdr] (V) at (\xv,0) {\textbf{Vittima}};
     \node[hdr, draw=red-gradient-6, fill=red-gradient-1!30!white]
       (M) at (\xm,0) {\textbf{Sito malevolo}};
     \node[hdr] (B) at (\xb,0) {\textbf{Banca}};
 
-    \draw[life] (V.south) -- (\xv,-4.2);
-    \draw[life] (M.south) -- (\xm,-4.2);
-    \draw[life] (B.south) -- (\xb,-4.2);
+    \draw[life] (V.south) -- (\xv,-6.0);
+    \draw[life] (M.south) -- (\xm,-6.0);
+    \draw[life] (B.south) -- (\xb,-6.0);
 
-    \draw[msg] (\xv,-0.9) -- (\xb,-0.9) node[ml]{POST /login usr\&pwd};
-    \draw[msg] (\xb,-1.6) -- (\xv,-1.6) node[ml]{200 OK Set-Cookie: auth=xYs...};
-    \draw[bad] (\xv,-2.4) -- (\xm,-2.4) node[ml]{clic su un link malevolo};
-    \draw[bad] (\xm,-3.1) -- (\xv,-3.1) node[ml]{pagina con form nascosto};
-    \draw[bad] (\xv,-3.9) -- (\xb,-3.9)
-      node[ml]{POST /transfer + Cookie: auth=xYs...};
+    \draw[msg] (\xv,-0.9) -- (\xb,-0.9)
+      node[ml]{POST /login usr=Gavinelli\&pwd=RobotFriend};
+    \draw[msg] (\xb,-1.6) -- (\xv,-1.6) node[ml]{200 OK Set-Cookie: sid=xYs\ldots z76};
+    \draw[msg] (\xv,-2.3) -- (\xb,-2.3)
+      node[ml]{POST /transfer Cookie: sid=xYs\ldots z76 to=Gabonzo\&amount=100.00};
+    \draw[msg] (\xb,-3.0) -- (\xv,-3.0) node[ml]{200 OK};
+    \draw[bad] (\xv,-3.8) -- (\xm,-3.8) node[ml]{clic su un link malevolo};
+    \node[num] at (\xv+0.35,-3.55) {1};
+    \draw[bad] (\xm,-4.5) -- (\xv,-4.5) node[ml]{pagina con form nascosto};
+    \node[num] at (\xm-0.35,-4.25) {2};
+    \draw[bad] (\xv,-5.4) -- (\xb,-5.4)
+      node[ml]{POST /transfer to=EvilZampurian\&amount=999.99 + Cookie: sid=xYs\ldots z76};
+    \node[num] at (\xv+0.35,-5.15) {3};
   \end{tikzpicture}
   \caption{La dinamica di un attacco CSRF.}
   \label{fig:csrf}
 \end{figure}
 
-Il punto cruciale è l'ultimo passo: il browser della vittima vede che la
-richiesta è diretta all'applicazione legittima e \textbf{allega
-automaticamente il cookie di autenticazione}, come farebbe per qualunque altra
-richiesta verso quel dominio.
+\begin{enumerate}
+  \item La vittima, mentre ha una sessione aperta con la banca, fa clic su un
+        collegamento malevolo, nello stesso browser.
+  \item La pagina malevola invia un form all'applicazione legittima, come se
+        l'utente stesse disponendo un bonifico a favore dell'attaccante.
+  \item Il browser della vittima vede che la richiesta è diretta
+        all'applicazione legittima e \textbf{allega automaticamente il cookie
+        di autenticazione}, come farebbe per qualunque altra richiesta verso
+        quel dominio.
+\end{enumerate}
+
+Il punto cruciale è l'ultimo passo: per la banca la richiesta è
+indistinguibile da un bonifico vero, perché porta il cookie di sessione giusto.
 
 \begin{esempio}{Una pagina di attacco}
 \begin{affianco}[0.52][c]
@@ -283,6 +404,44 @@ richiesta verso quel dominio.
 
 Il form è invisibile (\code{display:none}) e viene inviato automaticamente da
 uno script: l'utente vede solo un messaggio di errore innocuo.
+\end{esempio}
+
+\begin{esempio}{Un attacco CSRF alla lista di cose da fare}
+Anche la lista di cose da fare realizzata con Express nel capitolo 16 è
+vulnerabile al CSRF. Per aggiungere un elemento, il suo form invia una
+\code{POST} a \code{/todo} con un solo campo, \code{todo}, e il server si fida
+del cookie di sessione. Una pagina costruita come quella della banca può
+quindi aggiungere elementi arbitrari alla lista di un utente ignaro:
+
+\begin{affianco}[0.54][c]
+\codicepiccolo
+\begin{lstlisting}[style=html, name=pagina-malevola.html]
+<form style="display:none;" method="POST"
+      action="http://localhost:3000/todo">
+  <input type="text" name="todo"
+         value="Comprare un regalo a EvilZampurian">
+  <input type="submit" id="submit" value="submit">
+</form>
+<script>
+  document.getElementById("submit").click();
+</script>
+\end{lstlisting}
+\risultato
+\begin{browser}[localhost:3000/todo]
+  \Lato\small
+  {\color{css-green}Elemento salvato.}\\[6pt]
+  {\bfseries\LARGE La lista di janet}\\[8pt]
+  \wtcampo[3.0cm]{}\wtbottone{Salva}\\[6pt]
+  \hspace*{1.2em}\textbullet\hspace{0.6em}\wtbottone{Fatto}\wtcampo[3.4cm]{Learn Express}\\[2pt]
+  \hspace*{1.2em}\textbullet\hspace{0.6em}\wtbottone{Fatto}\wtcampo[3.4cm]{\color{merr}Comprare un regalo a\ldots}
+\end{browser}
+\wtnota{Se \textit{janet} ha una sessione aperta, il nuovo elemento\\
+        compare nella sua lista.}
+\end{affianco}
+
+Dal punto di vista del server la richiesta è perfettamente regolare: arriva
+con il cookie di sessione di \textit{janet}, che il suo browser ha allegato da
+sé, e passa tutti i controlli di autenticazione.
 \end{esempio}
 
 \subsection{Mitigazione: il token sincronizzatore}
@@ -339,6 +498,20 @@ prevedibili.
   un meccanismo a token. Se sono disponibili, va letta la documentazione e vanno
   usate correttamente; se non lo sono, la protezione va comunque implementata per
   le operazioni sensibili.}
+
+\info{Una difesa in più: i cookie SameSite}{
+  Oggi anche i browser danno una mano, con l'attributo \code{SameSite} dei
+  cookie. Con \code{Set-Cookie: sid=\ldots; SameSite=Lax} il browser non allega
+  il cookie alle richieste \code{POST} che partono da un \textbf{altro sito}
+  (con \code{Strict}, a nessuna richiesta che parta da un altro sito, nemmeno a
+  un semplice collegamento). Con \code{express-session} basta aggiungere
+  \code{sameSite: "lax"} all'oggetto \code{cookie} delle opzioni. Alcuni
+  browser, come Chrome, trattano già come \code{Lax} i cookie che non
+  dichiarano l'attributo, altri no: conviene dichiararlo sempre. Attenzione
+  però: per il browser lo \guillemotleft stesso sito\guillemotright\ dipende dal
+  dominio, non dalla porta, quindi una pagina su \code{localhost:3001} non è un
+  altro sito rispetto a \code{localhost:3000}. \code{SameSite} è un'ottima
+  protezione aggiuntiva, ma la difesa principale resta il token.}
 
 \section{SQL injection}
 
@@ -405,6 +578,13 @@ In SQL \code{-{}-} inizia un commento su riga singola: tutto il controllo sulla
 password sparisce, e l'attaccante entra come \code{luigi} senza conoscerne la
 password.
 \end{esempio}
+
+Il problema è così noto da avere una vignetta tutta sua, d'obbligo in ogni
+lezione sull'argomento: \textit{Exploits of a Mom} di xkcd
+(\urlx{https://xkcd.com/327}), in cui una scuola perde l'archivio degli
+studenti per colpa di un alunno che si chiama
+\codel{Robert'); DROP TABLE Students;-{}-}, per gli amici \textit{little Bobby
+Tables}.
 
 \subsection{Prevenzione}
 
@@ -584,7 +764,9 @@ NetworkError when attempting to fetch resource.
 \subsection{CORS}
 
 A volte abbiamo bisogno di accedere a contenuti di origini diverse --- e in
-effetti lo abbiamo già fatto, nel capitolo sulle API REST.
+effetti lo abbiamo già fatto, nel capitolo sulle API REST e con la SPA del
+capitolo 21, servita su \code{localhost:5173} e collegata all'API su
+\code{localhost:3000}.
 
 \dfn{CORS}{
   Il meccanismo \term{Cross-origin Resource Sharing} permette a un server di
