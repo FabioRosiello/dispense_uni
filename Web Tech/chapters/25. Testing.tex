@@ -12,8 +12,10 @@ costare molto cari.
   L'insieme delle pratiche volte ad accertare che un software soddisfi una
   specifica. Si distingue in \term{verifica dinamica}, che comporta
   l'esecuzione del programma (il \textbf{testing}), e \term{verifica statica},
-  che non la comporta (revisione del codice, analisi statica, verifica
-  automatica).}
+  che non la comporta: revisione del codice, analisi statica (per esempio la
+  \textit{taint analysis}, che segue il percorso dei dati non fidati nel
+  codice) e verifica automatica (\textit{model checking}). L'obiettivo è
+  scovare difetti e bug prima del rilascio del prodotto.}
 
 Un \term{test} è una sequenza di azioni progettate per valutare un particolare
 aspetto o funzionalità di un software; il software sotto test si indica
@@ -49,7 +51,7 @@ generalmente in tre fasi:
 
     \fill[red-gradient-1!50!white, draw=red-gradient-6, line width=0.8pt]
       (-1.0,3.2) -- (1.0,3.2) -- (0.7,2.4) -- (-0.7,2.4) -- cycle;
-    \node at (0,2.85) {Manuale};
+    \node[align=center, font=\Lato\tiny] at (0,2.8) {test manuali\\esplorativi};
 
     \fill[orange-gradient-1!50!white, draw=orange-gradient-6, line width=0.8pt]
       (-1.6,2.35) -- (1.6,2.35) -- (1.3,1.55) -- (-1.3,1.55) -- cycle;
@@ -100,6 +102,24 @@ Angular fornisce tutto il necessario per testare le applicazioni usando
 \term{spec} (specification), e la CLI ne genera degli scheletri: si collocano
 nella stessa directory del componente o servizio che testano, con la convenzione
 di aggiungere \code{.spec} al nome.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[
+      d/.style={rounded corners=2pt, fill=primary!70!black, text=white,
+        font=\FiraCodeNL\scriptsize, inner sep=4pt},
+      r/.style={draw=neutral!25!black, line width=0.8pt}]
+    \node[d] (app) at (0,0) {\ifolder\ app};
+    \node[d] (ser) at (2.4,0) {\ifolder\ services};
+    \node[d] (cal) at (5.1,0) {\ifolder\ calculator};
+    \node[d, anchor=west] (ts) at (7.0,0.38) {calculator.service.ts};
+    \node[d, anchor=west] (sp) at (7.0,-0.38) {calculator.service.spec.ts};
+    \draw[r] (app) -- (ser); \draw[r] (ser) -- (cal);
+    \draw[r] (cal.east) -- (ts.west); \draw[r] (cal.east) -- (sp.west);
+  \end{tikzpicture}
+  \caption{Il file spec accanto al servizio che testa.}
+  \label{fig:spec-accanto}
+\end{figure}
 
 \begin{affianco}[0.46][c]
 \codicepiccolo
@@ -153,6 +173,58 @@ describe('CalculatorService', () => {
 
 Il comando \code{ng test} compila l'applicazione e lancia il test runner
 \term{Karma}, che raccoglie tutti i file spec, li esegue e produce un rapporto.
+
+\begin{infobox}{{Angular 21: Vitest al posto di Karma}}
+  Dalla versione 21, nei progetti nuovi \code{ng test} usa un altro test runner,
+  \term{Vitest}, che esegue i test in Node.js simulando il DOM (con
+  \textit{jsdom}) invece di aprire un browser. \code{describe}, \code{it},
+  \code{beforeEach} ed \code{expect} si scrivono allo stesso modo: lo spec della
+  calcolatrice gira senza modifiche.
+
+\begin{console}[Terminale]
+$ ng test --watch=false
+...
+ RUN  v4.1.12 .../angular-app
+ Test Files  1 passed (1)
+      Tests  2 passed (2)
+\end{console}
+
+  Cambiano invece gli spy che vedremo fra poco: \code{jasmine.createSpyObj}
+  non esiste (\code{ReferenceError: jasmine is not defined}) e si usa
+  \code{vi.fn()} di Vitest. I progetti creati con versioni precedenti
+  continuano a usare Karma e Jasmine, come nelle slide.
+\end{infobox}
+
+\subsection{Testare i servizi}
+
+I servizi senza dipendenze sono facili da testare: si ottiene l'istanza con
+\code{TestBed.inject} e se ne verificano i metodi. Qui il metodo
+\code{verifyToken} dell'\code{AuthService} (capitolo 23), che controlla un
+token JWT:
+
+\begin{lstlisting}[style=ts, name=auth.service.spec.ts]
+import { TestBed } from '@angular/core/testing';
+import { AuthService } from './auth.service';
+
+describe('AuthService', () => {
+  let service: AuthService;
+  beforeEach(() => { service = TestBed.inject(AuthService); });
+
+  it('should detect malformed tokens', () => {
+    let malformed = "malformed";
+    expect(service.verifyToken(malformed)).toBe(false);
+  });
+
+  it('should detect expired tokens', () => {
+    let expired = "eyJhbGciO...c9-p0";   // scaduto il 2000/01/01
+    expect(service.verifyToken(expired)).toBe(false);
+  });
+  // altri test omessi
+});
+\end{lstlisting}
+
+\code{toBe} confronta con \code{===}; \code{toEqual}, usato nello spec della
+calcolatrice, confronta il contenuto, e serve per oggetti e array.
 
 \section{Dipendenze e test double}
 
@@ -227,6 +299,18 @@ Il codice crea uno spy del \code{RestBackendService} simulandone il metodo
 una data lista di due elementi. Usando lo spy al posto del servizio reale, il
 test non dipende né dal servizio né dalla API REST esterna.
 
+Lo spy si può consegnare al componente tramite l'iniettore, configurando il
+modulo di test perché fornisca lo spy al posto del servizio:
+
+\begin{lstlisting}[style=ts]
+TestBed.configureTestingModule({
+  providers: [{ provide: RestBackendService, useValue: restBackendSpy }]
+});
+\end{lstlisting}
+
+Con Vitest (Angular 21) lo stesso double si scrive
+\codel{restBackendSpy = \{ getTodos: vi.fn().mockReturnValue(of(todos)) \}}.
+
 \begin{esempio}{Testare un componente}
 \begin{affianco}[0.6][c]
 \codicepiccolo
@@ -276,7 +360,10 @@ it('should properly fetch to-do items', () => {
 
 Si noti \code{fixture.detectChanges()}: forza il ciclo di change detection
 descritto nel capitolo 23, senza il quale il template non sarebbe ancora
-aggiornato al momento delle asserzioni.
+aggiornato al momento delle asserzioni. Qui lo spy viene assegnato
+direttamente alla proprietà \code{restService} del componente; se, come nella
+versione del capitolo 23, la lista è un signal, la prima asserzione diventa
+\code{expect(component.todos().length).toEqual(2)}.
 \end{esempio}
 
 \subsection{Copertura del codice}
@@ -320,7 +407,22 @@ può ispezionare ciascun file e vedere quali righe sono state coperte dai test.
 Quando l'applicazione è una API REST, gli \textbf{endpoint} sono l'interfaccia
 esterna e gli utenti finali sono \textbf{altri programmi} che inviano richieste
 HTTP. I test E2E devono quindi inviare richieste HTTP e verificare che le
-risposte siano corrette rispetto alla specifica.
+risposte siano corrette rispetto alla specifica. Per l'API della lista di cose
+da fare (capitolo 17) l'interfaccia è questa:
+
+\begin{center}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{}l@{\hspace{0.8cm}}l@{\hspace{0.8cm}}l@{}}
+  \textbf{URL} & \textbf{Metodo} & \textbf{Descrizione} \\
+  \code{/todos}     & \code{GET}    & tutti gli elementi \\
+  \code{/todos/:id} & \code{GET}    & l'elemento con quell'id \\
+  \code{/todos}     & \code{POST}   & salva un elemento \\
+  \code{/todos/:id} & \code{PUT}    & aggiorna l'elemento con quell'id \\
+  \code{/todos/:id} & \code{DELETE} & elimina l'elemento con quell'id \\
+  \code{/auth}      & \code{POST}   & login \\
+  \code{/signup}    & \code{POST}   & crea un nuovo utente \\
+\end{tabular}
+\end{center}
 
 \begin{center}
 \renewcommand{\arraystretch}{1.4}
@@ -351,6 +453,12 @@ risposte siano corrette rispetto alla specifica.
 \end{tabular}
 \end{center}
 
+I passi seguono la specifica dell'API da testare. L'API del capitolo 17, per
+esempio, risponde alla creazione con \code{201 Created}, non con \code{200 OK},
+e il login restituisce il token come semplice stringa JSON, non dentro un
+oggetto \code{\{token: string\}}: con quella API i passi 3 e 4 andrebbero
+adattati di conseguenza.
+
 \subsection{E2E per un'applicazione web}
 
 Quando l'applicazione è tradizionale o è una SPA, le \textbf{pagine} sono
@@ -368,6 +476,19 @@ cambino correttamente in conseguenza delle interazioni.
   4 & fare clic sul pulsante \guillemotleft Login\guillemotright \\
   5 & verificare che l'utente venga reindirizzato alla homepage \\
   6 & verificare che la barra di navigazione contenga \guillemotleft Hi, Gerry\guillemotright \\
+\end{tabular}
+\end{center}
+
+\begin{center}
+\renewcommand{\arraystretch}{1.4}
+\begin{tabular}{@{}c@{\hspace{0.6cm}}>{\raggedright\arraybackslash}p{10.4cm}@{}}
+  \multicolumn{2}{@{}l}{\color{primary!80!black}\textbf{Scenario: inserimento di
+    un nuovo elemento}} \\
+  1 & visitare la pagina della lista \\
+  2 & inserire \guillemotleft example\guillemotright\ nel campo del nuovo elemento \\
+  3 & fare clic sul pulsante \guillemotleft Save to-do\guillemotright \\
+  4 & verificare che l'elemento \guillemotleft example\guillemotright\ sia stato
+      aggiunto alla lista \\
 \end{tabular}
 \end{center}
 
@@ -402,10 +523,30 @@ esegui(suite di test):
 \end{tabular}
 \end{center}
 
+\begin{affianco}[0.58][c]
 I test E2E automatizzati sono in sostanza codice che usa librerie dedicate per
 \textbf{controllare da remoto un browser}: navigare verso URL, individuare
-elementi e interagirci. Queste librerie sono utili anche oltre il testing, per
-esempio per lo \textit{scraping} e il \textit{crawling}.
+elementi della pagina e interagirci. Grazie a queste librerie il codice di test
+simula le interazioni di un utente con l'applicazione. Le stesse librerie sono
+utili anche oltre il testing: per lo \textit{scraping} (estrarre dati dai siti)
+e il \textit{crawling} (navigare i siti).
+\risultato
+\begin{immagine}
+\begin{tikzpicture}[
+    b/.style={rounded corners=3pt, minimum width=4.2cm, minimum height=0.6cm,
+      font=\Lato\scriptsize, text=white},
+    a/.style={{Stealth[length=5pt,width=5pt]}-{Stealth[length=5pt,width=5pt]},
+      line width=1.4pt, draw=primary!70!black}]
+  \node[b, fill=primary!70!black] (t) at (0,0) {codice del test E2E};
+  \node[b, fill=green-gradient-6!80!black] (l) at (0,-1.1)
+    {API della libreria di automazione};
+  \node[rounded corners=3pt, draw=neutral!40!white, fill=neutral!6!white,
+        minimum width=4.2cm, minimum height=1.1cm, font=\Lato\scriptsize,
+        align=center] (w) at (0,-2.5) {browser\\controllato da remoto};
+  \draw[a] (t) -- (l); \draw[a] (l) -- (w);
+\end{tikzpicture}
+\end{immagine}
+\end{affianco}
 
 \section{Individuare gli elementi}
 
@@ -516,13 +657,34 @@ ambiente nuovo e pulito, oppure fare \textbf{pulizia fra un test e l'altro}.
 \end{center}
 
 \term{Playwright} è un framework open source di automazione e testing dei
-browser, sviluppato da Microsoft. È multi-browser e multi-piattaforma, adotta un
-approccio asincrono guidato dagli eventi, è scritto in TypeScript e ha API in
-TypeScript, JavaScript, C\#, Java e Python.
+browser, sviluppato da Microsoft e rilasciato per la prima volta il 31 gennaio
+2020. È multi-browser e multi-piattaforma, adotta un approccio asincrono
+guidato dagli eventi, è scritto in TypeScript e ha API in TypeScript,
+JavaScript, C\#, Java e Python. Secondo State of JS 2022 era un po' meno usato
+di Selenium, Puppeteer e Cypress, ma con un interesse e una soddisfazione di
+chi lo usa molto più alti.
 
-\begin{lstlisting}[style=shell]
-npm init playwright@latest
-\end{lstlisting}
+Ci sono diversi modi di cominciare; il più comune è questo:
+
+\begin{console}[Terminale]
+$ npm init playwright@latest
+Need to install the following packages:
+create-playwright@1.17.131
+Ok to proceed? (y) y
+Getting started with writing end-to-end tests with Playwright:
+Initializing project in '.'
+? Do you want to use TypeScript or JavaScript? · TypeScript
+? Where to put your end-to-end tests? · tests
+? Add a GitHub Actions workflow? (y/N) · false
+? Install Playwright browsers? (Y/n) · true
+Initializing NPM project (npm init -y)...
+...
+Happy hacking!
+\end{console}
+
+Le domande riguardano il linguaggio dei test (useremo TypeScript), la cartella
+che li conterrà, un flusso di lavoro per l'integrazione continua su GitHub
+(\textit{GitHub Actions}) e il download dei browser che Playwright pilota.
 
 \subsection{Il primo test}
 
@@ -623,7 +785,7 @@ page.getByTestId();       // attributo data-testid
 
 // si possono usare anche selettori CSS e XPath
 page.locator("#foo ul [data-foo]");
-page.locator("//[@id='foo']//ul//*[@data-foo]");
+page.locator("//*[@id='foo']//ul//*[@data-foo]");
 \end{lstlisting}
 \risultato
 \begin{immagine}
@@ -675,6 +837,12 @@ page.locator("#button").dblclick();
 \end{browser}
 \end{affianco}
 
+Nell'espressione XPath le slide scrivono \code{//[@id='foo']}: manca il nome
+dell'elemento, che qui è \code{*} (qualunque elemento), e senza Playwright
+segnala un selettore non valido. Individuato l'elemento, si possono compiere
+azioni (sopra) e fare asserzioni con \code{expect}, seguito da un
+\textit{matcher} che esprime la condizione da verificare:
+
 \begin{lstlisting}[style=ts, name=asserzioni.ts]
 expect(page.locator("#foo")).toBeDefined();
 expect(page.locator("#foo")).toBeDisabled();
@@ -684,6 +852,18 @@ expect(page.locator("#foo")).toHaveClass("bar");
 expect(page.locator("#foo")).toBeVisible();
 expect(page.locator("#foo")).toBeInViewport();
 \end{lstlisting}
+
+\warning{Manca l'await, e attenzione a toBeDefined}{
+  Azioni e asserzioni di Playwright sono \textbf{asincrone}: in un test vero
+  ogni riga dei due elenchi va preceduta da \code{await}, come
+  \code{page.goto} nel primo test, altrimenti il test può finire prima che
+  l'azione o la verifica siano concluse. Le asserzioni come
+  \code{toBeVisible()} o \code{toContainText()} riprovano da sole finché la
+  condizione non è vera o non scade il tempo massimo: è anche così che
+  Playwright attenua la flakiness. \code{toBeDefined()}, invece, controlla solo
+  che il valore non sia \code{undefined}, e un locator non lo è mai, anche se
+  l'elemento non esiste: per verificare che l'elemento ci sia si usa
+  \code{toBeAttached()} o \code{toBeVisible()}.}
 
 \info{Perché i localizzatori \guillemotleft semantici\guillemotright\ sono preferibili}{
   \code{getByRole}, \code{getByLabel} e \code{getByPlaceholder} individuano gli
@@ -714,7 +894,7 @@ test('should login with correct credentials', async ({ page }) => {
   await page.goto('http://localhost:4200/home');
   await page.getByRole('link', { name: 'Login' }).click();
   await page.getByPlaceholder('Your username').fill('luigi');
-  await page.getByPlaceholder('********').fill('luigi');
+  await page.getByPlaceholder('••••••••').fill('luigi');
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page.locator('#navbar-default')).toContainText('Welcome, luigi');
 });
