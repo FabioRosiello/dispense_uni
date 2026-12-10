@@ -1,0 +1,814 @@
+\chapter{API pronte per la produzione}
+
+Un backend non è finito quando gli endpoint funzionano: diventa
+\textbf{maturo} quando può evolvere ed essere gestito in produzione. Le
+domande del capitolo: come si \textbf{documenta} una API? Come la si
+\textbf{modifica} senza rompere i client? Come si \textbf{proteggono} le
+risorse e si \textbf{limitano} gli abusi? Come si \textbf{osserva} che cosa
+succede, e come si \textbf{ritirano} le funzionalità vecchie? Le slide
+mostrano le idee anche con Spring Boot (Java) e Django Ninja (Python): non
+serve saperli scrivere, basta riconoscere i concetti.
+
+\section{Documentare: OpenAPI}
+
+\subsection{Com'è fatta una specifica}
+
+Un documento che rappresenta un oggetto JSON, scritto in JSON o in YAML (le
+due forme sono equivalenti): \code{openapi}, \code{info} e \code{paths}.
+
+\begin{affianco}[0.46]
+\begin{lstlisting}[style=plain, name=openapi.yaml]
+# formato YAML
+openapi: 3.1.0
+info:
+  title: A minimal specification
+  version: 0.0.1
+paths: {}   # nessun endpoint definito
+\end{lstlisting}
+\risultato
+\begin{lstlisting}[style=json, name=openapi.json]
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "A minimal specification",
+    "version": "0.0.1"
+  },
+  "paths": {}
+}
+\end{lstlisting}
+\end{affianco}
+
+Ogni path elenca i metodi; ogni metodo è un'\textbf{operazione}, con i
+parametri, il corpo della richiesta e le risposte possibili:
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    a/.style={-{Stealth[length=4pt,width=3.5pt]}, line width=0.7pt, draw=mref}]
+  \mchiave{0.4cm}
+  \oggetto[anchor=north west]{oa}{(0,0)}{2.3cm}{OpenAPI Object}
+    {openapi/, info/, paths/, \ldots/}
+  \oggetto[anchor=west]{pa}{([xshift=0.4cm]oa-3.east)}{2.3cm}{Paths Object}
+    {{/endpoint1}/, {/endpoint2}/, {/endpoint3}/, \ldots/}
+  \oggetto[anchor=west]{pi}{([xshift=0.4cm]pa-2.east)}{2.3cm}{Path Item Object}
+    {get/, put/, post/, delete/, \ldots/}
+  \oggetto[anchor=west]{op}{([xshift=0.4cm]pi-2.east)}{2.4cm}{Operation Object}
+    {summary/, description/, requestBody/, responses/, operationId/, \ldots/}
+  \oggetto[anchor=west]{rs}{([xshift=0.4cm]op-4.east)}{2.4cm}{Responses Object}
+    {"HTTP code1"/, "HTTP code2"/, "HTTP code3"/, \ldots/}
+  \oggetto[anchor=west]{re}{([xshift=0.4cm]rs-2.east)}{2.3cm}{Response Object}
+    {description/, content/, \ldots/}
+  \draw[a] (oa-3.east) -- (pa.west);
+  \foreach \i in {1,2,3} \draw[a] (pa-\i.east) to[out=0, in=180] (pi.west);
+  \foreach \i in {1,2,3,4} \draw[a] (pi-\i.east) to[out=0, in=180] (op.west);
+  \draw[a] (op-4.east) -- (rs.west);
+  \foreach \i in {1,2,3} \draw[a] (rs-\i.east) to[out=0, in=180] (re.west);
+\end{tikzpicture}
+\caption{La struttura di una specifica OpenAPI (ridisegnata da
+\urlx{https://learn.openapis.org/specification/paths}). I nomi degli oggetti
+sono quelli dello standard.}
+\label{fig:oas-oggetti}
+\end{figure}
+
+\subsection{Che cosa ci si fa}
+
+Supporto alla \textbf{progettazione} (errori e incoerenze scoperti prima del
+codice), \textbf{generazione di codice} (scheletri di server, SDK, test) e
+\textbf{documentazione}. L'esempio di \code{/auth} delle slide:
+
+\begin{lstlisting}[style=plain, name=auth.yaml]
+openapi: 3.1.0
+info:
+  title: My API
+  version: 1.0.0
+paths:
+  /auth:
+    post:
+      description: Authenticate user
+      produces:
+        - application/json
+      requestBody:
+        description: user to authenticate
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                usr:
+                  type: string
+                  example: Kyle
+                pwd:
+                  type: string
+                  example: p4ssw0rd
+      responses:
+        200:
+          description: User authenticated
+        401:
+          description: Invalid credentials
+\end{lstlisting}
+
+Un validatore (Redocly CLI) lo rifiuta: \code{produces} è una chiave di
+Swagger 2.0; in OpenAPI 3 il tipo del contenuto va sotto \code{content}.
+Strumenti: Swagger Editor, Swagger Codegen, Swagger UI, OpenAPI Generator.
+Spesso la specifica si scrive \textit{prima} del codice
+(\textit{OpenAPI-driven development}).
+
+\section{Far evolvere una API}
+
+\subsection{L'API è un contratto}
+
+Esporre una API significa stipulare un \textbf{contratto}: percorsi e metodi,
+formato di richieste e risposte, codici di stato, autenticazione e
+autorizzazione, formato degli errori, prestazioni attese. I client ci fanno
+affidamento anche se non è scritto da nessuna parte.
+
+Le API cambiano per nuove regole di business, nuovi requisiti del front-end,
+un modello dei dati che non basta più, problemi di prestazioni o di
+sicurezza, integrazioni con terze parti.
+
+\subsection{Modifiche compatibili e modifiche che rompono}
+
+Alcune modifiche sono \textbf{sicure}; altre sono \textbf{breaking change},
+modifiche non retrocompatibili:
+
+\begin{center}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{7.9cm}@{\hspace{0.8cm}}%
+                >{\raggedright\arraybackslash}p{7.9cm}@{}}
+  \textbf{Di solito sicure} & \textbf{Potenzialmente non retrocompatibili} \\
+  \hline
+  \mok\ aggiungere un nuovo endpoint & \merr\ rinominare un campo \\
+  \mok\ aggiungere un campo facoltativo alla richiesta & \merr\ togliere un campo \\
+  \mok\ aggiungere un campo facoltativo alla risposta & \merr\ cambiare il tipo di un campo \\
+  \mok\ aggiungere un parametro di filtro, con un valore predefinito &
+    \merr\ cambiare i codici di stato \\
+  \mok\ migliorare l'implementazione interna (per esempio con un refactoring)
+    senza cambiarne il comportamento &
+    \merr\ cambiare il formato delle risposte di errore \\
+  & \merr\ cambiare il significato di un endpoint esistente \\
+  & \merr\ cambiare i requisiti di autenticazione o di autorizzazione \\
+\end{tabular}
+\end{center}
+
+Aggiungere un campo alla risposta è sicuro purché i client \textbf{ignorino i
+campi che non conoscono}:
+
+\begin{affianco}[0.48]
+\begin{lstlisting}[style=json, name=prima]
+{
+  "id": 1,
+  "title": "Prepare lecture",
+  "completed": false
+}
+\end{lstlisting}
+\risultato
+\begin{lstlisting}[style=json, name=dopo: un campo in più]
+{
+  "id": 1,
+  "title": "Prepare lecture",
+  "completed": false,
+  "createdAt": "2026-05-16T09:30:00Z"
+}
+\end{lstlisting}
+\end{affianco}
+
+Un nuovo requisito (lo stato di un'attività con tre valori) porta invece a
+una modifica che rompe: due campi rinominati e un booleano sostituito da una
+stringa.
+
+\begin{affianco}[0.48]
+\begin{lstlisting}[style=json, name=prima]
+{
+  "id": 1,
+  "title": "Prepare lecture",
+  "completed": false
+}
+\end{lstlisting}
+\risultato
+\begin{lstlisting}[style=json, name=dopo: non retrocompatibile]
+{
+  "taskId": 1,
+  "name": "Prepare lecture",
+  "status": "IN-PROGRESS"
+}
+\end{lstlisting}
+\end{affianco}
+
+\subsection{Versionare}
+
+Prima o poi una modifica che rompe serve. Il \textbf{versionamento} tiene
+attive, per un po', la versione vecchia e quella nuova:
+
+\begin{itemize}
+  \item la versione nell'\textbf{URI}: \code{/api/v1/tasks} e
+        \code{/api/v2/tasks}. Il più immediato: facile da capire, provare,
+        documentare e instradare;
+  \item la versione in un \textbf{header}: uno apposito
+        (\code{X-API-Version: 2}) oppure il tipo richiesto con \code{Accept}
+        (\codel{application/vnd.academy.tasks.v2+json}).
+\end{itemize}
+
+In Express le due versioni sono due router su prefissi diversi:
+
+\begin{lstlisting}[style=js, name=versioni.js]
+import express from "express";
+
+const app = express();
+
+// i dati sono gli stessi: cambia solo come li rappresentano le due versioni
+const tasks = [
+  { id: 1, title: "Prepare lecture", status: "IN-PROGRESS" },
+  { id: 2, title: "Book the room", status: "DONE" },
+];
+
+function findTask(req, res, next) {
+  req.task = tasks.find((t) => t.id === Number(req.params.id));
+  if (req.task) next();
+  else res.status(404).json({ error: "NOT_FOUND", message: "Task not found" });
+}
+
+const toV1 = ({ id, title, status }) => ({ id, title, completed: status === "DONE" });
+
+const v1 = express.Router();
+v1.use((req, res, next) => {                 // la v1 è deprecata
+  res.set("Deprecation", "@1780272000");      // dal 1° giugno 2026
+  res.set("Sunset", "Thu, 31 Dec 2026 23:59:59 GMT");
+  res.links({ deprecation: "/docs/migrate-v1-to-v2" });
+  next();
+});
+v1.get("/tasks/:id", findTask, (req, res) => res.json(toV1(req.task)));
+
+const v2 = express.Router();
+v2.get("/tasks/:id", findTask, (req, res) => res.json(req.task));
+
+app.use("/api/v1", v1);
+app.use("/api/v2", v2);
+\end{lstlisting}
+
+In Django Ninja ogni versione è un'istanza di \code{NinjaAPI}, montata su un
+percorso diverso:
+
+\begin{affianco}[0.5]
+\codicepiccolo
+\begin{lstlisting}[style=python, name=tasks/api_v1.py]
+from ninja import NinjaAPI
+
+api = NinjaAPI(version="1.0.0")
+
+@api.get("/tasks/{task_id}")
+def get_task(request, task_id: int):
+  return {
+     "id": task_id,
+     "title": "Prepare lecture",
+     "completed": False,
+  }
+\end{lstlisting}
+\risultato
+\codicepiccolo
+\begin{lstlisting}[style=python, name=tasks/api_v2.py]
+from ninja import NinjaAPI
+
+api = NinjaAPI(version="2.0.0")
+
+@api.get("/tasks/{task_id}")
+def get_task(request, task_id: int):
+  return {
+     "id": task_id,
+     "title": "Prepare lecture",
+     "status": "OPEN",
+  }
+\end{lstlisting}
+\end{affianco}
+
+\begin{lstlisting}[style=python, name=academy/urls.py]
+from django.contrib import admin
+from django.urls import path
+from tasks.api_v1 import api as api_v1
+from tasks.api_v2 import api as api_v2
+
+urlpatterns = [
+  path("admin/", admin.site.urls),
+  path("api/v1/", api_v1.urls),
+  path("api/v2/", api_v2.urls)
+]
+\end{lstlisting}
+
+In Spring Boot ogni versione è un controller con il proprio prefisso e il
+proprio \code{record} di risposta:
+
+\begin{lstlisting}[style=java, name=TaskControllerV2.java]
+@RestController
+@RequestMapping("/api/v2/tasks")
+public class TaskControllerV2 {
+
+    @GetMapping("/{id}")
+    public TaskResponseV2 getTask(@PathVariable Long id) {
+      return new TaskResponseV2(
+           id,
+           "Prepare lecture",
+           "OPEN"
+      );
+    }
+}
+
+public record TaskResponseV2(
+     Long id,
+     String title,
+     String status
+) {}
+\end{lstlisting}
+
+\subsection{Quando versionare}
+
+Mantenere più versioni è un grande sforzo (correzioni, documentazione, test
+per ciascuna): non si crea una versione per ogni piccola modifica, ma solo
+per le modifiche che rompono. \textit{Aggiungere} senza cambiare versione;
+\textit{togliere} o \textit{ridefinire} con una versione nuova.
+
+\subsection{Deprecazione e dismissione}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    fase/.style={rounded corners=3pt, line width=0.8pt, minimum width=3.6cm,
+      minimum height=2.2cm, text width=3.3cm, align=left, anchor=north west,
+      font=\Lato\scriptsize, inner sep=5pt},
+    a/.style={-{Stealth[length=6pt,width=6pt]}, line width=1.6pt,
+      draw=neutral!55!white}]
+  \node[fase, fill=primary!80!black, draw=primary!80!black, text=white] (f1) at (0,0)
+    {{\small\bfseries Active}\\[3pt] la versione consigliata\\[3pt]
+     \textit{nessun header}};
+  \node[fase, fill=primary!60!white, draw=primary!70!black, text=white] (f2) at (4.3,0)
+    {{\small\bfseries Deprecated}\\[3pt] funziona ancora, ma i client dovrebbero passare
+     alla versione attiva\\[3pt] \FiraCodeNL Deprecation, Link};
+  \node[fase, fill=primary!35!white, draw=primary!55!black, text=primary!25!black] (f3) at (8.6,0)
+    {{\small\bfseries Sunset}\\[3pt] funziona ancora, ma la data di rimozione è
+     annunciata\\[3pt] \FiraCodeNL Sunset};
+  \node[fase, fill=neutral!18!white, draw=neutral!45!white, text=neutral!35!black] (f4) at (12.9,0)
+    {{\small\bfseries Removed}\\[3pt] la versione non è più disponibile};
+  \draw[a] ([xshift=1pt]f1.east) -- ([xshift=-1pt]f2.west);
+  \draw[a] ([xshift=1pt]f2.east) -- ([xshift=-1pt]f3.west);
+  \draw[a] ([xshift=1pt]f3.east) -- ([xshift=-1pt]f4.west);
+\end{tikzpicture}
+\caption{Il ciclo di vita di una versione di una API, con gli header che ne
+annunciano le fasi.}
+\label{fig:ciclo-vita-api}
+\end{figure}
+
+Mai \textbf{rompere i client in silenzio}. Un endpoint deprecato continua a
+funzionare, ma aggiunge header di avvertimento:
+
+\begin{itemize}
+  \item \code{Deprecation}: la risorsa è deprecata (dalla data indicata);
+  \item \code{Sunset}: la data in cui smetterà di rispondere;
+  \item \code{Link} con \code{rel="deprecation"}: dove trovare le
+        informazioni per migrare.
+\end{itemize}
+
+\begin{lstlisting}[style=java, name=TaskControllerV1.java]
+@RestController
+public class TaskControllerV1 {
+
+  @GetMapping("/api/v1/tasks/{id}")
+  public ResponseEntity<TaskResponseV1> getTaskV1(@PathVariable Long id) {
+    TaskResponseV1 body = new TaskResponseV1(
+         id,
+         "Prepare lecture",
+         false
+    );
+
+      return ResponseEntity.ok()
+          .header("Deprecation", "true")
+          .header("Sunset", "Wed, 31 Dec 2026 23:59:59 GMT")
+          .header("Link", "</docs/migrate-v1-to-v2>; rel=\"deprecation\"")
+          .body(body);
+  }
+}
+\end{lstlisting}
+
+Le slide usano \code{Deprecation: true}, la forma delle prime bozze; la RFC
+9745 prevede una data (\code{@1780272000}). E il 31 dicembre 2026 è un
+giovedì: \code{Thu}, non \code{Wed}. In Django Ninja:
+
+\begin{lstlisting}[style=python, name=tasks/api_v1.py, firstnumber=7]
+@api.get("/tasks/{task_id}")
+def get_task_v1(request: HttpRequest, task_id: int):
+  response = api.create_response(
+     request,
+     {
+        "id": task_id,
+        "title": "Prepare lecture",
+        "completed": False,
+     },
+  )
+  response["Deprecation"] = "true"
+  response["Sunset"] = "Wed, 31 Dec 2026 23:59:59 GMT"
+  response["Link"] = '</docs/migrate-v1-to-v2>; rel="deprecation"'
+  return response
+\end{lstlisting}
+
+Così com'è non funziona: \code{create\_response} richiede lo stato, quindi va
+aggiunto \code{status=200}. Dopo la data di \code{Sunset} la versione si
+rimuove davvero, e il suo URI risponde \code{404} o \code{410 Gone}.
+
+\section{Sicurezza e robustezza}
+
+L'\textbf{OWASP} pubblica l'\textbf{OWASP API Security Top 10}, i dieci rischi
+più critici per le API:
+
+\begin{center}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{}r@{\hspace{0.3cm}}>{\raggedright\arraybackslash}p{7.2cm}@{\hspace{0.5cm}}%
+                >{\raggedright\arraybackslash}p{8.2cm}@{}}
+  & \textbf{Rischio} & \textbf{In breve} \\ \hline
+  1 & Broken Object Level Authorization &
+      si accede agli oggetti altrui cambiando un identificatore \\
+  2 & Broken Authentication &
+      l'autenticazione si aggira o si forza \\
+  3 & Broken Object Property Level Authorization &
+      si leggono o si cambiano proprietà riservate di un oggetto \\
+  4 & Unrestricted Resource Consumption &
+      nessun limite alle risorse che un client può consumare \\
+  5 & Broken Function Level Authorization &
+      si usano funzioni riservate ad altri ruoli \\
+  6 & Unrestricted Access to Sensitive Business Flows &
+      un flusso di business viene sfruttato in modo automatico \\
+  7 & Server Side Request Forgery &
+      il server fa richieste dove vuole l'attaccante \\
+  8 & Security Misconfiguration &
+      configurazioni sbagliate, o di sviluppo, in produzione \\
+  9 & Improper Inventory Management &
+      non si sa bene quali API, versioni ed endpoint siano esposti \\
+  10 & Unsafe Consumption of APIs &
+      ci si fida troppo delle API di terze parti \\
+\end{tabular}
+\end{center}
+
+\subsection{Autorizzazione a livello di oggetto}
+
+\code{GET /api/tasks/42} è pericoloso: il client è autenticato, ma
+l'attività 42 potrebbe non essere sua. Ci si dimentica spesso
+dell'autorizzazione \textit{a livello di oggetto}, e con identificatori
+consecutivi provarli tutti è banale. La soluzione più robusta: cercare
+l'oggetto \textbf{fra quelli dell'utente}, con il proprietario nella query.
+
+\begin{affianco}[0.47]
+\codicepiccolo
+\begin{lstlisting}[style=java, name=TaskService.java]
+public TaskResponse getMyTaskById(Long userId, Long taskId) {
+  Task task = taskRepository.findByIdAndOwnerId(taskId, userId)
+       .orElseThrow(() -> new ResponseStatusException(
+            HttpStatus.NOT_FOUND, "Task not found"
+       ));
+
+  return toResponse(task);
+}
+\end{lstlisting}
+\risultato
+\codicepiccolo
+\begin{lstlisting}[style=python, name=tasks/api.py]
+@api.get("/tasks/{task_id}", response={200: TaskOut, 404: ErrorOut}, auth=jwt_auth)
+def get_task(request, task_id: int):
+  try:
+     task = Task.objects.prefetch_related("tags").get(
+       id=task_id,
+       owner=request.auth,
+     )
+  except Task.DoesNotExist:
+     return 404, {"error": "Task not found"}
+
+  return task_to_out(task)
+\end{lstlisting}
+\end{affianco}
+
+\begin{lstlisting}[style=js, name=routes/todoRouter.js, firstnumber=17]
+todoRouter.get("/todos/:id", async (req, res, next) => {
+  // l'elemento si cerca fra quelli dell'utente: per gli altri non esiste
+  const item = await Todo.findOne({
+    where: { id: req.params.id, UserUserName: req.username }
+  });
+  if (item) res.json(item);
+  else next({ status: 404, message: "Elemento non trovato" });
+});
+\end{lstlisting}
+
+Per chi non ne è il proprietario l'oggetto semplicemente \textit{non
+esiste}, e il controllo non si può dimenticare.
+
+\subsection{Autenticazione debole e proprietà riservate}
+
+Una API ha un'\textbf{autenticazione debole} se la chiave dei JWT è esposta o
+prevedibile, se permette password deboli, se cambia email o password senza
+richiedere la password, se non valida bene i token (per esempio ne ignora la
+scadenza) o se permette tentativi a raffica.
+
+L'\textbf{autorizzazione a livello di proprietà} manca quando si espongono o
+si lasciano modificare campi riservati: succede restituendo direttamente i
+modelli del database invece di oggetti fatti apposta, i \textbf{DTO}
+(\textit{Data Transfer Object}). Come \code{POST /signup} del capitolo 17,
+che restituiva anche la password.
+
+\subsection{Consumo di risorse senza limiti}
+
+Senza limiti un attaccante può rendere il servizio inutilizzabile
+(\textbf{DoS}, \textit{Denial of Service}) o farne salire i costi. Vanno
+limitati il tempo di esecuzione, le richieste per client, la memoria, la
+dimensione dei file, il numero di elementi per risposta (\code{?size=}), la
+spesa per i servizi di terze parti.
+
+\subsection{Rate limiting}
+
+Il \textbf{rate limiting} controlla \textbf{quante richieste} può fare un
+client: previene gli abusi, rallenta i tentativi sulle password, tiene sotto
+controllo i costi e garantisce un uso equo. In Express c'è il middleware
+\code{express-rate-limit}:
+
+\begin{lstlisting}[style=js, name=limiti.js]
+import express from "express";
+import { rateLimit } from "express-rate-limit";
+
+const app = express();
+app.use(express.json());
+
+const limiter = rateLimit({
+  windowMs: 60 * 1000,         // finestra di 1 minuto
+  limit: 10,                   // al massimo 10 richieste per IP nella finestra
+  standardHeaders: "draft-8",  // header RateLimit-Policy e RateLimit
+  legacyHeaders: false,        // niente header X-RateLimit-*
+  ipv6Subnet: 56,              // gli IPv6 dello stesso /56 contano come uno
+});
+app.use(limiter);
+
+// sul login un limite più stretto, e una risposta nel formato degli errori dell'API
+const loginLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  limit: 5,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: { error: "RATE_LIMITED", message: "Too many login attempts" },
+});
+
+app.post("/login", loginLimiter, (req, res) => {
+  res.status(401).json({ error: "INVALID_CREDENTIALS", message: "Invalid credentials" });
+});
+
+app.get("/tasks", (req, res) => res.json([]));
+
+app.listen(3000);
+\end{lstlisting}
+
+L'undicesima richiesta del minuto riceve \code{429 Too Many Requests}; gli
+header \code{RateLimit-Policy} e \code{RateLimit} descrivono la regola e
+quante richieste restano, \code{Retry-After} quanto aspettare. (Nelle slide
+il commento accanto a \code{limit: 10} parla di 100 richieste in 15 minuti:
+viene dalla documentazione del pacchetto e non corrisponde al codice.)
+
+In Django Ninja si chiama \textit{throttling}:
+
+\begin{lstlisting}[style=python, name=tasks/api_v2.py]
+from ninja import NinjaAPI
+from ninja.throttling import AnonRateThrottle, AuthRateThrottle
+
+api = NinjaAPI(
+  title="Namirial Academy Tasks API",
+  version="2.0.0",
+  description="REST API for users, tasks, tags, and JWT authentication.",
+  throttle=[
+     AnonRateThrottle("1/s"),
+     AuthRateThrottle("10/s"),
+  ]
+)
+
+# ... get_task come prima
+
+@api.post("/login", throttle=[AnonRateThrottle("5/m")])
+def login(request, payload: LoginSchema):
+  ...
+\end{lstlisting}
+
+In Spring Boot le slide usano \textbf{Bucket4j}, che implementa il
+\textit{token bucket}: ogni client ha un secchio di gettoni, ogni richiesta
+ne consuma uno e il secchio si riempie a velocità fissa.
+
+\begin{lstlisting}[style=xml, name=pom.xml]
+<!-- Bucket4j for java 17+ -->
+<dependency>
+  <groupId>com.bucket4j</groupId>
+  <artifactId>bucket4j_jdk17-core</artifactId>
+  <version>8.18.0</version>
+</dependency>
+\end{lstlisting}
+
+\begin{lstlisting}[style=java, name=LoginRateLimiter.java]
+@Service
+public class LoginRateLimiter {
+
+    private final Map<String, Bucket> buckets = new ConcurrentHashMap<>();
+
+    public boolean tryConsume(String key) {
+      Bucket bucket = buckets.computeIfAbsent(key, this::newBucket);
+      return bucket.tryConsume(1);
+    }
+
+    private Bucket newBucket(String key) {
+      Bandwidth limit = Bandwidth.classic(
+           5,
+           Refill.greedy(5, Duration.ofMinutes(1))
+      );
+      return Bucket.builder().addLimit(limit).build();
+    }
+}
+\end{lstlisting}
+
+Con Bucket4j 8 \code{Bandwidth.classic} e \code{Refill} sono deprecati:
+si usa
+\codel{Bandwidth.builder().capacity(5).refillGreedy(5, ...)}. Il
+controller consuma un gettone prima di tutto:
+
+\begin{lstlisting}[style=java, name=AuthController.java]
+@PostMapping("/login")
+public ResponseEntity<?> login(@RequestBody AuthRequest request, HttpServletRequest httpRequest) {
+  //rate limiting enforcement
+  String key = getClientIp(httpRequest) + ":" + request.username();
+
+    if (!loginRateLimiter.tryConsume(key)) {
+       return ResponseEntity
+            .status(HttpStatus.TOO_MANY_REQUESTS)
+            .body(Map.of(
+                 "error", "RATE_LIMITED",
+                 "message", "Too many login attempts"
+            ));
+    }
+
+    return ResponseEntity.ok(authService.login(request));
+}
+\end{lstlisting}
+
+\subsection{Autorizzazione a livello di funzione e flussi sensibili}
+
+Un utente non deve poter usare operazioni riservate ad altri ruoli (solo il
+personale può eseguire \code{DELETE /api/tags/\{id\}}). Alcuni
+\textbf{flussi di business} si possono sfruttare in modo automatico senza
+violare regole tecniche: comprare tutte le scorte per rivenderle
+(\textit{scalping}), inondare di spam, prenotare tutte le fasce orarie. Si
+difendono con impronta del dispositivo, CAPTCHA, rilevamento di
+comportamenti non umani.
+
+\subsection{Server-Side Request Forgery}
+
+Se un endpoint scarica un URI ricevuto dal client, l'attaccante può fargli
+fare richieste verso la \textbf{rete interna}, che da fuori non si vede:
+
+\begin{lstlisting}[style=js, name=ssrf.js]
+import express from "express";
+
+const app = express();
+app.use(express.json());
+
+app.post("/api/profile/upload_picture", async (req, res) => {
+  try {
+    const response = await fetch(req.body.picture_url);   // qualunque URL!
+    const image = await response.arrayBuffer();
+    // ... qui si salverebbe l'immagine del profilo
+    res.json({ status: "saved", bytes: image.byteLength });
+  } catch (err) {
+    res.status(502).json({ error: "DOWNLOAD_FAILED", message: err.cause?.code ?? err.message });
+  }
+});
+
+app.listen(3000);
+\end{lstlisting}
+
+Basta anche il tempo di risposta per capire quali porte sono aperte. La
+difesa: interpretare l'URL con \code{new URL}, accettare solo \code{https} e
+solo i server ammessi (una lista di quelli ammessi, confrontando
+\code{url.hostname} per intero), non seguire i reindirizzamenti.
+
+\subsection{Configurazioni insicure}
+
+Esempi: l'API in produzione in modalità di sviluppo o di debug, che espone le
+tracce degli errori; TLS non configurato; aggiornamenti di sicurezza non
+installati. In Express la traccia dello stack compare nelle risposte se non
+si imposta \code{NODE\_ENV=production}; l'header \code{X-Powered-By: Express}
+si toglie con \code{app.disable("x-powered-by")}.
+
+\subsection{Le risposte di errore}
+
+Gli errori \textbf{fanno parte del contratto}: sempre nello stesso formato,
+prevedibili, senza dettagli interni.
+
+\begin{lstlisting}[style=json, name=risposta di errore]
+{
+    "error": "VALIDATION_ERROR",
+    "message": "Title must not be blank",
+    "details": {
+      "field": "title"
+    }
+}
+\end{lstlisting}
+
+\begin{lstlisting}[style=json, name=da evitare]
+{
+    "error": "NullPointerException at TaskService.java:47"
+}
+\end{lstlisting}
+
+Esiste anche uno standard, i \textit{Problem Details} della RFC 9457
+(\code{application/problem+json}).
+
+\subsection{Inventario e consumo di API}
+
+Versioni vecchie o dimenticate restano raggiungibili, spesso con controlli
+più deboli:
+
+\begin{lstlisting}[style=plain, name=endpoint dimenticati]
+/api/v1/admin/users
+/api/test/tasks
+/api/debug/tokens
+/api/v0/legacy-login
+\end{lstlisting}
+
+Servono una specifica aggiornata e l'elenco di ciò che è esposto. E i dati
+che arrivano da API di terze parti vanno trattati con lo stesso sospetto di
+quelli dei client.
+
+\section{Osservabilità}
+
+In produzione bisogna poter osservare lo stato dell'API: è in esecuzione? Il
+database risponde? Quante richieste falliscono, quali endpoint sono lenti?
+Scattano i limiti? Le versioni vecchie sono ancora usate? Senza
+\textbf{osservabilità}, i problemi diventano congetture.
+
+\subsection{Spring Boot Actuator}
+
+\begin{affianco}[0.6]
+\codicepiccolo
+\begin{lstlisting}[style=xml, name=pom.xml]
+<dependency>
+  <groupId>org.springframework.boot</groupId>
+  <artifactId>spring-boot-starter-actuator</artifactId>
+</dependency>
+\end{lstlisting}
+\risultato
+\codicepiccolo
+\begin{lstlisting}[style=plain, name=application.properties]
+#Actuator config
+management.endpoints.web.exposure.include=*
+\end{lstlisting}
+\end{affianco}
+
+\code{/actuator/health} restituisce lo stato (\code{UP}, \code{DOWN},
+\ldots), \code{/actuator/metrics} le metriche (per un'API la più utile è
+\code{http.server.requests}). Con \code{include=*}, però, si pubblicano
+\textit{tutti} gli endpoint, compresa la configurazione: in produzione vanno
+esposti solo quelli necessari.
+
+\subsection{Un controllo di salute fatto a mano}
+
+Un endpoint che risponde «sto bene» solo dopo averlo verificato. In Django
+Ninja:
+
+\begin{lstlisting}[style=python, name=tasks/api_v2.py]
+@api.get("/health", auth=None)
+def health(request):
+  with connection.cursor() as cursor:
+     cursor.execute("SELECT 1")
+
+  return {
+     "status": "ok",
+     "database": "ok"
+  }
+\end{lstlisting}
+
+In Express il controllo intercetta l'errore e risponde \code{503}:
+
+\begin{lstlisting}[style=js, name=salute.js]
+import express from "express";
+import { Sequelize } from "sequelize";
+
+const database = new Sequelize(process.env.DB_URL, { logging: false });
+const app = express();
+
+app.get("/health", async (req, res) => {
+  try {
+    await database.query("SELECT 1");      // il database risponde?
+    res.json({ status: "ok", database: "ok", uptime: Math.round(process.uptime()) });
+  } catch (err) {
+    console.error("health check fallito:", err.message);
+    res.status(503).json({ status: "error", database: "unreachable" });
+  }
+});
+
+app.listen(3000);
+\end{lstlisting}
+
+\subsection{Il log}
+
+Da registrare: i fallimenti di autenticazione e autorizzazione, le violazioni
+dei limiti, gli errori inattesi, l'uso delle API deprecate, le azioni degli
+amministratori, i fallimenti dei servizi esterni. Da \textbf{non}
+registrare: password e token, gli header \code{Authorization} completi, i
+dati personali sensibili, i corpi completi delle richieste. I log vengono
+copiati, conservati e letti da molti: possono diventare essi stessi un
+rischio.

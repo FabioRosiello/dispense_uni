@@ -1,0 +1,1135 @@
+\chapter{Il paradigma REST}
+
+\section{I limiti delle web app tradizionali}
+
+Nella \textbf{web app tradizionale} il server fa tutto: dati, logica e
+presentazione (HTML). Ma oggi ai dati accedono anche \textbf{altri
+programmi} (le app mobili), e si vogliono interfacce più reattive (le Single
+Page App).
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[font=\Lato\scriptsize,
+      b/.style={rounded corners=3pt, line width=0.8pt, align=center,
+                minimum width=2.4cm, minimum height=0.9cm},
+      s/.style={b, draw=primary!65!black, fill=primary!10!white},
+      c/.style={b, draw=accent!60!black, fill=accent!10!white},
+      a/.style={-{Stealth[length=5pt,width=4pt]}, line width=0.85pt,
+                draw=neutral!45!black}]
+
+    \node[c] (br) at (0,0.6)  {Browser};
+    \node[c] (na) at (0,-0.9) {App native};
+
+    \node[s] (pr) at (4.4,0.6)  {Presentazione};
+    \node[s] (lg) at (7.0,0.6)  {Logica};
+    \node[s] (dt) at (9.6,0.6)  {Dati};
+
+    \draw[a] (br) -- (pr);
+    \draw[a] (na.east) to[out=0, in=-135] (pr.south west);
+    \draw[a] (pr) -- (lg);
+    \draw[a] (lg) -- (dt);
+
+    \begin{scope}[on background layer]
+      \node[rounded corners=5pt, draw=primary!35!white, line width=0.9pt,
+            fit=(pr)(lg)(dt), inner sep=9pt,
+            label={[font=\Lato\scriptsize, text=primary!60!black]above:
+            applicazione web (server)}] {};
+    \end{scope}
+
+    \node[font=\Lato\scriptsize\itshape, text=red-gradient-6!75!black,
+          align=center] at (4.7,-1.4)
+      {un'app nativa dovrebbe scaricare l'HTML\\ e analizzarlo per estrarre i dati};
+  \end{tikzpicture}
+  \caption{Nella web app tradizionale i dati sono accessibili solo dentro
+           l'HTML.}
+  \label{fig:traditional-webapp}
+\end{figure}
+
+Un programma che volesse i dati dovrebbe scaricare le pagine HTML e
+analizzarle: inefficiente (molti dati inutili) e fragile (basta cambiare
+l'HTML per rompere tutto).
+
+\section{La tendenza attuale}
+
+Le applicazioni si dividono in un \textbf{backend} (dati e logica, sul server)
+e un \textbf{frontend} (interfaccia, sul client: un'app nativa o una pagina
+che costruisce l'interfaccia con JavaScript). È il \textit{software} a
+comunicare su Internet: app con server, e server fra loro.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[
+      cl/.style={rounded corners=2pt, fill=primary!70!black, text=white,
+        minimum width=2.25cm, minimum height=0.55cm, align=center,
+        font=\Lato\scriptsize},
+      app/.style={rounded corners=3pt, text=white, minimum width=3.2cm,
+        minimum height=0.75cm, font=\Lato\footnotesize},
+      box/.style={rounded corners=5pt, line width=1pt, inner sep=7pt},
+      tit/.style={font=\Lato\footnotesize\bfseries},
+      freccia/.style={-{Stealth[length=5pt,width=4pt]}, line width=0.8pt},
+      doppia/.style={{Stealth[length=5pt,width=4pt]}-{Stealth[length=5pt,width=4pt]},
+        line width=0.8pt},
+      lab/.style={font=\Lato\scriptsize, inner sep=2pt}]
+    % i client
+    \node[cl] (c1) at (0,0.8)    {App Android};
+    \node[cl] (c2) at (2.5,0.8)  {App iOS};
+    \node[cl] (c3) at (0,0)      {Pagina web};
+    \node[cl] (c4) at (2.5,0)    {App Java Swing};
+    \node[cl] (c5) at (0,-0.8)   {App Angular};
+    \node[cl] (c6) at (2.5,-0.8) {Riga di comando};
+    \node[box, draw=primary!70!black, fit=(c1)(c6),
+          label={[tit, text=primary!70!black]above:Client}] (C) {};
+    % application server A, con il suo database
+    \node[app, fill=accent!75!black] (a) at (8.4,0.45) {Application};
+    \node[box, draw=accent!75!black, fit=(a), inner sep=6pt,
+          label={[tit, text=accent!75!black]above:Application Server A}] (A) {};
+    \node[wtdatabase] (da) at (12.0,0.45) {Database};
+    \draw[doppia, draw=accent!75!black] (A.east) -- (da.west);
+    % application server B, con il suo database
+    \node[app, fill=orange-gradient-6] (b) at (8.4,-1.95) {Application};
+    \node[box, draw=orange-gradient-6, fit=(b), inner sep=6pt,
+          label={[tit, text=orange-gradient-6]below:Application Server B}] (B) {};
+    \node[wtdatabase, draw=orange-gradient-6, fill=orange-gradient-1!40!white]
+      (db) at (12.0,-1.95) {Database};
+    \draw[doppia, draw=orange-gradient-6] (B.east) -- (db.west);
+    % richieste e risposte
+    \draw[freccia, draw=primary!70!black] (C.east |- 0,0.7)
+      -- node[lab, above]{richiesta} (A.west |- 0,0.7);
+    \draw[freccia, dashed, draw=primary!70!black] (A.west |- 0,0.2)
+      -- node[lab, below]{risposta} (C.east |- 0,0.2);
+    \draw[freccia, draw=accent!75!black] ([xshift=-0.7cm]A.south)
+      -- node[lab, left]{richiesta} ([xshift=-0.7cm]B.north);
+    \draw[freccia, dashed, draw=accent!75!black] ([xshift=0.7cm]B.north)
+      -- node[lab, right]{risposta} ([xshift=0.7cm]A.south);
+  \end{tikzpicture}
+  \caption{Il contesto architetturale. Client di ogni tipo inviano richieste
+           all'application server A; per rispondere, A può a sua volta
+           diventare client dell'application server B. Ciascun server ha il
+           proprio database.}
+  \label{fig:contesto-api}
+\end{figure}
+
+\dfn{API}{
+  Le \term{API} (\textit{Application Programming Interface}) sono il modo in cui
+  i programmi comunicano fra loro.}
+
+Definire a mano un protocollo su TCP/UDP non è conveniente né interoperabile
+(con $n$ API servirebbero $n$ protocolli). La risposta moderna è più
+semplice: \textbf{usare i protocolli del Web}, cioè HTTP.
+
+\section{REST}
+
+\dfn{REST}{
+  \term{REST} non è uno standard né un protocollo: è uno \textbf{stile
+  architetturale}, cioè un insieme di principi e linee guida che definiscono
+  come gli standard web debbano essere usati nelle API. È basato su HTTP e sulle
+  URI, e fornisce un'interfaccia comune e coerente basata sull'uso
+  «corretto» di HTTP.}
+
+È lo stile prevalente per le API web.
+
+\subsection{I fondamenti}
+
+\begin{itemize}
+  \item Una API REST permette di interagire con \textbf{risorse} tramite
+        HTTP.
+  \item Ogni risorsa ha una \textbf{URI univoca}: «una risorsa è qualunque
+        cosa sia abbastanza importante da essere referenziata come cosa a
+        sé».
+  \item Le risorse corrispondono di solito (non sempre) a oggetti del dominio
+        persistenti.
+  \item I \textbf{verbi HTTP} servono a recuperare o manipolare le risorse.
+  \item Una API REST dovrebbe essere \textbf{stateless}: niente sessioni lato
+        server (così qualunque macchina può servire qualunque richiesta, e
+        per reggere più traffico basta aggiungere macchine).
+\end{itemize}
+
+\subsection{Representational State Transfer}
+
+Lo \textbf{stato dell'applicazione} sta sul \textbf{client}, lo \textbf{stato
+della risorsa} sul \textbf{server}; i due si scambiano
+\textbf{rappresentazioni} (JSON, XML, \ldots).
+
+\begin{affianco}[0.42][c]
+Il client chiede \code{/todos}, la lista degli elementi; il server risponde
+con una \textbf{rappresentazione} in JSON dello stato delle sue risorse. La risorsa non
+viaggia: viaggia una sua «fotografia», in un formato concordato. Che cosa
+farne (mostrarla, filtrarla, tenerla in memoria fino alla richiesta successiva)
+fa parte dello stato dell'applicazione, e resta sul client.
+\risultato
+\begin{immagine}[Il client tiene lo stato dell'applicazione,\\
+                 il server quello delle risorse.]
+\begin{tikzpicture}[    att/.style={rounded corners=3pt, draw=primary!65!black, fill=primary!12!white,
+      line width=0.7pt, font=\Lato\scriptsize\bfseries, minimum width=1.8cm,
+      minimum height=0.5cm, align=center},
+    vita/.style={dashed, draw=neutral!55!white, line width=0.7pt},
+    req/.style={-{Stealth[length=5pt,width=4pt]}, line width=0.8pt, draw=primary!70!black},
+    res/.style={-{Stealth[length=5pt,width=4pt]}, line width=0.8pt, draw=green-gradient-6},
+    msg/.style={mcod, above, inner sep=1.5pt}]
+  \node[att] (c) at (0,0) {client};
+  \node[att] (s) at (5.2,0) {server};
+  \node[mnota, anchor=north] at ([yshift=-1.75cm]c.south) {stato dell'applicazione};
+  \node[mnota, anchor=north] at ([yshift=-1.75cm]s.south) {stato delle risorse};
+  \draw[vita] (c.south) -- (0,-1.8);
+  \draw[vita] (s.south) -- (5.2,-1.8);
+  \draw[req] (0,-0.75) -- node[msg]{GET /todos HTTP/1.1} (5.2,-0.75);
+  \draw[res] (5.2,-1.4) -- node[msg]{[\{"todo": "A"\}, \{"todo": "B"\}, \ldots]} (0,-1.4);
+\end{tikzpicture}
+\end{immagine}
+\end{affianco}
+
+\subsection{Formati di interscambio}
+
+\begin{affianco}[0.45]
+\codicepiccolo
+\begin{lstlisting}[style=json, name=todos.json]
+{
+  "todos": [
+    { "todo": "Learn REST",       "done": false },
+    { "todo": "Learn JavaScript", "done": true  }
+  ]
+}
+\end{lstlisting}
+\risultato
+\codicepiccolo
+\begin{lstlisting}[style=html, name=todos.xml]
+<?xml version="1.0" encoding="UTF-8" ?>
+<root>
+  <todos>
+    <todo><text>Learn REST</text><done>false</done></todo>
+    <todo><text>Learn JavaScript</text><done>true</done></todo>
+  </todos>
+</root>
+\end{lstlisting}
+\end{affianco}
+
+JSON si è affermato perché è compatto e in JavaScript diventa un oggetto con
+una sola chiamata.
+
+\subsection{Verbi e URI}
+
+\begin{center}
+\renewcommand{\arraystretch}{1.45}
+\begin{tabular}{@{}l@{\hspace{1.0cm}}>{\raggedright\arraybackslash}p{8.4cm}@{}}
+  \textbf{Verbo e URI} & \textbf{Significato} \\
+  \code{GET /todos}           & recupera la lista di tutti gli elementi salvati \\
+  \code{GET /todos/<ID>}      & recupera solo l'elemento con quell'identificatore \\
+  \code{POST /todos}          & salva un nuovo elemento; i dati sono nel corpo
+                                della richiesta \\
+  \code{PUT /todos/<ID>}      & sostituisce (o crea) l'elemento con
+                                quell'identificatore, usando i dati nel corpo \\
+  \code{DELETE /todos/<ID>}   & elimina l'elemento con quell'identificatore \\
+\end{tabular}
+\end{center}
+
+\subsection{Risorse annidate}
+
+Una gerarchia fra risorse si può riflettere nel percorso:
+\code{GET /sellers/\{id\}/reviews} elenca le recensioni di un venditore. Ma
+ogni risorsa dovrebbe avere \textbf{una sola} URI: se la stessa recensione
+fosse anche \code{/reviews/8}, per client e cache sarebbero due risorse.
+
+\section{Quattro archetipi di risorse}
+
+Progettando le URI conviene chiedersi di che \textbf{tipo} è ogni risorsa
+(archetipi e regole dal libro di Mark Massé):
+
+\begin{itemize}
+  \item \textbf{Document}: un concetto \textbf{singolare}, un oggetto o un
+        record (\code{/leagues/serie-a/teams/napoli}). Nome al
+        \textbf{singolare}.
+  \item \textbf{Collection}: una directory di risorse \textbf{gestita dal
+        server}: il client propone una nuova risorsa (\code{POST}), il server
+        decide se accettarla e ne sceglie l'URI (\code{/leagues/serie-a/teams},
+        \code{/todos}). Nome al \textbf{plurale}.
+  \item \textbf{Store}: una directory \textbf{gestita dal client}, che sceglie
+        l'URI delle nuove risorse (\codel{PUT /users/1234/favourites/napoli}).
+        Nome al \textbf{plurale}.
+  \item \textbf{Controller}: un concetto \textbf{procedurale}, una funzione
+        che si invoca con \code{POST} (\code{/alerts/1234/resend},
+        \code{/login}). Nome: un \textbf{verbo}.
+\end{itemize}
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[
+      seg/.style={rounded corners=2pt, line width=0.7pt, font=\FiraCodeNL\footnotesize,
+        inner xsep=3pt, minimum height=0.6cm, anchor=west},
+      col/.style={seg, draw=primary!65!black, fill=primary!10!white},
+      doc/.style={seg, draw=green-gradient-6, fill=green-gradient-1!45!white},
+      sto/.style={seg, draw=orange-gradient-6, fill=orange-gradient-1!45!white},
+      ctr/.style={seg, draw=red-gradient-6, fill=red-gradient-1!40!white},
+      tipo/.style={font=\Lato\scriptsize, anchor=north, inner sep=2pt}]
+    % /leagues/serie-a/teams/napoli/players/mc-tominay
+    \node[col] (a1) at (0,0) {/leagues};
+    \node[doc] (a2) at ([xshift=1.5pt]a1.east) {/serie-a};
+    \node[col] (a3) at ([xshift=1.5pt]a2.east) {/teams};
+    \node[doc] (a4) at ([xshift=1.5pt]a3.east) {/napoli};
+    \node[col] (a5) at ([xshift=1.5pt]a4.east) {/players};
+    \node[doc] (a6) at ([xshift=1.5pt]a5.east) {/mc-tominay};
+    % /users/1234/favourites
+    \node[col] (b1) at (0,-1.35) {/users};
+    \node[doc] (b2) at ([xshift=1.5pt]b1.east) {/1234};
+    \node[sto] (b3) at ([xshift=1.5pt]b2.east) {/favourites};
+    % /alerts/1234/resend
+    \node[col] (c1) at (6.4,-1.35) {/alerts};
+    \node[doc] (c2) at ([xshift=1.5pt]c1.east) {/1234};
+    \node[ctr] (c3) at ([xshift=1.5pt]c2.east) {/resend};
+    % gli archetipi
+    \foreach \n in {a1,a3,a5,b1,c1}
+      \node[tipo, text=primary!65!black] at (\n.south) {collection};
+    \foreach \n in {a2,a4,a6,b2,c2}
+      \node[tipo, text=green-gradient-6!80!black] at (\n.south) {document};
+    \node[tipo, text=orange-gradient-6!85!black] at (b3.south) {store};
+    \node[tipo, text=red-gradient-6!85!black] at (c3.south) {controller};
+  \end{tikzpicture}
+  \caption{Gli archetipi lungo un percorso: collection e document si alternano
+           (plurale, singolare, plurale\ldots), e un percorso può terminare
+           con uno store o con un controller.}
+  \label{fig:archetipi}
+\end{figure}
+
+\begin{center}
+\renewcommand{\arraystretch}{1.35}
+\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{5.6cm}%
+                >{\raggedright\arraybackslash}p{4.2cm}l%
+                >{\raggedright\arraybackslash\leavevmode}p{3.6cm}@{}}
+  \textbf{Archetipo} & \textbf{Che cosa modella} & \textbf{Chi sceglie l'URI
+    dei nuovi elementi} & \textbf{Nome} & \textbf{Metodi tipici} \\ \hline
+  document   & un singolo oggetto (un record)    & ---       & singolare &
+    \code{GET}, \code{PUT}, \code{DELETE} \\
+  collection & una directory gestita dal server  & il server & plurale   &
+    \code{GET}, \code{POST} \\
+  store      & una directory gestita dal client  & il client & plurale   &
+    \code{GET}, \code{PUT}, \code{DELETE} \\
+  controller & una procedura                     & ---       & verbo     &
+    \code{POST} \\
+\end{tabular}
+\end{center}
+
+\section{Progettare le URI: filtri, paginazione, ricerche}
+
+\begin{itemize}
+  \item \textbf{Filtrare}: la componente query delle URI serve a filtrare
+        collection e store.
+\end{itemize}
+
+\begin{center}
+\renewcommand{\arraystretch}{1.35}
+\begin{tabular}{@{}l@{\hspace{0.8cm}}>{\raggedright\arraybackslash}p{8.8cm}@{}}
+  \code{GET /users}                       & recupera tutti gli utenti \\
+  \code{GET /users?role=admin}            & recupera gli utenti con il ruolo
+                                            indicato \\
+  \code{GET /users?age.gt=18\&age.lte=40} & recupera gli utenti con più di 18
+                                            anni e al massimo 40 \\
+\end{tabular}
+\end{center}
+
+\begin{itemize}
+  \item \textbf{Paginare}: anche la paginazione va nella query.
+\end{itemize}
+
+\begin{center}
+\code{GET /todos?size=10\&page=2}\qquad recupera i risultati dall'11º al 20º
+(cioè la pagina 2)
+\end{center}
+
+\begin{itemize}
+  \item \textbf{Ricerche complesse}: se la query string non basta, si
+        introduce un \textbf{controller} dedicato, che riceve i criteri nel
+        corpo della richiesta:
+\end{itemize}
+
+\begin{center}
+\code{POST /users/search}
+\end{center}
+
+In Express i parametri della query arrivano in \code{req.query}, sempre come
+\textbf{stringhe}: convertirli e tradurli in condizioni è compito dell'API.
+
+\section{Implementare una API REST}
+
+Come una web app tradizionale, con tre differenze:
+
+\begin{itemize}
+  \item si risponde con una rappresentazione \textbf{per le macchine}
+        (JSON), non con HTML;
+  \item gli input arrivano in JSON, non dai form;
+  \item niente \textbf{sessioni}: servono altri schemi di autenticazione.
+\end{itemize}
+
+\section{Proteggere una API REST}
+
+Servono \textbf{autenticazione} (solo gli utenti legittimi accedono) e
+\textbf{autorizzazione} (alcuni utenti accedono solo a certe risorse).
+
+\subsection{Autenticazione con token}
+
+\begin{enumerate}
+  \item Il client invia nome utente e password;
+  \item l'API valida le credenziali e genera un \textbf{token} (una stringa),
+        che restituisce al client;
+  \item il client rimanda il token a \textbf{ogni} richiesta successiva,
+        nell'header \code{Authorization};
+  \item l'API verifica il token prima di rispondere.
+\end{enumerate}
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[
+      hdr/.style={wtnode, minimum width=2.6cm, minimum height=0.7cm},
+      life/.style={draw=neutral!45!white, line width=0.7pt, dashed},
+      att/.style={draw=primary!60!black, fill=primary!25!white, line width=0.6pt},
+      msg/.style={-{Stealth[length=5pt,width=4pt]}, line width=0.8pt,
+        draw=primary!70!black},
+      rsp/.style={-{Stealth[length=5pt,width=4pt]}, line width=0.8pt,
+        draw=accent!70!black, dashed},
+      ml/.style={font=\FiraCodeNL\scriptsize, above, inner sep=2pt,
+        text=neutral!15!black},
+      sl/.style={font=\FiraCodeNL\scriptsize, right, inner sep=3pt,
+        text=neutral!15!black},
+      nota/.style={draw=yellow-gradient-6, fill=yellow-gradient-1!60!white,
+        line width=0.6pt, font=\Lato\scriptsize, text width=3.0cm, align=center,
+        inner sep=4pt},
+      lega/.style={dashed, draw=neutral!50!black, line width=0.5pt}]
+    \def\xc{0} \def\xa{8.8}
+    \node[hdr] (C) at (\xc,0) {\textbf{Client}};
+    \node[hdr] (A) at (\xa,0) {\textbf{API REST}};
+    \draw[life] (C.south) -- (\xc,-7.0);
+    \draw[life] (A.south) -- (\xa,-7.0);
+    % le barre di attivazione
+    \foreach \ya/\yb in {-0.9/-2.05, -2.9/-4.05, -4.9/-6.55}
+      \filldraw[att] (\xa-0.1,\ya) rectangle (\xa+0.1,\yb);
+    % 1: nessun token
+    \draw[msg] (\xc,-0.9) -- node[ml]{GET /todos} (\xa-0.1,-0.9);
+    \draw[msg] (\xa+0.1,-1.15) -- ++(0.7,0) |- node[sl, pos=0.25]{verifyToken("")}
+      (\xa+0.1,-1.5);
+    \draw[rsp] (\xa-0.1,-1.95) -- node[ml]{401 Unauthorized} (\xc,-1.95);
+    \node[nota] (n1) at (-3.6,-0.9) {richiesta senza token\\ nell'header
+      \code{Authorization}};
+    \draw[lega] (n1.east) -- (\xc,-0.9);
+    % 2: login
+    \draw[msg] (\xc,-2.9) -- node[ml]{POST /auth \{"usr": "eric", "pwd": "kewl"\}}
+      (\xa-0.1,-2.9);
+    \draw[msg] (\xa+0.1,-3.15) -- ++(0.7,0) |- node[sl, pos=0.25]{generateToken()}
+      (\xa+0.1,-3.5);
+    \draw[rsp] (\xa-0.1,-3.95) -- node[ml]{200 OK "xKy\ldots4h1"} (\xc,-3.95);
+    \node[nota] (n2) at (-3.6,-2.9) {richiesta di autenticazione};
+    \draw[lega] (n2.east) -- (\xc,-2.9);
+    % 3: con il token
+    \draw[msg] (\xc,-4.9) -- node[ml]{GET /todos}
+      node[ml, below, font=\FiraCodeNL\tiny]{Authorization: Bearer xKy\ldots4h1}
+      (\xa-0.1,-4.9);
+    \draw[msg] (\xa+0.1,-5.4) -- ++(0.7,0) |- node[sl, pos=0.25]{verifyToken("xKy\ldots4h1")}
+      (\xa+0.1,-5.75);
+    \draw[rsp] (\xa-0.1,-6.45) -- node[ml]{200 OK [\{"todo": "Learn REST"\}]} (\xc,-6.45);
+    \node[nota] (n3) at (-3.6,-4.9) {richiesta con un token valido};
+    \draw[lega] (n3.east) -- (\xc,-4.9);
+  \end{tikzpicture}
+  \caption{Lo schema di autenticazione basato su token: senza token la
+           risposta è \code{401}; il login restituisce un token, che da quel
+           momento accompagna ogni richiesta.}
+  \label{fig:token-auth}
+\end{figure}
+
+(Nel diagramma delle slide i campi sono \code{user} e \code{pws} e la
+risposta è \code{\{token: ...\}}; il codice del corso usa \code{usr},
+\code{pwd} e restituisce il token come stringa.)
+
+\subsection{JSON Web Token}
+
+\dfn{JWT}{
+  \term{JWT} (\textit{JSON Web Token}) è uno standard aperto molto diffuso
+  (RFC 7519) che permette di condividere in modo sicuro delle
+  \term{asserzioni} (\textit{claim}) fra due parti. Un token JWT è una stringa
+  composta da \textbf{tre parti} separate da un punto:
+  \code{Header.Payload.Signature}.}
+
+\begin{affianco}[0.6][c]
+\codicepiccolo
+\begin{lstlisting}[style=plain, name=Un token JWT]
+eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9
+.eyJuYW1lIjoibHVpZ2kiLCJyb2xlIjoiYWRtaW4iLCJleHAiOjE2NzAzOTg0MzJ9
+.fopBYrax8wcB7rnPjCcOMc62IT2lJdvyOdyixMWMZAQ
+\end{lstlisting}
+\risultato
+\begin{immagine}[Le tre parti, decodificate: solo la firma\\
+                 richiede la chiave segreta.]
+\begin{tikzpicture}[
+    p/.style={rounded corners=2pt, line width=0.7pt, font=\FiraCodeNL\scriptsize,
+      inner sep=3pt, minimum width=1.4cm, anchor=west},
+    d/.style={mcod, anchor=west, align=left}]
+  \node[p, draw=red-gradient-6, fill=red-gradient-1!40!white] (h) at (0,0) {Header};
+  \node[d] at (1.7,0) {\{"alg": "HS256", "typ": "JWT"\}};
+  \node[p, draw=accent!60!black, fill=accent!14!white] (y) at (0,-0.75) {Payload};
+  \node[d] at (1.7,-0.75) {\{"name": "luigi", "role": "admin",\\ \ "exp": 1670398432\}};
+  \node[p, draw=primary!60!black, fill=primary!12!white] (s) at (0,-1.6) {Signature};
+  \node[d] at (1.7,-1.6) {HMACSHA256(\ldots, secret\_key)};
+\end{tikzpicture}
+\end{immagine}
+\end{affianco}
+
+\begin{itemize}
+  \item \textbf{Header}: tipo di token e algoritmo di firma, in JSON,
+        codificati in \textbf{Base64Url}.
+  \item \textbf{Payload}: le asserzioni, in JSON. Alcune sono registrate,
+        come \code{exp} (la scadenza, in secondi dal 1º gennaio 1970), le
+        altre sono libere.
+  \item \textbf{Signature}: la firma, che garantisce che il token non sia
+        stato manomesso.
+\end{itemize}
+
+\warning{Base64Url è una codifica, non una cifratura}{
+  Header e payload si decodificano senza alcuna chiave: chiunque intercetti il
+  token ne legge il contenuto, quindi nel payload non vanno mai dati
+  riservati. La firma garantisce l'\textbf{integrità}, non la riservatezza.}
+
+La firma è un HMAC dell'header e del payload, calcolato con una
+\textbf{chiave segreta} nota solo al server:
+
+\begin{affianco}[0.62][c]
+\codicepiccolo
+\begin{lstlisting}[style=js]
+HMACSHA256(
+  base64UrlEncode(header) + "." + base64UrlEncode(payload),
+  secret_key
+)
+\end{lstlisting}
+\risultato
+\begin{immagine}[Senza la chiave non si può ricalcolare la firma\\
+                 di un payload modificato.]
+\begin{tikzpicture}[
+    b/.style={rounded corners=2pt, line width=0.7pt, font=\FiraCodeNL\scriptsize,
+      inner sep=3pt},
+    a/.style={-{Stealth[length=4pt,width=3.5pt]}, line width=0.7pt, draw=neutral!45!black}]
+  \node[b, draw=red-gradient-6, fill=red-gradient-1!40!white] (h) at (0,0.6) {header};
+  \node[b, draw=accent!60!black, fill=accent!14!white] (p) at (0,0) {payload};
+  \node[b, draw=neutral!50!black, fill=neutral!10!white] (k) at (0,-0.6) {secret\_key};
+  \node[b, draw=neutral!60!black, fill=white, font=\Lato\scriptsize\bfseries] (f) at (2.0,0) {HMAC};
+  \node[b, draw=primary!60!black, fill=primary!12!white] (s) at (3.8,0) {signature};
+  \foreach \n in {h,p,k} \draw[a] (\n.east) -- (f.west);
+  \draw[a] (f) -- (s);
+\end{tikzpicture}
+\end{immagine}
+\end{affianco}
+
+Chi non conosce la chiave non può ricalcolare la firma: se modifica il
+payload, la verifica fallisce. Con \code{HS256} la stessa chiave firma e
+verifica; con \code{RS256} si firma con una chiave privata e si verifica con
+quella pubblica. Il logout? Il client dimentica il token, che resta valido
+fino alla scadenza: per questo i token durano poco.
+
+\subsection{Funzioni di hash crittografiche}
+
+\dfn{Funzione di hash crittografica}{
+  Una funzione che associa a una stringa binaria di lunghezza arbitraria
+  (l'input) una stringa binaria di \textbf{lunghezza fissa} (il \textit{digest}
+  o \textit{hash}).}
+
+Le funzioni di hash sicure sono \textbf{praticamente prive di collisioni} e
+\textbf{facili da calcolare ma non invertibili}:
+
+\begin{console}[Terminale]
+$ printf 'Web Technologies' | sha256sum
+72bdf1226df1010dfb47cffaed85f5b35ae15ec9b482388691fa7a662a114113  -
+$ printf 'Web Technologies!' | sha256sum
+1a6791a2eab52c7c71d3e1225632d866b48a3abad91df15b2d44ab6004877993  -
+$ echo 'Web Technologies' | sha256sum
+8fdc65cace071647aeb2e83a52fd63274d6cb28488a77f105e99c78adb0e2482  -
+\end{console}
+
+Un solo carattere di differenza produce un digest completamente diverso.
+(\code{echo} aggiunge un a-capo finale: per questo il terzo digest è
+diverso dal primo.)
+
+\section{Una API REST con Express}
+
+La lista di cose da fare diventa una API REST, riusando gran parte del codice
+del capitolo 16:
+
+\begin{lstlisting}[style=shell]
+npm install express sequelize sqlite3 morgan cors jsonwebtoken dotenv
+\end{lstlisting}
+
+\begin{figure}[H]
+  \centering
+  {\renewcommand{\arraystretch}{1.2}%
+  \begin{tabular}{@{}>{\FiraCodeNL\scriptsize}l
+                  >{\raggedright\arraybackslash\leavevmode\FiraCodeNL\scriptsize\color{neutral!40!black}}p{5.3cm}
+                  >{\raggedright\arraybackslash\leavevmode\Lato\footnotesize}p{6.8cm}@{}}
+    \textcolor{primary!75!black}{\ifolder\ todo-rest-api/} & & \\
+    ├─ \textcolor{primary!75!black}{\ifolder\ routes/} &
+      authenticationRouter.js, todoRouter.js &
+      i \textbf{router}: \code{/auth} e \code{/signup}; \code{/todos} e
+      \code{/todos/:id} \\
+    ├─ \textcolor{primary!75!black}{\ifolder\ controllers/} &
+      AuthController.js, TodoController.js &
+      credenziali, token e permessi; le operazioni sugli elementi \\
+    ├─ \textcolor{primary!75!black}{\ifolder\ models/} &
+      Database.js &
+      \textbf{identico} a quello del capitolo 16 \\
+    ├─ \textcolor{primary!75!black}{\ifolder\ middleware/} &
+      authorization.js &
+      autenticazione (il token) e autorizzazione (i permessi) \\
+    ├─ \textcolor{neutral!50!black}{\ifolder\ node\_modules/} & &
+      i pacchetti installati da npm (non si versiona) \\
+    ├─ \ifile\ .env & & la chiave segreta dei token (non si versiona) \\
+    ├─ \ifile\ index.js & & il punto d'ingresso: configura e avvia l'API \\
+    ├─ \ifile\ package.json & & le dipendenze e gli script di npm \\
+    └─ \ifile\ database.db & & il database SQLite, creato al primo avvio \\
+  \end{tabular}}
+  \caption{La struttura dell'API REST: rispetto al capitolo 16 mancano
+           \code{views/} e \code{public/}.}
+  \label{fig:struttura-rest}
+\end{figure}
+
+\begin{center}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{@{}l>{\raggedright\arraybackslash\leavevmode}p{5.6cm}%
+                >{\raggedright\arraybackslash\leavevmode}p{6.6cm}@{}}
+  \textbf{Operazione} & \textbf{Capitolo 16 (form HTML)} &
+    \textbf{Capitolo 17 (API REST)} \\ \hline
+  elenco                 & \code{GET /todo}, pagina HTML &
+    \code{GET /todos}, JSON \\
+  creazione              & \code{POST /todo}, poi \code{302} &
+    \code{POST /todos}, \code{201} con l'header \code{Location} \\
+  lettura di un elemento & --- & \code{GET /todos/:id} \\
+  modifica, «fatto»      & \code{POST /todo/:id}, \code{POST /todo/:id/toggle} &
+    \code{PUT /todos/:id}, con il testo e \code{done} \\
+  eliminazione           & \code{POST /todo/:id/delete} &
+    \code{DELETE /todos/:id}, \code{204} \\
+  login                  & \code{POST /auth}, crea la sessione &
+    \code{POST /auth}, restituisce il token \\
+  registrazione          & --- & \code{POST /signup} \\
+  logout                 & \code{POST /logout} &
+    --- (il client dimentica il token) \\
+\end{tabular}
+\end{center}
+
+I form HTML conoscono solo \code{GET} e \code{POST}; un client che parla con
+un'API può usare tutti i verbi.
+
+\subsection{Configurazione}
+
+La chiave segreta dei token va nel file \code{.env} (\code{TOKEN\_SECRET}),
+lunga e casuale.
+
+\begin{affianco}[0.6][c]
+\codicepiccolo
+\begin{lstlisting}[style=js, name=index.js]
+import "dotenv/config";
+import express from "express";
+import morgan from "morgan";
+import cors from "cors";
+import { authenticationRouter } from "./routes/authenticationRouter.js";
+import { todoRouter } from "./routes/todoRouter.js";
+import { enforceAuthentication } from "./middleware/authorization.js";
+
+const app = express();
+const PORT = 3000;
+
+// registra il middleware di log morgan, nel formato 'dev'
+app.use(morgan('dev'));
+
+app.use(cors());   // API accessibile da ogni origine (capitolo 24)
+
+// analizza le richieste con un corpo in formato JSON
+app.use(express.json());
+
+// /auth e /signup sono libere, tutte le altre rotte richiedono il token
+app.use(authenticationRouter);
+app.use(enforceAuthentication);
+app.use(todoRouter);
+\end{lstlisting}
+\risultato
+\begin{immagine}[L'ordine di dichiarazione è l'ordine\\ di esecuzione.]
+\begin{tikzpicture}[
+    m/.style={rounded corners=2pt, draw=primary!55!black, fill=primary!8!white,
+      line width=0.6pt, font=\FiraCodeNL\scriptsize, minimum width=3.4cm,
+      minimum height=0.42cm},
+    r/.style={m, fill=accent!12!white, draw=accent!55!black},
+    g/.style={m, fill=orange-gradient-1!40!white, draw=orange-gradient-6},
+    a/.style={-{Stealth[length=3.5pt,width=3pt]}, line width=0.6pt, draw=neutral!45!black}]
+  \node[m] (m1) at (0,0)     {morgan (log)};
+  \node[m] (m2) at (0,-0.62) {cors};
+  \node[m] (m3) at (0,-1.24) {express.json};
+  \node[r] (m4) at (0,-1.86) {authenticationRouter};
+  \node[g] (m5) at (0,-2.48) {enforceAuthentication};
+  \node[r] (m6) at (0,-3.10) {todoRouter};
+  \foreach \i/\j in {1/2,2/3,3/4,4/5,5/6} \draw[a] (m\i) -- (m\j);
+  \node[mnota, anchor=west] at ([xshift=3pt]m4.east) {/auth, /signup};
+  \node[mnota, anchor=west] at ([xshift=3pt]m5.east) {serve il token};
+  \node[mnota, anchor=west] at ([xshift=3pt]m6.east) {/todos\ldots};
+\end{tikzpicture}
+\end{immagine}
+\end{affianco}
+
+Sparisce \code{express.urlencoded}, compare \code{express.json};
+\code{cors()} rende l'API usabile da pagine di altre origini (capitolo 24).
+L'ordine decide che cosa è protetto: \code{/auth} e \code{/signup} vengono
+prima di \code{enforceAuthentication}, tutto il resto dopo.
+
+\subsection{Gestione degli errori}
+
+\begin{lstlisting}[style=js, name=index.js, firstnumber=25]
+// gestore degli errori
+app.use((err, req, res, next) => {
+  console.log(err.stack);
+  res.status(err.status || 500).json({
+    code: err.status || 500,
+    description: err.message || "Si è verificato un errore"
+  });
+});
+
+app.listen(PORT);
+\end{lstlisting}
+
+Anche gli errori devono essere leggibili da un programma: \code{res.json()}
+al posto di \code{res.render()}.
+
+\subsection{Autenticazione}
+
+\begin{lstlisting}[style=js, name=routes/authenticationRouter.js]
+import express from "express";
+import { AuthController } from "../controllers/AuthController.js";
+
+export const authenticationRouter = express.Router();
+
+authenticationRouter.post("/auth", async (req, res) => {
+  let isAuthenticated = await AuthController.checkCredentials(req, res);
+  if (isAuthenticated) {
+    res.json(AuthController.issueToken(req.body.usr));
+  } else {
+    res.status(401);
+    res.json({ error: "Credenziali non valide. Riprova." });
+  }
+});
+
+authenticationRouter.post("/signup", (req, res, next) => {
+  AuthController.saveUser(req, res).then((user) => {
+    res.json(user);
+  }).catch((err) => {
+    next({ status: 500, message: "Impossibile salvare l'utente" });
+  })
+});
+\end{lstlisting}
+
+\begin{lstlisting}[style=js, name=controllers/AuthController.js]
+import Jwt from "jsonwebtoken";
+import { User, Todo } from "../models/Database.js";
+
+export class AuthController {
+
+  static async checkCredentials(req, res) {
+    let user = new User({        // i dati dell'utente arrivano dalla richiesta
+      userName: req.body.usr, password: req.body.pwd
+    });
+    let found = await User.findOne({
+      where: { userName: user.userName, password: user.password }
+    });
+    return found !== null;       // nessuna sessione: il client riceverà un token
+  }
+
+  static async saveUser(req, res) {
+    let user = new User({ userName: req.body.usr, password: req.body.pwd });
+    return user.save();
+  }
+
+  static issueToken(username) {
+    return Jwt.sign({ user: username }, process.env.TOKEN_SECRET, {
+      expiresIn: `${24 * 60 * 60}s`
+    });
+  }
+
+  static isTokenValid(token, callback) {
+    Jwt.verify(token, process.env.TOKEN_SECRET, callback);
+  }
+
+  static async canUserModifyTodo(user, todoId) {
+    const todo = await Todo.findByPk(todoId);
+    return todo !== null && todo.UserUserName === user;   // esiste ed è sua
+  }
+}
+\end{lstlisting}
+
+\subsection{Il middleware di autenticazione}
+
+\begin{affianco}[0.58][c]
+\codicepiccolo
+\begin{lstlisting}[style=js, name=middleware/authorization.js]
+import { AuthController } from "../controllers/AuthController.js";
+
+export function enforceAuthentication(req, res, next) {
+  const authHeader = req.headers['authorization']
+  const token = authHeader?.split(' ')[1];    // "Bearer <token>"
+  if (!token) {
+    next({ status: 401, message: "Unauthorized" });
+    return;
+  }
+  AuthController.isTokenValid(token, (err, decodedToken) => {
+    if (err) {
+      next({ status: 401, message: "Unauthorized" });
+    } else {
+      req.username = decodedToken.user;
+      next();
+    }
+  });
+}
+\end{lstlisting}
+\risultato
+\begin{immagine}
+\begin{tikzpicture}[    dec/.style={diamond, aspect=2.4, draw=primary!60!black, fill=primary!8!white,
+      line width=0.7pt, font=\Lato\scriptsize, inner sep=1pt, align=center},
+    esito/.style={rounded corners=3pt, draw=neutral!50!black, fill=white, line width=0.7pt,
+      font=\FiraCodeNL\scriptsize, inner sep=3pt, align=center},
+    a/.style={-{Stealth[length=4pt,width=3.5pt]}, line width=0.7pt, draw=neutral!45!black}]
+  \node[dec] (q1) at (0,0) {c'è il\\ token?};
+  \node[dec] (q2) at (0,-1.7) {è valido?};
+  \node[esito, draw=merr, text=merr] (e1) at (2.4,0) {401};
+  \node[esito, draw=merr, text=merr] (e2) at (2.4,-1.7) {401};
+  \node[esito, draw=mok] (ok) at (0,-3.2) {req.username = \ldots\\ next()};
+  \draw[a] (q1) -- node[mnota, above]{no} (e1);
+  \draw[a] (q2) -- node[mnota, above]{no} (e2);
+  \draw[a] (q1) -- node[mnota, right]{sì} (q2);
+  \draw[a] (q2) -- node[mnota, right]{sì} (ok);
+\end{tikzpicture}
+\end{immagine}
+\end{affianco}
+
+L'header ha la forma \code{Bearer <token>}: \code{split(' ')[1]} prende il
+token. Se manca o non è valido (firma, scadenza) si risponde \code{401};
+altrimenti il nome utente finisce in \code{req.username}.
+
+\subsection{Autorizzazione}
+
+Gli utenti devono vedere e modificare \textbf{solo i propri} elementi: non
+basta sapere chi è l'utente, bisogna controllare anche la risorsa.
+
+\begin{affianco}[0.62][c]
+\codicepiccolo
+\begin{lstlisting}[style=js, name=middleware/authorization.js, firstnumber=20]
+export async function ensureUsersModifyOnlyOwnTodos(req, res, next) {
+  const user = req.username;
+  const todoId = req.params.id;
+  const userHasPermission = await AuthController.canUserModifyTodo(user, todoId);
+  if (userHasPermission) {
+    next();
+  } else {
+    next({
+      status: 403,
+      message: "Non hai i permessi per vedere o modificare questa risorsa"
+    });
+  }
+}
+\end{lstlisting}
+\risultato
+\begin{immagine}
+\begin{tikzpicture}[    dec/.style={diamond, aspect=2.4, draw=primary!60!black, fill=primary!8!white,
+      line width=0.7pt, font=\Lato\scriptsize, inner sep=1pt, align=center},
+    esito/.style={rounded corners=3pt, draw=neutral!50!black, fill=white, line width=0.7pt,
+      font=\FiraCodeNL\scriptsize, inner sep=3pt, align=center},
+    a/.style={-{Stealth[length=4pt,width=3.5pt]}, line width=0.7pt, draw=neutral!45!black}]
+  \node[dec] (q) at (0,0) {il todo è\\ dell'utente?};
+  \node[esito, draw=mok] (ok) at (0,-1.6) {next()};
+  \node[esito, draw=merr, text=merr] (no) at (2.4,0) {403};
+  \draw[a] (q) -- node[mnota, right]{sì} (ok);
+  \draw[a] (q) -- node[mnota, above]{no} (no);
+\end{tikzpicture}
+\end{immagine}
+\end{affianco}
+
+\info{401 contro 403}{
+  \code{401 Unauthorized}: «non so chi sei» (manca l'autenticazione o il token
+  non è valido). \code{403 Forbidden}: «so chi sei, ma non puoi» (mancano i
+  permessi).}
+
+\subsection{Le rotte degli elementi}
+
+\begin{lstlisting}[style=js, name=routes/todoRouter.js]
+import express from "express";
+import { TodoController } from "../controllers/TodoController.js";
+import { ensureUsersModifyOnlyOwnTodos } from "../middleware/authorization.js";
+
+export const todoRouter = new express.Router();
+
+todoRouter.get("/todos", async (req, res) => {
+  res.json(await TodoController.getTodosForCurrentUser(req));
+});
+
+todoRouter.post("/todos", async (req, res) => {
+  const item = await TodoController.saveTodo(req);
+  res.status(201).location(`/todos/${item.id}`).json(item);
+});
+
+todoRouter.get("/todos/:id", ensureUsersModifyOnlyOwnTodos, (req, res, next) => {
+  TodoController.findById(req).then((item) => {
+    if (item)
+      res.json(item);
+    else
+      next({ status: 404, message: "Elemento non trovato" });
+  }).catch(err => {
+    next(err);
+  })
+});
+
+todoRouter.put("/todos/:id", ensureUsersModifyOnlyOwnTodos, async (req, res) => {
+  res.json(await TodoController.update(req));
+});
+
+todoRouter.delete("/todos/:id", ensureUsersModifyOnlyOwnTodos, async (req, res) => {
+  await TodoController.delete(req);
+  res.status(204).end();
+});
+\end{lstlisting}
+
+\code{POST /todos} risponde \code{201 Created} con l'header \code{Location}
+(in una collection è il server a scegliere l'URI); \code{DELETE} risponde
+\code{204 No Content}.
+
+\begin{lstlisting}[style=js, name=controllers/TodoController.js]
+import { Todo } from "../models/Database.js";
+
+export class TodoController {
+
+  // filtro e paginazione dalla query: /todos?done=false&size=10&page=2
+  static async getTodosForCurrentUser(req) {
+    const where = { UserUserName: req.username };
+    if (req.query.done !== undefined) {
+      where.done = req.query.done === "true";
+    }
+    const size = Number(req.query.size) || 10;
+    const page = Number(req.query.page) || 1;
+    return Todo.findAll({ where, order: [["id", "ASC"]],
+                          limit: size, offset: (page - 1) * size });
+  }
+
+  static async saveTodo(req) {
+    return Todo.create({ todo: req.body.todo, UserUserName: req.username });
+  }
+
+  static async findById(req) {
+    return Todo.findByPk(req.params.id);
+  }
+
+  // PUT sostituisce la risorsa: il corpo ne contiene lo stato completo
+  static async update(req) {
+    const item = await Todo.findByPk(req.params.id);
+    item.set({ todo: req.body.todo, done: req.body.done ?? false });
+    return item.save();
+  }
+
+  static async delete(req) {
+    const item = await Todo.findByPk(req.params.id);
+    return item.destroy();
+  }
+}
+\end{lstlisting}
+
+\section{Regole e linee guida}
+
+\begin{center}
+\renewcommand{\arraystretch}{1.35}
+\begin{tabular}{@{}>{\raggedright\arraybackslash\leavevmode}p{8.4cm}%
+                >{\raggedright\arraybackslash\leavevmode}p{8.4cm}@{}}
+  \textbf{Regola} & \textbf{Esempi} \\ \hline
+  \code{401 Unauthorized} va usato quando ci sono problemi con le
+    credenziali &
+    token mancante, scaduto o alterato; password sbagliata \\
+  nomi al plurale per collection e store &
+    \merr\ \code{/todo} \quad \mok\ \code{/todos} \\
+  nomi al singolare per i document &
+    \mok\ \code{/leagues/serie-a/teams/napoli} \\
+  i nomi dei controller contengono un verbo o una locuzione verbale &
+    \mok\ \code{/alerts/1234/resend} \quad \mok\ \code{/reset-app} \\
+  niente barra finale nelle URI &
+    \merr\ \code{/todos/} \quad \mok\ \code{/todos} \\
+  niente nomi di funzioni CRUD nelle URI &
+    \merr\ \code{GET /deleteTodo?id=2} \newline
+    \merr\ \code{POST /todo/2/delete} \newline
+    \mok\ \code{DELETE /todos/2} \\
+  la barra (\code{/}) indica relazioni gerarchiche &
+    \mok\ \code{/leagues/serie-a/teams} \\
+  \code{GET} va usato solo per recuperare la rappresentazione di una risorsa &
+    \merr\ \code{GET /todos/2/delete} \\
+  URI in minuscolo e senza trattini bassi (\code{\_}) &
+    \merr\ \code{/My\_Todos} \quad \mok\ \code{/my-todos} \\
+  trattini (\code{-}) per rendere le URI più leggibili, al posto del
+    CamelCase &
+    \merr\ \code{/resetApp} \quad \mok\ \code{/reset-app} \\
+\end{tabular}
+\end{center}
+
+Un buon insieme di regole è nel libro di Mark Massé, \textit{REST API Design
+Rulebook} (O'Reilly, 2011).
+
+\section{OpenAPI}
+
+\dfn{OpenAPI}{
+  \term{OpenAPI} (già noto come Swagger) è uno standard aperto e formale per
+  \textbf{descrivere} le API HTTP.}
+
+\begin{itemize}
+  \item \textbf{Standardizzazione} delle pratiche di documentazione;
+  \item \textbf{documentazione} generata automaticamente;
+  \item \textbf{generazione di codice}: librerie client e scheletri di
+        server;
+  \item leggibile \textbf{da macchine e da persone}.
+\end{itemize}
+
+All'esame serve sapere \textit{che cos'è} OpenAPI, \textit{perché} è nato e
+\textit{a che cosa} serve, non scrivere specifiche da zero.
+
+\subsection{La specifica}
+
+Un documento JSON o YAML che descrive la versione della specifica
+(\code{openapi}), l'API (\code{info}) e gli endpoint (\code{paths}): per ogni
+path i metodi, i parametri, il corpo della richiesta e le risposte.
+
+\begin{lstlisting}[style=plain, name=openapi.yaml]
+openapi: 3.1.0
+info:
+  title: A minimal specification
+  version: 0.0.1
+paths: {}   # nessun endpoint definito
+\end{lstlisting}
+
+\begin{affianco}[0.46][c]
+\begin{lstlisting}[style=plain, name=openapi.yaml]
+/auth:
+  post:
+    description: Authenticate user
+    requestBody:
+      description: user to authenticate
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              usr:
+                type: string
+                example: Kyle
+              pwd:
+                type: string
+                example: p4ssw0rd
+    responses:
+      200:
+        description: User authenticated
+      401:
+        description: Invalid credentials
+\end{lstlisting}
+\risultato
+\begin{immagine}[Come la stessa specifica appare in Swagger UI,\\
+                 con l'operazione espansa.]
+\begin{tikzpicture}[
+    verb/.style={rounded corners=2pt, fill=green-gradient-6, text=white,
+      font=\Lato\scriptsize\bfseries, inner sep=3pt, anchor=west},
+    r/.style={font=\FiraCodeNL\scriptsize, anchor=west, inner sep=1pt},
+    t/.style={font=\Lato\scriptsize, anchor=west, inner sep=1pt},
+    tb/.style={t, font=\Lato\scriptsize\bfseries}]
+  \filldraw[rounded corners=3pt, draw=green-gradient-6, fill=green-gradient-1!30!white,
+    line width=0.7pt] (0,0) rectangle (6.6,-5.3);
+  \draw[green-gradient-6, line width=0.5pt] (0,-0.62) -- (6.6,-0.62);
+  \node[verb] (v) at (0.12,-0.31) {POST};
+  \node[r] at ([xshift=5pt]v.east) {/auth};
+  \node[t] at (0.2,-0.95) {Authenticate user};
+  \node[tb] at (0.2,-1.45) {Request body \textsuperscript{\textcolor{merr}{required}}};
+  \node[t] at (0.2,-1.85) {user to authenticate};
+  \node[tb, font=\Lato\tiny\bfseries] at (0.2,-2.2) {Example Value \textcolor{neutral!55!white}{|}
+    \textmd{Schema}};
+  \node[fill=black!80, text=white, font=\FiraCodeNL\scriptsize,
+    rounded corners=2pt, anchor=north west, inner sep=4pt, align=left,
+    text width=5.9cm] at (0.2,-2.4)
+    {\{\\\ \ "usr": \textcolor{green-gradient-3}{"Kyle"},\\
+     \ \ "pwd": \textcolor{green-gradient-3}{"p4ssw0rd"}\\\}};
+  \node[tb] at (0.2,-4.1) {Responses};
+  \node[t] at (0.2,-4.55) {200\qquad User authenticated};
+  \node[t] at (0.2,-4.95) {401\qquad Invalid credentials};
+\end{tikzpicture}
+\end{immagine}
+\end{affianco}
+
+\begin{center}
+\renewcommand{\arraystretch}{1.4}
+\begin{tabular}{@{}l@{\hspace{1.2cm}}>{\raggedright\arraybackslash}p{8.6cm}@{}}
+  \textbf{Uso} & \textbf{Che cosa se ne ottiene} \\
+  Supporto alla progettazione & rilevare errori e incoerenze prima di scrivere
+                                codice \\
+  Generazione di codice       & scheletri di server, SDK per i client, test \\
+  Documentazione              & documentazione interattiva generata
+                                automaticamente \\
+\end{tabular}
+\end{center}
+
+Strumenti: \textbf{Swagger Editor}, \textbf{Swagger Codegen},
+\textbf{Swagger UI}. Spesso si scrive la specifica \textit{prima} del codice
+(\textit{OpenAPI-driven development}), così front-end, back-end e qualità
+lavorano in parallelo.
+
+\subsection{Generare la specifica dal codice}
+
+\code{swagger-jsdoc} genera la specifica da annotazioni nel codice;
+\code{swagger-ui-express} serve la documentazione Swagger UI:
+
+\begin{affianco}[0.58][c]
+\codicepiccolo
+\begin{lstlisting}[style=js, name=index.js]
+import swaggerJSDoc from "swagger-jsdoc";
+import swaggerUI from "swagger-ui-express";
+
+const swaggerSpec = swaggerJSDoc({
+  definition: {
+    openapi: '3.1.0',
+    info: {
+      title: 'To-do List REST API',
+      version: '1.0.0',
+    },
+  },
+  apis: ['./routes/*Router.js'],   // file contenenti le annotazioni
+});
+
+// Swagger UI sarà disponibile su /api-docs
+app.use('/api-docs', swaggerUI.serve, swaggerUI.setup(swaggerSpec));
+// la specifica in JSON, per gli strumenti che la leggono
+app.get('/api-docs.json', (req, res) => res.json(swaggerSpec));
+\end{lstlisting}
+\risultato
+\begin{browser}[localhost:3000/api-docs/]
+  {\Lato\bfseries\Large To-do List REST API}\
+  {\Lato\scriptsize\colorbox{neutral!50!white}{\textcolor{white}{1.0.0}}}\,%
+  {\Lato\scriptsize\colorbox{green-gradient-6}{\textcolor{white}{OAS 3.1}}}\\[6pt]
+  {\Lato\bfseries default}\\[3pt]
+  \begin{tikzpicture}
+    \node[rounded corners=3pt, draw=green-gradient-6, fill=green-gradient-1!35!white,
+          line width=0.7pt, minimum width=5.4cm, minimum height=0.55cm] (b) at (0,0) {};
+    \node[rounded corners=2pt, fill=green-gradient-6, text=white,
+          font=\Lato\scriptsize\bfseries, inner sep=3pt, anchor=west] (v) at ([xshift=4pt]b.west) {POST};
+    \node[font=\FiraCodeNL\scriptsize, anchor=west] at ([xshift=4pt]v.east) {/auth};
+  \end{tikzpicture}
+\end{browser}
+\wtnota{La documentazione interattiva generata\\ dalle annotazioni nei router.}
+\end{affianco}
+
+Le righe vanno \textit{prima} di \code{enforceAuthentication}, altrimenti
+anche la documentazione chiederebbe il token. Le annotazioni stanno nei
+router, in commenti JSDoc con \code{@swagger}:
+
+\begin{lstlisting}[style=js, name=routes/authenticationRouter.js]
+/**
+ * @swagger
+ * /auth:
+ *   post:
+ *     description: Authenticate user
+ *     requestBody:
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               usr:
+ *                 type: string
+ *               pwd:
+ *                 type: string
+ */
+authenticationRouter.post("/auth", async (req, res) => { /* ... */ });
+\end{lstlisting}
