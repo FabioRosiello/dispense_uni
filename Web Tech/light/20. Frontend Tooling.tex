@@ -1,0 +1,934 @@
+\chapter{Strumenti di front-end}
+
+\newcommand{\wtfrecciaterm}{\tikz[baseline=-0.6ex]{\draw[line width=1.3pt,
+  -{Stealth[length=3.4pt,width=5pt]}, draw=consolefg] (0,0) -- (0.52em,0);}}
+\newcommand{\wtglifi}{\lstset{extendedchars=true,
+  literate={¤}{{\wtfrecciaterm}}1 {¢}{{✓}}1 {¦}{{│}}1 {¯}{{—}}1
+           {¸}{{╷}}1 {¹}{{╵}}1 {¬}{{\textendash}}1}}
+
+I front-end moderni sono complessi: molto JavaScript lato client, con librerie
+e moduli da transpilare e ottimizzare, e fogli di stile scritti con pre- e
+post-processori come Sass. Servono strumenti che automatizzino questi
+passaggi: \textbf{pre- e post-processori CSS}, \textbf{framework CSS},
+\textbf{bundling} e \textbf{minificazione}, e \textbf{Vite}, che li mette
+insieme.
+
+\section{Pre- e post-processori CSS}
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[font=\Lato\small,
+      n/.style={wtnode, minimum width=2.9cm, minimum height=1.0cm},
+      f/.style={wtnodeplain, minimum width=2.2cm, minimum height=0.9cm},
+      a/.style={-{Stealth[length=5pt,width=4pt]}, line width=0.85pt,
+                draw=neutral!45!black}]
+
+    \node[f] (src) at (0,0) {file sorgente};
+    \node[n, draw=orange-gradient-6, fill=orange-gradient-1!40!white]
+      (pre) at (3.4,0) {\textbf{Pre-processore}};
+    \node[f] (c1) at (6.5,0) {CSS};
+    \node[n, draw=azure-gradient-6, fill=azure-gradient-1!45!white]
+      (post) at (9.6,0) {\textbf{Post-processore}};
+    \node[f] (c2) at (12.6,0) {CSS};
+
+    \draw[a] (src) -- (pre);
+    \draw[a] (pre) -- (c1);
+    \draw[a] (c1) -- (post);
+    \draw[a] (c2.south) -- ++(0,-0.9) node[below, font=\Lato\scriptsize,
+                                          text=neutral!30!black] {browser};
+    \draw[a] (post) -- (c2);
+  \end{tikzpicture}
+  \caption{La catena di elaborazione di un foglio di stile moderno.}
+  \label{fig:css-pipeline}
+\end{figure}
+
+\begin{itemize}
+  \item I \textbf{pre-processori} sono «compilatori» che generano CSS da file
+        scritti in una sintassi propria, un'\textbf{estensione} del CSS con
+        funzionalità nuove (variabili, annidamento, mixin, \ldots).
+  \item I \textbf{post-processori} trasformano fogli di stile già esistenti:
+        \textbf{downleveling} (costrutti recenti riscritti per i browser
+        vecchi), \textbf{autoprefissatura} (i prefissi dei browser),
+        \textbf{ottimizzazioni} (minificazione, eliminazione del superfluo),
+        controllo delle convenzioni.
+\end{itemize}
+
+Il post-processore più diffuso è \textbf{PostCSS}, che esegue dei plugin,
+ognuno con il suo compito:
+
+\begin{affianco}[0.42]
+\begin{lstlisting}[style=css, name=oklch.css]
+body {
+  color: oklch(61% 0.2 29);
+}
+\end{lstlisting}
+\risultato
+\begin{console}[Terminale]
+$ npx postcss oklch.css --use postcss-preset-env --no-map
+body {
+  color: rgb(226, 65, 52);
+}
+\end{console}
+\end{affianco}
+
+\begin{affianco}[0.42]
+\begin{lstlisting}[style=css, name=transition.css]
+.example {
+  transition: all .5s;
+}
+\end{lstlisting}
+\risultato
+\begin{console}[Terminale]
+$ npx postcss transition.css --use autoprefixer --no-map
+.example {
+  transition: all .5s;
+}
+\end{console}
+\end{affianco}
+
+Autoprefixer aggiunge solo i prefissi che servono ai browser da supportare
+(la lista, \textbf{Browserslist}, si scrive nel \code{package.json}): con
+\code{BROWSERSLIST='Safari 6, Opera 12'} compaiono
+\code{-webkit-transition} e \code{-o-transition}, come nella slide.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[font=\Lato\footnotesize]
+    % 1 cm = 500 risposte (lunghezze calcolate a mano: 4746/500 = 9,49...)
+    \foreach \y/\nome/\n/\l/\col in {
+        0/Sass\slash SCSS/4746/9.49/primary,
+        -0.62/PostCSS/3022/6.04/primary,
+        -1.24/Nessuna risposta/2571/5.14/neutral,
+        -1.86/Nessuno/992/1.98/neutral,
+        -2.48/Less/941/1.88/primary,
+        -3.10/Stylus/291/0.58/primary,
+        -3.72/Assembler CSS/18/0.04/primary} {
+      \node[anchor=east, text=neutral!20!black] at (-0.15,\y) {\nome};
+      \fill[\col!55!white] (0,\y-0.2) rectangle (\l,\y+0.2);
+      \node[anchor=west, font=\Lato\scriptsize, text=neutral!25!black]
+        at (\l,\y) {\n};
+    }
+    \draw[neutral!50!white, line width=0.5pt] (0,0.35) -- (0,-4.07);
+  \end{tikzpicture}
+  \caption{Pre- e post-processori usati abitualmente (State of CSS 2023,
+           6599 risposte alla domanda).}
+  \label{fig:state-of-css}
+\end{figure}
+
+\section{Sass}
+
+\textbf{Sass}, «CSS con i superpoteri», è il pre-processore più diffuso
+(dal 2006). Si installa con npm (\code{npm install -g sass}) e si usa con
+\code{sass input.scss [output.css]}.
+
+\subsection{Due sintassi}
+
+\begin{center}
+\renewcommand{\arraystretch}{1.4}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{6.3cm}@{\hspace{1.0cm}}>{\raggedright\arraybackslash}p{6.3cm}@{}}
+  \textbf{Sintassi SCSS} & \textbf{Sintassi indentata} \\
+  Estensione \code{.scss}. & Estensione \code{.sass}. \\
+  È un \textbf{superset} del CSS: qualunque CSS valido è SCSS valido.
+  & Basata sull'indentazione, come Python. \\
+  È la sintassi più diffusa. & Era la sintassi originale. \\
+\end{tabular}
+\end{center}
+
+\begin{affianco}[0.5]
+\begin{lstlisting}[style=css, name=stile.scss]
+$font-stack: Helvetica, sans-serif;
+$primary-color: #333;
+
+body {
+  font: 100% $font-stack;
+  color: $primary-color;
+}
+\end{lstlisting}
+\begin{lstlisting}[style=css, name=stile.sass]
+$font-stack: Helvetica, sans-serif
+$primary-color: #333
+
+body
+  font: 100% $font-stack;
+  color: $primary-color;
+\end{lstlisting}
+\risultato
+\begin{console}[Terminale]
+$ sass stile.scss
+body {
+  font: 100% Helvetica, sans-serif;
+  color: #333;
+}
+$ sass stile.sass
+body {
+  font: 100% Helvetica, sans-serif;
+  color: #333;
+}
+\end{console}
+\end{affianco}
+
+(Nella versione indentata delle slide le dichiarazioni finiscono con
+\code{;}, che lì non serve: le versioni recenti di Sass lo tollerano.) Nel
+seguito si usa SCSS.
+
+\subsection{Variabili}
+
+Le \textbf{variabili} si sostituiscono con il loro valore alla compilazione:
+
+\begin{affianco}[0.42]
+\begin{lstlisting}[style=css, name=file.scss]
+$font-stack: Helvetica, sans-serif;
+$primary-color: #333;
+
+body {
+  font: $font-stack;
+  color: $primary-color;
+}
+\end{lstlisting}
+\risultato
+\begin{console}[Terminale]
+$ sass file.scss file.css
+$ ls
+file.css
+file.css.map
+file.scss
+$ cat file.css
+body {
+  font: Helvetica, sans-serif;
+  color: #333;
+}
+
+/*# sourceMappingURL=file.css.map */
+\end{console}
+\end{affianco}
+
+Sass scrive anche una \textbf{source map} (\code{file.css.map}), che permette
+ai DevTools di mostrare il file Sass e la riga da cui viene ogni regola.
+(\code{font: Helvetica, sans-serif} della slide non è valido: la proprietà
+abbreviata \code{font} richiede anche la dimensione.)
+
+\subsection{Annidamento}
+
+\begin{affianco}[0.55]
+\begin{lstlisting}[style=css, name=elem.scss, morecomment={[l]{//}}]
+.elem {
+  color: red;
+  span {
+    color: blue;
+    a {
+      color: green; //applies to <a>s contained in <span>s contained in .elem
+    }
+  }
+}
+\end{lstlisting}
+\risultato
+\begin{console}[Terminale]
+$ sass elem.scss
+.elem {
+  color: red;
+}
+.elem span {
+  color: blue;
+}
+.elem span a {
+  color: green;
+}
+\end{console}
+\end{affianco}
+
+\begin{affianco}[0.42]
+\begin{lstlisting}[style=css, name=nesting.scss]
+nav {
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li { display: inline-block; }
+
+  a {
+    display: block;
+    padding: 6px 12px;
+    text-decoration: none;
+  }
+}
+\end{lstlisting}
+\risultato
+\begin{console}[Terminale]
+$ sass nesting.scss
+nav ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+nav li {
+  display: inline-block;
+}
+nav a {
+  display: block;
+  padding: 6px 12px;
+  text-decoration: none;
+}
+\end{console}
+\end{affianco}
+
+Ogni livello di annidamento aumenta la \textbf{specificità} del selettore
+generato: meglio non superare i tre livelli. Il commento \code{//} è
+«silenzioso» e non arriva nel CSS. Dal 2023 i browser supportano anche
+l'annidamento nativo (capitolo 14).
+
+\subsection{Mixin}
+
+I \textbf{mixin} riusano un gruppo di dichiarazioni: si definiscono con
+\code{@mixin} e si includono con \code{@include}, anche con parametri e
+valori predefiniti.
+
+\begin{affianco}[0.45]
+\begin{lstlisting}[style=css, name=mixins.scss]
+@mixin clear-list {
+  list-style-type: none;
+  padding: 0; margin: 0;
+  li {
+    display: inline-block;
+  }
+}
+
+nav ul {
+  background-color: aliceblue;
+  @include clear-list;
+}
+\end{lstlisting}
+\risultato
+\begin{console}[Terminale]
+$ sass mixins.scss
+nav ul {
+  background-color: aliceblue;
+  list-style-type: none;
+  padding: 0;
+  margin: 0;
+}
+nav ul li {
+  display: inline-block;
+}
+\end{console}
+\begin{browser}[nav]
+  \colorbox{css-aliceblue}{\makebox[\dimexpr\linewidth-2\fboxsep][l]{Home\quad Corsi\quad Contatti}}
+\end{browser}
+\end{affianco}
+
+\begin{affianco}[0.45]
+\begin{lstlisting}[style=css, name=theme.scss]
+@mixin theme($color: DarkBlue) {
+  background: $color;
+  color: #fff;
+}
+
+.info {
+  @include theme;
+}
+
+.danger {
+  @include theme($color: DarkRed);
+}
+\end{lstlisting}
+\risultato
+\begin{console}[Terminale]
+$ sass theme.scss
+.info {
+  background: DarkBlue;
+  color: #fff;
+}
+
+.danger {
+  background: DarkRed;
+  color: #fff;
+}
+\end{console}
+\begin{browser}[theme]
+  \colorbox{css-darkblue}{\makebox[\dimexpr\linewidth-2\fboxsep][l]{\color{white}.info}}\\[3pt]
+  \colorbox{css-darkred}{\makebox[\dimexpr\linewidth-2\fboxsep][l]{\color{white}.danger}}
+\end{browser}
+\end{affianco}
+
+\subsection{Moduli e parziali}
+
+Con \code{@use} un foglio di stile usa un altro come \textbf{modulo}: le sue
+variabili si leggono con il prefisso del nome.
+
+\begin{affianco}[0.45]
+\begin{lstlisting}[style=css, name=base.scss]
+$font-stack: Helvetica, sans-serif;
+$primary-color: #333;
+
+body {
+  font: $font-stack;
+  color: $primary-color;
+}
+\end{lstlisting}
+\begin{lstlisting}[style=css, name=example.scss]
+@use 'base';
+
+.inverse {
+  background: base.$primary-color;
+  color: white;
+}
+\end{lstlisting}
+\risultato
+\begin{console}[Terminale]
+$ sass example.scss
+body {
+  font: Helvetica, sans-serif;
+  color: #333;
+}
+
+.inverse {
+  background: #333;
+  color: white;
+}
+\end{console}
+\end{affianco}
+
+I file che iniziano con un trattino basso sono \textbf{parziali}: si usano da
+altri file, ma Sass non ne genera un CSS autonomo.
+
+\begin{affianco}[0.45]
+\begin{lstlisting}[style=css, name=scss/_variables.scss]
+$primary-color: purple;
+$accent-color: orange;
+$background-color: beige;
+\end{lstlisting}
+\begin{lstlisting}[style=css, name=scss/style.scss]
+@use 'variables';
+
+body {
+  color: variables.$primary-color;
+  background-color: variables.$background-color;
+}
+
+a {
+  color: variables.$accent-color;
+}
+\end{lstlisting}
+\risultato
+\begin{console}[Terminale]
+$ sass scss:css
+$ ls scss css
+css:
+style.css
+style.css.map
+
+scss:
+_variables.scss
+style.scss
+$ cat css/style.css
+body {
+  color: purple;
+  background-color: beige;
+}
+
+a {
+  color: orange;
+}
+
+/*# sourceMappingURL=style.css.map */
+\end{console}
+\end{affianco}
+
+\subsection{Liste e mappe}
+
+Le \textbf{liste} sono sequenze di valori; le \textbf{mappe} coppie
+\code{chiave: valore}. I moduli \code{sass:list} e \code{sass:map} offrono le
+funzioni per lavorarci (gli indici partono da 1).
+
+\begin{affianco}[0.55]
+\begin{lstlisting}[style=css, name=liste.scss]
+@use "sass:list";
+@use "sass:map";
+
+$list: (120px, 240px, 480px, 800px);
+$map: ("xs": 480px, "md": 768px, "lg": 1024px);
+
+.terzo { width: list.nth($list, 3); }
+.medio { max-width: map.get($map, "md"); }
+\end{lstlisting}
+\risultato
+\begin{console}[Terminale]
+$ sass liste.scss
+.terzo {
+  width: 480px;
+}
+
+.medio {
+  max-width: 768px;
+}
+\end{console}
+\end{affianco}
+
+\subsection{Regole di controllo del flusso}
+
+Sass funziona come un motore di template per il CSS: \code{@if}/\code{@else}
+emettono stili in modo condizionale, \code{@each} itera su liste e mappe,
+\code{@for} su intervalli di numeri.
+
+\begin{affianco}[0.55]
+\begin{lstlisting}[style=css, name=avatar.scss]
+@use "sass:math";
+
+@mixin avatar($size, $circle: false) {
+  width: $size;
+  height: $size;
+
+  @if $circle {
+    border-radius: math.div($size, 2);
+  }
+}
+
+.square-av {
+  @include avatar(100px, $circle: false);
+}
+.circle-av {
+  @include avatar(100px, $circle: true);
+}
+\end{lstlisting}
+\risultato
+\begin{console}[Terminale]
+$ sass avatar.scss
+.square-av {
+  width: 100px;
+  height: 100px;
+}
+
+.circle-av {
+  width: 100px;
+  height: 100px;
+  border-radius: 50px;
+}
+\end{console}
+\begin{browser}[avatar]
+  \tikz{\fill[primary!35!white] (0,0) rectangle (1.2,1.2);
+        \fill[primary!35!white] (2.2,0.6) circle (0.6);}
+\end{browser}
+\end{affianco}
+
+\begin{affianco}[0.52]
+\begin{lstlisting}[style=css, name=hidden.scss]
+$sizes: ("xs": 480px, "md": 768px, "lg": 1024px);
+
+@each $sizeName, $sizeMaxWidth in $sizes {
+  @media screen and (max-width: $sizeMaxWidth) {
+    .hidden-#{$sizeName} {
+      display: none;
+    }
+  }
+}
+\end{lstlisting}
+\risultato
+\begin{console}[Terminale]
+$ sass hidden.scss
+@media screen and (max-width: 480px) {
+  .hidden-xs {
+    display: none;
+  }
+}
+@media screen and (max-width: 768px) {
+  .hidden-md {
+    display: none;
+  }
+}
+@media screen and (max-width: 1024px) {
+  .hidden-lg {
+    display: none;
+  }
+}
+\end{console}
+\end{affianco}
+
+\begin{affianco}[0.52]
+\begin{lstlisting}[style=css, name=margini.scss]
+@for $i from 1 through 3 {
+  .mt-#{$i} {
+    margin-top: $i * 0.25rem;
+  }
+}
+\end{lstlisting}
+\risultato
+\begin{console}[Terminale]
+$ sass margini.scss
+.mt-1 {
+  margin-top: 0.25rem;
+}
+
+.mt-2 {
+  margin-top: 0.5rem;
+}
+
+.mt-3 {
+  margin-top: 0.75rem;
+}
+\end{console}
+\end{affianco}
+
+La divisione si scrive \code{math.div()}: la barra \code{/} è anche un
+separatore. Con l'interpolazione \code{\#\{...\}} una variabile finisce in un
+selettore.
+
+\section{Framework CSS}
+
+I \textbf{framework CSS} offrono stili di uso generale per i problemi
+ricorrenti (griglia, tipografia, tabelle, componenti): \textbf{Bootstrap} (il
+più popolare), \textbf{Tailwind} (\textit{utility-first}), e altri. Non sono
+framework come Express (niente inversione del controllo): sono fogli di stile
+da importare, con classi da usare. Si servono dal proprio server o da una
+\textbf{CDN}.
+
+\subsection{Un esempio con Bootstrap}
+
+\begin{lstlisting}[style=html, name=index.html, firstnumber=3]
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pricing</title>
+  <link rel="stylesheet" href="node_modules/bootstrap/dist/css/bootstrap.min.css">
+</head>
+\end{lstlisting}
+
+\begin{lstlisting}[style=html, name=index.html, firstnumber=37]
+      <div class="col">
+        <div class="card h-100 border-secondary">
+          <div class="card-header text-bg-secondary">Pro</div>
+          <div class="card-body">
+            <h2 class="card-title">$15<small class="text-body-secondary">/mo</small></h2>
+            <p>20 hello world examples included</p>
+            <button class="btn btn-secondary w-100">Get started</button>
+          </div>
+        </div>
+      </div>
+\end{lstlisting}
+
+\begin{browser}[index.html]
+  \centering\includegraphics[width=0.92\linewidth]{sources/frontend-bootstrap.png}
+\end{browser}
+
+Nessuna riga di CSS scritta a mano: margini, tipografia, colori e griglia
+vengono da Bootstrap.
+
+\subsection{Personalizzare un framework}
+
+Si possono \textbf{cambiare le variabili} di build e ricompilare il
+framework con Sass, oppure \textbf{sovrascrivere} alcuni stili.
+
+\begin{lstlisting}[style=css, name=scss/custom.scss, morecomment={[l]{//}}]
+//overriding Bootstrap variables
+
+$primary:                       #00647a;
+$secondary:                     rgb(254, 203, 110);
+
+@import "../node_modules/bootstrap/scss/bootstrap.scss";
+\end{lstlisting}
+
+Le variabili vanno assegnate \textbf{prima} dell'importazione: Bootstrap le
+dichiara con \code{!default}, che le assegna solo se non hanno già un valore.
+La compilazione produce molti avvisi di deprecazione (\code{@import} è
+deprecato in Sass), ma il CSS viene generato.
+
+\section{Bundling e minificazione}
+
+\subsection{Bundling}
+
+\dfn{Bundling}{
+  Il \term{bundling} combina più file CSS o JavaScript in un unico file, così
+  che il browser effettui \textbf{meno richieste HTTP} per caricare una
+  pagina.}
+
+Ogni richiesta in più aggiunge latenza, soprattutto al primo caricamento.
+
+\begin{affianco}[0.5]
+\begin{lstlisting}[style=html, name=prima.html]
+<link rel="stylesheet" href="a.css">
+<link rel="stylesheet" href="b.css">
+<!-- altri fogli di stile -->
+<script src="a.js"></script>
+<script src="b.js"></script>
+<script src="c.js"></script>
+<!-- altri script -->
+\end{lstlisting}
+\risultato
+\begin{lstlisting}[style=html, name=dopo.html]
+<link rel="stylesheet" href="bundle.css">
+<script src="bundle.js"></script>
+\end{lstlisting}
+\end{affianco}
+
+L'\textbf{ordine} dei file nel bundle conta: per il CSS decide la cascata,
+per JavaScript quali definizioni sono disponibili. (Nelle slide gli script
+hanno \code{type="javascript"}, che non è un tipo valido: il browser li
+ignora.) Strumenti come Webpack, Rollup, Parcel ed esbuild nacquero quando i
+browser non conoscevano ancora i moduli ES.
+
+\begin{affianco}[0.5]
+\begin{lstlisting}[style=js, name=src/matematica.js]
+export function somma(a, b) {
+  return a + b;
+}
+
+export function prodotto(a, b) {
+  return a * b;
+}
+
+export function potenza(base, esponente) {
+  return base ** esponente;
+}
+\end{lstlisting}
+\risultato
+\begin{lstlisting}[style=js, name=src/stringhe.js]
+export function maiuscolo(s) {
+  return s.toUpperCase();
+}
+
+export function inverti(s) {
+  return [...s].reverse().join('');
+}
+\end{lstlisting}
+\begin{lstlisting}[style=js, name=src/index.js]
+import { somma } from './matematica.js';
+import { maiuscolo } from './stringhe.js';
+
+console.log(maiuscolo('risultato: ') + somma(2, 3));
+\end{lstlisting}
+\end{affianco}
+
+Con \code{npx esbuild src/index.js --bundle} esbuild segue gli
+\code{import} e mette tutto in un solo file, senza più \code{import} né
+\code{export}.
+
+\subsection{Tree shaking}
+
+Il \textbf{tree shaking} elimina il codice morto: dai moduli importati
+restano solo le funzioni effettivamente usate. Funziona bene con i moduli ES,
+perché \code{import} ed \code{export} sono statici.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[font=\Lato\scriptsize,
+      ent/.style={rounded corners=3pt, fill=primary!70!black, text=white,
+                  minimum width=1.5cm, minimum height=0.5cm, font=\FiraCodeNL\scriptsize},
+      mod/.style={ellipse, draw=primary!60!black, fill=primary!12!white, line width=0.7pt,
+                  minimum width=1.6cm, minimum height=0.6cm, inner sep=1pt},
+      fil/.style={circle, draw=primary!60!black, fill=primary!8!white, line width=0.6pt,
+                  minimum size=0.62cm, inner sep=0pt, align=center, font=\Lato\tiny},
+      fun/.style={rectangle, draw=primary!50!black, fill=white, line width=0.5pt,
+                  minimum width=0.82cm, minimum height=0.34cm, inner sep=1pt, font=\Lato\tiny},
+      morto/.style={draw=red-gradient-5, fill=red-gradient-1!35!white, dashed,
+                    text=red-gradient-6!80!black},
+      a/.style={-{Stealth[length=3.5pt,width=3pt]}, line width=0.6pt,
+                draw=neutral!45!black},
+      am/.style={a, dashed, draw=red-gradient-5}]
+
+    \node[ent] (i) at (5.8,0) {index.js};
+    \node[mod] (ma) at (1.35,1.2) {Modulo A};
+    \node[mod] (mb) at (5.8,1.2) {Modulo B};
+    \node[mod] (mc) at (10.8,1.2) {Modulo C};
+    \foreach \m in {ma, mb, mc} \draw[a] (i) -- (\m);
+
+    % file: numero/x/stato (v = usato, m = mai usato)/modulo di appartenenza
+    \foreach \n/\x/\st/\m in {1/0.3/m/ma, 2/1.35/v/ma, 3/2.4/v/ma,
+                             4/4.0/m/mb, 5/5.1/m/mb, 6/6.3/v/mb, 7/7.6/v/mb,
+                             8/10.8/v/mc} {
+      \if\st m
+        \node[fil, morto] (f\n) at (\x,2.6) {File\\\n};
+        \draw[am] (\m) -- (f\n);
+      \else
+        \node[fil] (f\n) at (\x,2.6) {File\\\n};
+        \draw[a] (\m) -- (f\n);
+      \fi
+    }
+
+    % funzioni: file di appartenenza/x/stato
+    \foreach \f/\x/\st in {1/0.3/m, 2/1.35/v, 3/2.4/v, 4/3.6/m, 4/4.5/m,
+                           5/5.4/m, 6/6.3/m, 6/7.2/v, 7/8.1/v, 7/9.0/v,
+                           8/9.95/v, 8/10.8/v, 8/11.65/v} {
+      \if\st m
+        \node[fun, morto] (g) at (\x,3.55) {function};
+        \draw[am] (f\f) -- (g);
+      \else
+        \node[fun] (g) at (\x,3.55) {function};
+        \draw[a] (f\f) -- (g);
+      \fi
+    }
+
+    \node[font=\Lato\scriptsize, text=red-gradient-6!80!black, anchor=west, align=left]
+      at (7.9,-0.35) {in rosso: codice mai usato,\\escluso dal bundle};
+  \end{tikzpicture}
+  \caption{Il tree shaking: \texttt{index.js} importa tre moduli, ma dal
+           bundle restano solo i file e le funzioni effettivamente
+           raggiungibili.}
+  \label{fig:tree-shaking}
+\end{figure}
+
+\subsection{Minificazione}
+
+La \textbf{minificazione} toglie spazi, commenti e a-capo e accorcia i nomi:
+il codice resta equivalente ma pesa meno.
+
+\begin{lstlisting}[style=js, name=msg.js]
+let msg = "Hello";
+let name = "Web Technologies";
+let str = `${msg}, ${name}!`;
+let b = true;
+if(b === true)
+  document.getElementById('msg').innerHTML = str;
+\end{lstlisting}
+
+Con Terser:
+
+\begin{console}[Terminale]
+$ wc -c msg.js
+159 msg.js
+$ npx terser msg.js --compress --mangle
+let msg="Hello",name="Web Technologies",str=`${msg}, ${name}!`,b=!0;!0===b&&(document.getElementById("msg").innerHTML=str);
+$ npx terser msg.js --compress --mangle -o msg.min.js
+$ wc -c msg.min.js
+123 msg.min.js
+\end{console}
+
+\code{true} diventa \code{!0} e l'\code{if} un \code{\&\&}; il file passa da
+159 a 123 byte. I nomi globali non si accorciano (altri script potrebbero
+usarli). Su file grandi il risparmio è notevole: React 18 passa da circa
+85\,kB a circa 25\,kB. La minificazione si somma alla compressione (gzip,
+Brotli) applicata dai server.
+
+\section{Vite}
+
+\textbf{Vite} («rapido», in francese) assiste lo sviluppo e il rilascio con
+un \textbf{server di sviluppo} e uno \textbf{strumento di build} che produce
+risorse statiche ottimizzate.
+
+\subsection{Creare un progetto}
+
+\code{npm create vite@latest} chiede nome, framework (Vanilla, Vue, React,
+\ldots) e variante (JavaScript o TypeScript), e genera lo scheletro:
+
+\begin{lstlisting}[style=json, name=package.json]
+{
+  "name": "hello-vite",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview"
+  },
+  "devDependencies": {
+    "typescript": "~7.0.2",
+    "vite": "^8.3.6"
+  }
+}
+\end{lstlisting}
+
+\begin{center}
+\renewcommand{\arraystretch}{1.4}
+\begin{tabular}{@{}l@{\hspace{1.2cm}}>{\raggedright\arraybackslash}p{8.8cm}@{}}
+  \textbf{Comando} & \textbf{Effetto} \\
+  \code{dev}     & avvia il server di sviluppo. Vite osserva le modifiche ai
+                   file sorgente e aggiorna automaticamente l'applicazione
+                   (\textit{live reload}). \\
+  \code{build}   & genera un bundle ottimizzato, pronto per la produzione. \\
+  \code{preview} & è un semplice server statico che serve i file generati
+                   durante la fase di build. \\
+\end{tabular}
+\end{center}
+
+\subsection{Il server di sviluppo}
+
+Dopo \code{npm install}, \code{npm run dev} avvia il server su
+\code{http://localhost:5173/}:
+
+\begin{browser}[localhost:5173]
+  \centering\includegraphics[width=0.8\linewidth]{sources/frontend-vite.png}
+\end{browser}
+
+In sviluppo Vite \textbf{non impacchetta}: il browser carica i sorgenti come
+moduli ES e Vite li trasforma al volo (TypeScript diventa JavaScript, senza
+controllo dei tipi). Salvando un file, Vite invia alla pagina il solo modulo
+modificato: \textbf{Hot Module Replacement}.
+
+\subsection{Aggiungere Sass}
+
+Si installa \code{sass} fra le dipendenze di sviluppo
+(\code{npm install -D sass}), si scrive il foglio di stile e lo si importa in
+\code{main.ts}: Vite lo compila da sé.
+
+\begin{lstlisting}[style=css, name=src/custom.scss]
+@use "sass:color";
+
+$arancione: #f28c28;
+
+#center h1 {
+  color: $arancione;
+}
+
+.counter {
+  color: white;
+  background: $arancione;
+
+  &:hover {
+    border-color: color.adjust($arancione, $lightness: -15%);
+  }
+}
+\end{lstlisting}
+
+\begin{lstlisting}[style=ts, name=src/main.ts]
+import './style.css'
+import './custom.scss'
+import heroImg from './assets/hero.png'
+import typescriptLogo from './assets/typescript.svg'
+import viteLogo from './assets/vite.svg'
+import { setupCounter } from './counter.ts'
+\end{lstlisting}
+
+\subsection{La build}
+
+{\wtglifi
+\begin{console}[Terminale]
+$ npm run build
+
+> hello-vite@0.0.0 build
+> tsc && vite build
+
+vite v8.3.8 building client environment for production...
+transforming...
+¢ 10 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                  0.45 kB ¦ gzip: 0.29 kB
+dist/assets/vite-BF8QNONU.svg    8.70 kB ¦ gzip: 1.60 kB
+dist/assets/hero-CLDdwZDr.png   13.05 kB
+dist/assets/index-be7Yw0bP.css   4.20 kB ¦ gzip: 1.49 kB
+dist/assets/index-Dqtoo5RJ.js    4.50 kB ¦ gzip: 2.03 kB
+
+¢ built in 205ms
+\end{console}
+}
+
+\code{tsc} controlla i tipi (senza produrre file) e, se va tutto bene,
+\code{vite build}:
+
+\begin{itemize}
+  \item individua le risorse statiche usate davvero;
+  \item compila Sass in CSS e TypeScript in JavaScript;
+  \item riunisce il CSS in un file e il JavaScript in un altro;
+  \item minifica i bundle;
+  \item applica il \textbf{fingerprinting} ai nomi dei file;
+  \item mette tutto in \code{dist}, aggiornando i riferimenti in
+        \code{index.html}.
+\end{itemize}
+
+\subsection{Fingerprinting dei nomi}
+
+L'ultima parte del nome (\code{index-be7Yw0bP.css}) è un \textbf{hash} del
+contenuto: se il file cambia, cambia il nome. Così un browser non usa mai una
+copia vecchia presa dalla cache, e i file si possono mettere in cache a lungo.
+\code{npm run preview} serve la cartella \code{dist} per provarla; in
+produzione la si pubblica su un server di file statici.
