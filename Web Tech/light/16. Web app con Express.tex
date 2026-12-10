@@ -1,0 +1,919 @@
+\chapter{Una web app con Express}
+
+La lista di cose da fare dei capitoli 12 e 13, riscritta con Express, con
+qualche funzionalità in più e con i dati in un database.
+
+\section{Object-Relational Mapping}
+
+Un'applicazione a oggetti che salva i dati in un database relazionale ha
+\textbf{due rappresentazioni} degli stessi dati: gli oggetti nello heap e le
+righe delle tabelle. Vanno tenute allineate, e il lavoro è considerevole.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[font=\Lato\scriptsize,
+      o/.style={rounded corners=3pt, draw=primary!65!black, line width=0.8pt,
+                fill=primary!8!white, align=left, inner sep=4pt,
+                font=\FiraCodeNL\scriptsize, anchor=north west},
+      td/.style={o, draw=accent!60!black, fill=accent!8!white},
+      rif/.style={-{Stealth[length=4pt,width=3.5pt]}, line width=0.7pt,
+                  draw=primary!65!black},
+      a/.style={{Stealth[length=5pt,width=4pt]}-{Stealth[length=5pt,width=4pt]},
+                line width=1pt, draw=accent!70!black}]
+
+    \node[o] (janet) at (0,0)
+      {UserName: Janet\\ Password: 837jnge\\ Age: \ \ \ \ \ 22\\ Todos:};
+    \node[td] (t1) at (3.6,0.15)  {Todo: Learn Sequelize};
+    \node[td] (t2) at (3.6,-0.75) {Todo: Learn Express};
+    \node[o] (riff) at (0,-2.0)
+      {UserName: Riff Raff\\ Password: xjdf08b\\ Age: \ \ \ \ \ 26\\ Todos:};
+    \node[td] (t3) at (3.6,-2.55) {Todo: Do the time warp again};
+
+    \coordinate (j) at ([xshift=-10pt, yshift=7pt]janet.south east);
+    \coordinate (r) at ([xshift=-10pt, yshift=7pt]riff.south east);
+    \fill[primary!65!black] (j) circle (1.6pt) (r) circle (1.6pt);
+    \draw[rif] (j) to[out=0, in=180] (t1.west);
+    \draw[rif] (j) to[out=0, in=180] (t2.west);
+    \draw[rif] (r) to[out=0, in=180] (t3.west);
+
+    \draw[a] (8.3,-1.45) -- node[wtlab, above]{ORM} (9.6,-1.45);
+
+    \dbtabella{u}{(10.0,0.05)}{Users}{4}{\textbf{Id} & \textbf{UserName} &
+      \textbf{Password} & \textbf{Age} \\ \hline
+      1 & Janet & 837jnge & 22 \\
+      2 & Riff Raff & xjdf08b & 26}
+    \dbtabella{t}{(10.0,-1.75)}{Todos}{3}{\textbf{Id} & \textbf{UserId} &
+      \textbf{Todo} \\ \hline
+      1 & 1 & Learn Sequelize \\
+      2 & 1 & Learn Express \\
+      3 & 2 & Do the time warp again}
+
+    \node[font=\Lato\scriptsize\itshape, text=neutral!35!black] at (3.6,-3.75)
+      {oggetti nello heap};
+    \node[font=\Lato\scriptsize\itshape, text=neutral!35!black] at (12.4,-3.75)
+      {righe nelle tabelle};
+  \end{tikzpicture}
+  \caption{Le due rappresentazioni che un ORM tiene allineate: i riferimenti
+           fra oggetti diventano chiavi esterne (\code{UserId}).}
+  \label{fig:orm}
+\end{figure}
+
+\dfn{Libreria ORM}{
+  Una libreria \term{ORM} (\textit{Object-Relational Mapping}) è una soluzione
+  già pronta che aiuta a mantenere allineate la rappresentazione a oggetti e
+  quella relazionale, permettendo di lavorare con \textbf{astrazioni di alto
+  livello} invece che con interrogazioni SQL. Riduce il codice ripetitivo e
+  rende ancora più facile passare da un database a un altro.}
+
+Una libreria ORM permette di definire in modo \textbf{dichiarativo} come le
+tabelle corrispondono agli oggetti, crea e aggiorna lo schema, esegue le
+operazioni \textbf{CRUD} (\textit{Create, Read, Update, Delete}) e le
+interrogazioni complesse, gestisce transazioni e caching. Esempi: Hibernate
+(Java), Entity Framework (.NET), SQLAlchemy (Python), Active Record (Rails),
+\textbf{Sequelize}, Prisma e TypeORM (Node.js).
+
+\section{Sequelize}
+
+\textbf{Sequelize} è un ORM per Node.js (Oracle, Postgres, MySQL, MariaDB,
+SQLite, SQL Server, \ldots) con un'API basata sulle \textbf{Promise}. Si
+installa con \code{npm install sequelize}, più il driver del database:
+
+\begin{lstlisting}[style=shell]
+npm install pg pg-hstore    # Postgres
+npm install mysql2          # MySQL
+npm install mariadb         # MariaDB
+npm install sqlite3         # SQLite
+npm install tedious         # MS SQL Server
+npm install oracledb        # Oracle
+\end{lstlisting}
+
+Negli esempi si usa \textbf{SQLite}, che tiene il database in un solo file
+senza bisogno di un server.
+
+\subsection{Connettersi al database}
+
+\begin{affianco}[0.62][c]
+\codicepiccolo
+\begin{lstlisting}[style=js, name=connect.js]
+import { Sequelize } from "sequelize";
+
+const database = new Sequelize("sqlite:mydb.sqlite");
+// oppure: new Sequelize('postgres://user:pass@example.com:5432/dbname')
+
+try {
+  await database.authenticate();
+  console.log('Connessione stabilita correttamente.');
+} catch (error) {
+  console.error('Impossibile connettersi al database:', error);
+}
+\end{lstlisting}
+\risultato
+\begin{immagine}[Sequelize sta fra il codice e il database.]
+\begin{tikzpicture}[
+    b/.style={rounded corners=3pt, line width=0.7pt, font=\Lato\scriptsize,
+      minimum height=0.6cm, inner xsep=6pt},
+    a/.style={{Stealth[length=4pt,width=3.5pt]}-{Stealth[length=4pt,width=3.5pt]},
+      line width=0.7pt, draw=neutral!45!black}]
+  \node[b, draw=primary!60!black, fill=primary!8!white] (c) at (0,0) {codice};
+  \node[b, draw=accent!60!black, fill=accent!12!white] (s) at (2.1,0) {Sequelize};
+  \node[draw=green-gradient-6, fill=green-gradient-1!45!white, line width=0.7pt,
+        shape=cylinder, shape border rotate=90, aspect=0.18, minimum height=0.9cm,
+        font=\FiraCodeNL\scriptsize] (db) at (4.4,0) {mydb.sqlite};
+  \draw[a] (c) -- (s); \draw[a] (s) -- (db);
+\end{tikzpicture}
+\end{immagine}
+\end{affianco}
+
+\code{authenticate} verifica la connessione eseguendo
+\code{SELECT 1+1}; Sequelize stampa nel log ogni istruzione SQL che esegue.
+
+\subsection{Definire e sincronizzare i modelli}
+
+I \textbf{modelli} sono l'essenza di un ORM: in Sequelize sono classi che
+estendono \code{Model}, definite con \code{define} sulla connessione oppure
+con una classe e il suo metodo \code{init}.
+
+\begin{affianco}[0.5][c]
+\begin{lstlisting}[style=js, name=user.js]
+import { DataTypes, Sequelize } from "sequelize";
+
+const database = new Sequelize("sqlite:mydb.sqlite");
+
+const User = database.define('User', {
+  firstName: {
+    type: DataTypes.STRING,
+    allowNull: false
+  },
+  age: {
+    type: DataTypes.INTEGER    // allowNull è true di default
+  },
+  id: {
+    type: DataTypes.INTEGER,
+    primaryKey: true,
+    autoIncrement: true
+  }
+});
+\end{lstlisting}
+\risultato
+\begin{immagine}[La tabella che corrisponde al modello: Sequelize\\
+                 aggiunge da sé \code{createdAt} e \code{updatedAt}.]
+\begin{tikzpicture}
+  \dbtabella{t}{(0,0)}{Users}{3}{\textbf{colonna} & \textbf{tipo} & \textbf{vincoli} \\ \hline
+    firstName & VARCHAR(255) & NOT NULL \\
+    age & INTEGER & \\
+    id & INTEGER & PRIMARY KEY AUTOINCREMENT \\
+    createdAt & DATETIME & NOT NULL \\
+    updatedAt & DATETIME & NOT NULL}
+\end{tikzpicture}
+\end{immagine}
+\end{affianco}
+
+\code{allowNull: false} diventa \code{NOT NULL}; \code{createdAt} e
+\code{updatedAt} li aggiunge Sequelize. Il database però è ancora vuoto: lo
+schema si allinea ai modelli con la \textbf{sincronizzazione}.
+
+\begin{lstlisting}[style=js, name=user.js, firstnumber=19]
+
+User.sync().then(() => {
+  console.log("Tabella Users sincronizzata.")
+}).catch(err => {
+  console.error("Errore di sincronizzazione:", err.message)
+});
+\end{lstlisting}
+
+Sequelize deduce il nome della tabella (\code{Users}, il plurale del
+modello), controlla se esiste e, se non c'è, la crea. (Nelle slide il
+\code{catch} chiama \code{console.err}, che non esiste: il metodo giusto è
+\code{console.error}.)
+
+\begin{lstlisting}[style=js]
+User.sync();                  // crea la tabella se non esiste (se esiste, nulla)
+User.sync({ force: true });   // la elimina, se esiste, e la ricrea (DISTRUTTIVO!)
+User.sync({ alter: true });   // ne controlla colonne e tipi, e la modifica se serve
+\end{lstlisting}
+
+\warning{force: true cancella tutto}{
+  Comodissimo in sviluppo, ma su un database di produzione elimina tabelle e
+  dati senza chiedere conferma.}
+
+\subsection{Creare entità}
+
+Un'entità si crea con un'istanza del modello e \code{save()}, oppure in un
+passo solo con \code{create()}. (Nelle slide il modello ha \code{firstName}
+ma il codice usa \code{name}: Sequelize ignora \code{name} e la validazione
+fallisce. Qui il modello usa \code{name}.)
+
+\begin{lstlisting}[style=js, name=utenti.js]
+import { DataTypes, Sequelize } from "sequelize";
+
+const database = new Sequelize("sqlite:mydb.sqlite");
+
+const User = database.define('User', {
+  name: { type: DataTypes.STRING, allowNull: false },     // non più firstName
+  age:  { type: DataTypes.INTEGER },
+  id:   { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true }
+});
+
+await User.sync({ force: true });    // la tabella con firstName va ricreata
+
+let janet = new User({   // prima si crea un'istanza del modello...
+  name: "Janet",
+  age: 22
+});
+await janet.save();      // ...e poi la si salva nel database
+console.log("Janet salvata nel database.");
+
+let riff = await User.create({   // oppure si usa il metodo statico create()
+  name: "Riff Raff",
+  age: 26
+});
+console.log(`Riff Raff salvato con id ${riff.id}.`);
+\end{lstlisting}
+
+\subsection{Modelli come classi e associazioni}
+
+Le \textbf{associazioni} si dichiarano con \code{hasOne},
+\code{belongsTo}, \code{hasMany} e \code{belongsToMany}: fra utenti e cose
+da fare è uno-a-molti, e Sequelize aggiunge a \code{Todo} la chiave esterna
+\code{UserId} (modello riferito + chiave primaria).
+
+\begin{affianco}[0.6][t]
+\codicepiccolo
+\begin{lstlisting}[style=js, name=models.js]
+import { DataTypes, Model, Sequelize } from "sequelize";
+
+export const database = new Sequelize("sqlite:mydb.sqlite");
+
+export const User = database.define('User', {
+  name: { type: DataTypes.STRING, allowNull: false },
+  age:  { type: DataTypes.INTEGER },
+  id:   { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true }
+});
+
+export class Todo extends Model {}
+
+Todo.init({
+  todo: { type: DataTypes.TEXT, allowNull: false },
+  done: { type: DataTypes.BOOLEAN, defaultValue: false },
+  id:   { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true }
+}, {
+  sequelize: database, modelName: "Todo"
+});
+
+User.hasMany(Todo);    // Sequelize aggiunge a Todo la chiave esterna UserId
+Todo.belongsTo(User);
+\end{lstlisting}
+\risultato
+\codicepiccolo
+\begin{lstlisting}[style=js]
+A.hasOne(B);       // A ha un B
+A.belongsTo(B);    // A appartiene a B
+A.hasMany(B);      // A ha molti B
+// molti-a-molti, tramite la tabella C:
+A.belongsToMany(B, { through: 'C' });
+\end{lstlisting}
+\begin{immagine}[Uno-a-molti: la chiave esterna \code{UserId}\\ sta nella tabella dei \code{Todos}.]
+\begin{tikzpicture}[
+    a/.style={-{Stealth[length=4pt,width=3.5pt]}, line width=0.7pt, draw=accent!70!black}]
+  \dbtabella{u}{(0,0)}{Users}{1}{\textbf{id} (PK) \\ \hline name \\ age \\ createdAt \\ updatedAt}
+  \dbtabella{t}{(3.0,0)}{Todos}{1}{\textbf{id} (PK) \\ \hline todo \\ done \\ createdAt \\ updatedAt \\
+    \textcolor{accent!70!black}{UserId (FK)}}
+  \draw[a] ([yshift=4.2pt]t.south west) -- ++(-0.45,0) |- ([yshift=-7pt]u.north east);
+  \node[mnota, anchor=south west] at ([yshift=-7pt]u.north east) {1};
+  \node[mnota, anchor=south east] at ([yshift=4.2pt]t.south west) {*};
+\end{tikzpicture}
+\end{immagine}
+\begin{lstlisting}[style=js, name=sync.js]
+import { database } from "./models.js";
+
+await database.sync({ force: true });
+console.log("Database sincronizzato.");
+\end{lstlisting}
+\end{affianco}
+
+\subsection{Creare dati collegati}
+
+Si indica a mano la chiave esterna (\code{UserId}), oppure si crea l'entità
+insieme alle associate, in un passo, con \code{include}:
+
+\begin{lstlisting}[style=js, name=crea.js]
+import { User, Todo } from "./models.js";
+
+// un utente con le sue cose da fare, in un solo passo
+let janet = await User.create({
+  name: "Janet",
+  age: 22,
+  Todos: [
+    { todo: "Learn Sequelize" },
+    { todo: "Learn Express" }
+  ]
+}, {
+  include: [Todo]
+});
+
+// un utente, e poi una cosa da fare collegata tramite UserId
+let riff = await User.create({
+  name: "Riff Raff",
+  age: 26
+});
+console.log(`Riff Raff salvato con id ${riff.id}.`);
+
+let todo = await Todo.create({
+  todo: "Do the time warp again",
+  done: true,
+  UserId: riff.id
+});
+\end{lstlisting}
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}
+    \dbtabella{u}{(0,0)}{Users}{5}{\textbf{name} & \textbf{age} & \textbf{id} &
+      \textbf{createdAt} & \textbf{updatedAt} \\ \hline
+      Janet & 22 & 1 & 2026-11-03 12:00:04.390 +00:00 & 2026-11-03 12:00:04.390 +00:00 \\
+      Riff Raff & 26 & 2 & 2026-11-03 12:00:04.409 +00:00 & 2026-11-03 12:00:04.409 +00:00}
+    \dbtabella{t}{(0,-1.75)}{Todos}{6}{\textbf{todo} & \textbf{done} & \textbf{id} &
+      \textbf{createdAt} & \textbf{updatedAt} & \textbf{UserId} \\ \hline
+      Learn Sequelize & 0 & 1 & 2026-11-03 12:00:04.401 +00:00 & 2026-11-03 12:00:04.401 +00:00 & 1 \\
+      Learn Express & 0 & 2 & 2026-11-03 12:00:04.401 +00:00 & 2026-11-03 12:00:04.401 +00:00 & 1 \\
+      Do the time warp again & 1 & 3 & 2026-11-03 12:00:04.414 +00:00 & 2026-11-03 12:00:04.414 +00:00 & 2}
+  \end{tikzpicture}
+  \caption{Le tabelle dopo \code{crea.js}. Le date sono in UTC (\code{+00:00}).}
+  \label{fig:tabelle-crea}
+\end{figure}
+
+\subsection{Interrogare i dati}
+
+\begin{lstlisting}[style=js, name=leggi.js]
+import { Op } from "sequelize";
+import { User, Todo } from "./models.js";
+
+let todos = await Todo.findAll();
+for (let i of todos)
+  console.log(`${i.id}: ${i.todo}`);
+\end{lstlisting}
+
+\begin{lstlisting}[style=js, name=leggi.js, firstnumber=7]
+
+let filtrati = await Todo.findAll({
+  where: {
+    id:   { [Op.gte]:  2 },
+    todo: { [Op.like]: '%Express%' }
+  }
+});
+for (let i of filtrati)
+  console.log(`${i.id}: ${i.todo}`);
+\end{lstlisting}
+
+Le condizioni stanno in \code{where}; gli operatori diversi dall'uguaglianza
+sono i simboli di \code{Op} (\code{Op.gte} è \code{>=}). La query generata è
+\code{... WHERE id >= 2 AND todo LIKE '\%Express\%'}. (Nelle slide la stringa
+si chiude con un apostrofo tipografico, che non è JavaScript valido.)
+
+Le associazioni non vengono caricate da sole: si chiedono con
+\code{include}, e Sequelize fa una join. Un'entità si recupera dalla chiave
+primaria con \code{findByPk}:
+
+\begin{lstlisting}[style=js, name=leggi.js, firstnumber=16]
+
+let conUtente = await Todo.findAll({ include: [User] });
+for (let item of conUtente)
+  console.log(`${item.todo} - ${item.User?.name}`);
+\end{lstlisting}
+
+\begin{lstlisting}[style=js, name=leggi.js, firstnumber=20]
+
+let t = await Todo.findByPk(3);
+console.log("t:", t.id, t.todo, t.done, t.UserId);
+\end{lstlisting}
+
+\subsection{Modificare ed eliminare}
+
+\begin{lstlisting}[style=js, name=modifica.js]
+import { Todo } from "./models.js";
+
+let learnSequelize = await Todo.findByPk(1);
+learnSequelize.setDataValue('done', true);
+await learnSequelize.save();     // UPDATE sul database
+
+let learnExpress = await Todo.findByPk(2);
+await learnExpress.destroy();    // DELETE dal database
+\end{lstlisting}
+
+\code{save()} esegue un \code{UPDATE} delle sole colonne cambiate,
+\code{destroy()} un \code{DELETE}.
+
+\subsection{Pro e contro degli ORM}
+
+\begin{center}
+\renewcommand{\arraystretch}{1.4}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{6.3cm}@{\hspace{1.0cm}}>{\raggedright\arraybackslash}p{6.3cm}@{}}
+  \textbf{Pro} & \textbf{Contro} \\
+  \textbf{Astrazione}: si lavora con oggetti e modelli invece che con SQL.
+  & \textbf{Curva di apprendimento} più ripida. \\
+  \textbf{Produttività}: meno codice ripetitivo, generazione automatica dello
+  schema.
+  & \textbf{Complessità}: alcune operazioni possono risultare più contorte con
+    un ORM che in SQL. \\
+  \textbf{Portabilità}: è facile passare da un database supportato a un altro.
+  & \textbf{Vendor lock-in}: cambiare ORM può essere difficile. \\
+  \textbf{Leggibilità e coerenza}: più leggibile dell'SQL grezzo, e impone
+  schemi e convenzioni comuni.
+  & \textbf{Prestazioni}: un ORM può introdurre un sovraccarico, soprattutto se
+    usato male. \\
+\end{tabular}
+\end{center}
+
+\section{Organizzare un'applicazione Express}
+
+Express è unopinionated: non c'è un unico modo giusto. Questa è
+l'organizzazione adottata nel corso:
+
+\begin{figure}[H]
+  \centering
+  {\renewcommand{\arraystretch}{1.2}%
+  \begin{tabular}{@{}>{\FiraCodeNL\scriptsize}l
+                  >{\raggedright\arraybackslash\leavevmode\FiraCodeNL\scriptsize\color{neutral!40!black}}p{5.3cm}
+                  >{\raggedright\arraybackslash\leavevmode\Lato\footnotesize}p{6.8cm}@{}}
+    \textcolor{primary!75!black}{\ifolder\ express-todo-list/} & & \\
+    ├─ \textcolor{primary!75!black}{\ifolder\ views/} &
+      auth.pug, errorPage.pug, homepage.pug, layout.pug, todo.pug &
+      i \textbf{template} \\
+    ├─ \textcolor{primary!75!black}{\ifolder\ routes/} &
+      authenticationRouter.js, homepageRouter.js, resetRouter.js, todoRouter.js &
+      la definizione dei \textbf{router}: il codice che indirizza le richieste
+      verso il controller appropriato \\
+    ├─ \textcolor{primary!75!black}{\ifolder\ controllers/} &
+      AuthController.js, TodoController.js &
+      il codice che implementa la \textbf{logica di business} per gestire le
+      richieste \\
+    ├─ \textcolor{primary!75!black}{\ifolder\ models/} &
+      Database.js &
+      la definizione dei \textbf{modelli} di dati e la connessione al
+      database \\
+    ├─ \textcolor{primary!75!black}{\ifolder\ middleware/} &
+      authorization.js, views.js &
+      i \textbf{middleware} personalizzati \\
+    ├─ \textcolor{primary!75!black}{\ifolder\ public/} &
+      css/style.css &
+      i \textbf{file statici}, organizzati in sottocartelle \\
+    ├─ \textcolor{neutral!50!black}{\ifolder\ node\_modules/} & &
+      i pacchetti installati da npm (non si versiona) \\
+    ├─ \ifile\ index.js & & il punto d'ingresso: configura e avvia l'app \\
+    ├─ \ifile\ package.json & & le dipendenze e gli script di npm \\
+    └─ \ifile\ database.db & & il database SQLite, creato al primo avvio \\
+  \end{tabular}}
+  \caption{La struttura della lista di cose da fare con Express.}
+  \label{fig:struttura}
+\end{figure}
+
+\section{Configurazione}
+
+Le applicazioni hanno impostazioni \textbf{sensibili} (chiavi API, password
+del database) e \textbf{specifiche dell'ambiente} (URL del database di
+sviluppo o di produzione, livelli di log).
+
+\warning{Mai scrivere le credenziali nel codice}{
+  Non è sicuro (una chiave finita in un commit resta nella cronologia), per
+  cambiare un'impostazione si toccano più file, e si finisce con versioni
+  diverse dell'applicazione per ogni ambiente.}
+
+Le impostazioni stanno in un unico file, \textbf{non versionato} (nel
+\code{.gitignore}); si versiona invece una copia fittizia. Un modo diffuso è
+un file \code{.env}, letto dal pacchetto \code{dotenv}, che ne copia il
+contenuto in \code{process.env}:
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[font=\Lato\scriptsize,
+      f/.style={rounded corners=3pt, line width=0.8pt, align=left, inner sep=5pt,
+                font=\FiraCodeNL\scriptsize, text width=3.4cm, anchor=north},
+      nv/.style={f, draw=red-gradient-6, fill=red-gradient-1!25!white},
+      v/.style={f, draw=green-gradient-6, fill=green-gradient-1!35!white},
+      a/.style={-{Stealth[length=4pt,width=3.5pt]}, line width=0.8pt,
+                draw=neutral!45!black}]
+
+    \node[font=\Lato\scriptsize\bfseries, text=red-gradient-6!75!black]
+      at (2.0,1.0) {non versionati};
+    \node[font=\Lato\scriptsize\bfseries, text=green-gradient-6!60!black]
+      at (10.6,1.0) {versionati};
+
+    \node[nv] (env) at (0,0.5)
+      {\textbf{.env}\\[2pt] DB\_USER = "postgres"\\ DB\_PASS = "7\$cX\&.;£"\\
+       DB\_HOST = "123.4.5.6"\\ DB\_PORT = "5432"\\ DB\_NAME = "db"\\
+       API\_KEY = "i8\%\&787d"};
+    \node[nv] (prod) at (0,-2.55)
+      {\textbf{.env.production}\\[2pt] DB\_USER = "postgres"\\ DB\_PASS = "7\$cX\&.;£"\\
+       DB\_HOST = "123.4.5.6"\\ DB\_PORT = "5432"\\ DB\_NAME = "db"\\
+       API\_KEY = "i8\%\&787d"};
+    \node[nv] (dev) at (4.0,-2.55)
+      {\textbf{.env.dev}\\[2pt] DB\_USER = "dev"\\ DB\_PASS = "d3v370p"\\
+       DB\_HOST = "123.4.5.7"\\ DB\_PORT = "5432"\\ DB\_NAME = "dbdev"\\
+       API\_KEY = "i8\%\&787d"};
+
+    \node[v, text width=2.6cm, align=center, font=\Lato\scriptsize] (code) at (8.6,0.0)
+      {\textbf{codice dell'app}\\ legge il file \code{.env}};
+    \node[v] (dummy) at (8.6,-2.55)
+      {\textbf{.env.dummy}\\[2pt] DB\_USER = "USER"\\ DB\_PASS = "PASS"\\
+       DB\_HOST = "???"\\ DB\_PORT = "5432"\\ DB\_NAME = "NAME"\\
+       API\_KEY = "YOUR\_KEY"};
+    \node[v, font=\Lato\scriptsize] (readme) at (12.6,0.5)
+      {\textbf{\FiraCodeNL README.md}\\[2pt] Rinomina \code{.env.dummy} in
+       \code{.env} e cambiane il contenuto secondo le tue esigenze.};
+
+    \draw[a] (code.west) -- node[mnota, above]{legge} (env.east |- code.west);
+    \draw[dashed, draw=neutral!45!white, line width=0.8pt] (6.3,1.2) -- (6.3,-5.1);
+  \end{tikzpicture}
+  \caption{Che cosa si versiona e che cosa no. I file \code{.env.production} e
+           \code{.env.dev} raccolgono le impostazioni di ambienti diversi.}
+  \label{fig:dotenv}
+\end{figure}
+
+\begin{lstlisting}[style=js, name=config.js]
+import "dotenv/config";    // legge .env e lo copia in process.env
+
+console.log(`Connessione a ${process.env.DB_HOST}:${process.env.DB_PORT}` +
+            ` come ${process.env.DB_USER}`);
+console.log("La password ha", process.env.DB_PASS.length, "caratteri");
+\end{lstlisting}
+
+\begin{affianco}[0.3][t]
+\begin{lstlisting}[style=plain, name=.env]
+DB_USER = "postgres"
+DB_PASS = "7$cX&.;£"
+DB_HOST = "123.4.5.6"
+DB_PORT = "5432"
+DB_NAME = "db"
+API_KEY = "i8%&787d"
+\end{lstlisting}
+\risultato
+\begin{console}[Terminale]
+$ npm install dotenv
+...
+$ node config.js
+Connessione a 123.4.5.6:5432 come postgres
+La password ha 8 caratteri
+$ DB_HOST=localhost node config.js
+Connessione a localhost:5432 come postgres
+La password ha 8 caratteri
+\end{console}
+\end{affianco}
+
+Le variabili d'ambiente già definite hanno la precedenza su quelle del file.
+
+\section{La lista di cose da fare, con Express}
+
+Gli utenti possono segnare gli elementi come fatti, modificarli ed
+eliminarli; i dati sono gestiti con Sequelize.
+
+\subsection{I modelli}
+
+\begin{lstlisting}[style=js, name=models/Database.js]
+import { DataTypes, Model, Sequelize } from "sequelize";
+
+export const database = new Sequelize("sqlite:database.db", { logging: false });
+
+export class User extends Model {}
+
+User.init({
+  userName: { type: DataTypes.STRING, primaryKey: true },
+  password: { type: DataTypes.STRING, allowNull: false }
+}, {
+  sequelize: database, modelName: "User"
+});
+
+export class Todo extends Model {}
+
+Todo.init({
+  todo: { type: DataTypes.TEXT, allowNull: false },
+  done: { type: DataTypes.BOOLEAN, defaultValue: false },
+  id:   { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true }
+}, {
+  sequelize: database, modelName: "Todo"
+});
+
+User.hasMany(Todo);      // chiave esterna UserUserName nella tabella Todos
+Todo.belongsTo(User);
+
+await database.sync();
+// un utente di prova (le password in chiaro vanno bene solo in una demo)
+await User.findOrCreate({ where: { userName: "janet" }, defaults: { password: "rocky" } });
+\end{lstlisting}
+
+La chiave primaria degli utenti è il nome utente, quindi la chiave esterna si
+chiama \code{UserUserName}.
+
+\subsection{Middleware e rotte}
+
+\begin{affianco}[0.69][c]
+\codicepiccolo
+\begin{lstlisting}[style=js, name=index.js, firstnumber=11]
+const app = express();
+const PORT = 3000;
+
+app.set("view engine", "pug");        // pug come motore di template predefinito
+
+app.use(morgan('dev'));
+app.use(express.static("public"));
+app.use(express.urlencoded({ extended: false }));
+app.use(session({
+  secret: 'fu-tzu the great master',
+  resave: false, saveUninitialized: false,
+  cookie: { maxAge: 10 * 60 * 1000 }  // 10 minuti, in millisecondi
+}));
+app.use(flash());
+app.use(exportFlashMessagesToViews);
+app.use(exportAuthenticationStatus);
+\end{lstlisting}
+\risultato
+\begin{immagine}[L'ordine di dichiarazione è l'ordine\\ di esecuzione.]
+\begin{tikzpicture}[
+    m/.style={rounded corners=2pt, draw=primary!55!black, fill=primary!8!white,
+      line width=0.6pt, font=\FiraCodeNL\scriptsize, minimum width=3.6cm,
+      minimum height=0.42cm},
+    a/.style={-{Stealth[length=3.5pt,width=3pt]}, line width=0.6pt, draw=neutral!45!black}]
+  \foreach \t [count=\i] in {morgan (log), express.static, express.urlencoded,
+      session, flash, exportFlashMessages\ldots, exportAuthentication\ldots} {
+    \node[m] (m\i) at (0,-\i*0.62) {\t};
+  }
+  \foreach \i/\j in {1/2,2/3,3/4,4/5,5/6,6/7} \draw[a] (m\i) -- (m\j);
+  \node[m, fill=accent!12!white, draw=accent!55!black] (r) at (0,-5.0) {router};
+  \draw[a] (m7) -- (r);
+\end{tikzpicture}
+\end{immagine}
+\end{affianco}
+
+L'ordine dei middleware è quello di esecuzione: log delle richieste
+(\code{morgan}), file statici, analisi dei form, sessione, messaggi flash. Due
+middleware nostri copiano in \code{res.locals} ciò che serve a
+\textit{ogni} pagina:
+
+\begin{lstlisting}[style=js, name=middleware/views.js]
+// rende disponibili a tutti i template i messaggi flash...
+export function exportFlashMessagesToViews(req, res, next) {
+  res.locals.infos = req.flash("info");
+  res.locals.successes = req.flash("success");
+  res.locals.errors = req.flash("error");
+  next();
+}
+
+// ...e lo stato dell'autenticazione (per esempio per la barra di navigazione)
+export function exportAuthenticationStatus(req, res, next) {
+  res.locals.isAuthenticated = req.session.isAuthenticated;
+  res.locals.username = req.session.username;
+  next();
+}
+\end{lstlisting}
+
+\begin{lstlisting}[style=js, name=index.js, firstnumber=28]
+// rotte
+app.use(homepageRouter); app.use(resetRouter);
+app.use(authenticationRouter); app.use(todoRouter);
+
+// catch-all: se arriviamo qui, è un 404
+app.get('/*splat', function (req, res) {
+  res.status(404).render("errorPage", { code: "404", description: "Non trovato." });
+});
+
+// gestore degli errori
+app.use((err, req, res, next) => {
+  console.log(err.stack);
+  res.status(err.status || 500).render("errorPage", {
+    code: (err.status || 500), description: (err.message || "Si è verificato un errore")
+  });
+});
+
+app.listen(PORT);
+\end{lstlisting}
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[
+      m/.style={rounded corners=2pt, draw=primary!55!black, fill=primary!8!white,
+        line width=0.6pt, font=\FiraCodeNL\scriptsize, minimum height=0.5cm,
+        inner xsep=5pt},
+      a/.style={-{Stealth[length=3.5pt,width=3pt]}, line width=0.6pt,
+        draw=neutral!45!black},
+      e/.style={dashed, draw=merr, line width=0.6pt}]
+    \node[m] (m1) at (0,0) {homepageRouter};
+    \node[m, anchor=west] (m2) at ([xshift=0.6cm]m1.east) {resetRouter};
+    \node[m, anchor=west] (m3) at ([xshift=0.6cm]m2.east) {authenticationRouter};
+    \node[m, anchor=west] (m4) at ([xshift=0.6cm]m3.east) {todoRouter};
+    \node[m, anchor=west, draw=orange-gradient-6, fill=orange-gradient-1!40!white]
+      (c) at ([xshift=0.6cm]m4.east) {catch-all: 404};
+    \foreach \i/\j in {m1/m2, m2/m3, m3/m4, m4/c} \draw[a] (\i) -- (\j);
+    \node[m, anchor=north, draw=merr, fill=red-gradient-1!35!white]
+      (h) at ([yshift=-0.75cm]c.south) {gestore degli errori};
+    \foreach \n in {m1, m2, m3, m4} \draw[e] (\n.south) -- (\n.south |- h.west);
+    \draw[e, -{Stealth[length=3.5pt,width=3pt]}] (m1.south |- h.west)
+      -- node[mnota, below, text=merr]{un errore, in qualunque router} (h.west);
+  \end{tikzpicture}
+  \caption{Una richiesta attraversa i router nell'ordine in cui sono montati,
+           finché qualcuno non risponde; un errore passa direttamente al gestore
+           degli errori.}
+  \label{fig:rotte-todo}
+\end{figure}
+
+Il \textit{catch-all} va dopo tutte le rotte, il gestore degli errori per
+ultimo; \code{'/*splat'} è la sintassi di Express 5 per «qualunque percorso»
+(in Express 4 era \code{'*'}).
+
+\subsection{Un router e il suo controller}
+
+\begin{lstlisting}[style=js, name=routes/todoRouter.js]
+import express from "express";
+import { TodoController } from "../controllers/TodoController.js";
+import { enforceAuthentication } from "../middleware/authorization.js";
+
+export const todoRouter = new express.Router();
+
+todoRouter.use(enforceAuthentication);   // middleware usato da questo router
+
+todoRouter.get("/todo", (req, res, next) => {
+  TodoController.getTodosForCurrentUser(req).then(todoItems => {
+    res.locals.todoItems = todoItems;
+    res.render("todo");
+  }).catch(err => {
+    next(err);
+  });
+});
+
+todoRouter.post("/todo", async (req, res) => {
+  await TodoController.saveTodo(req);
+  req.flash("success", "Elemento salvato.");
+  res.redirect("/todo");
+});
+
+todoRouter.post("/todo/:id/toggle", async (req, res) => {
+  await TodoController.toggleTodo(req);
+  res.redirect("/todo");
+});
+
+todoRouter.post("/todo/:id", async (req, res) => {
+  await TodoController.updateTodo(req);
+  req.flash("success", "Elemento modificato.");
+  res.redirect("/todo");
+});
+
+todoRouter.post("/todo/:id/delete", async (req, res) => {
+  await TodoController.deleteTodo(req);
+  req.flash("success", "Elemento eliminato.");
+  res.redirect("/todo");
+});
+\end{lstlisting}
+
+Il router \textbf{instrada}: chiama il metodo del controller e decide la
+risposta (una vista, o un reindirizzamento con un messaggio flash). Ogni
+azione che modifica i dati è una \code{POST}, mai un collegamento.
+
+\begin{lstlisting}[style=js, name=controllers/TodoController.js]
+import { Todo } from "../models/Database.js";
+
+export class TodoController {
+
+  static async getTodosForCurrentUser(req) {
+    return Todo.findAll({
+      where: {
+        UserUserName: req.session.username
+      }
+    })
+  }
+
+  static async saveTodo(req) {
+    return Todo.create({ todo: req.body.todo, UserUserName: req.session.username });
+  }
+
+  // un elemento si cerca fra quelli dell'utente corrente, non fra tutti
+  static async findTodoForCurrentUser(req) {
+    let item = await Todo.findOne({
+      where: { id: req.params.id, UserUserName: req.session.username }
+    });
+    if (item === null) {
+      let err = new Error("Elemento non trovato.");
+      err.status = 404;
+      throw err;
+    }
+    return item;
+  }
+
+  static async toggleTodo(req) {
+    let item = await TodoController.findTodoForCurrentUser(req);
+    item.done = !item.done;
+    return item.save();
+  }
+
+  static async updateTodo(req) {
+    let item = await TodoController.findTodoForCurrentUser(req);
+    item.todo = req.body.todo;
+    return item.save();
+  }
+
+  static async deleteTodo(req) {
+    let item = await TodoController.findTodoForCurrentUser(req);
+    return item.destroy();
+  }
+
+  static async deleteAllTodos(req) {
+    return Todo.destroy({ where: { UserUserName: req.session.username } });
+  }
+}
+\end{lstlisting}
+
+L'utente corrente viene sempre dalla \textbf{sessione}, mai dalla richiesta:
+chi cambia l'\code{id} nell'URL per toccare un elemento altrui riceve un
+\code{404}.
+
+\subsection{Autenticazione}
+
+\begin{lstlisting}[style=js, name=controllers/AuthController.js]
+import { User } from "../models/Database.js";
+
+export class AuthController {
+
+  static async checkCredentials(req, res) {
+    let user = new User({        // i dati dell'utente arrivano dalla richiesta
+      userName: req.body.usr, password: req.body.pwd
+    });
+
+    let found = await User.findOne({
+      where: { userName: user.userName, password: user.password }
+    });
+
+    if (found === null) {
+      return false;
+    } else {                    // credenziali valide: creiamo una sessione
+      req.session.isAuthenticated = true;
+      req.session.username = found.userName;
+      return true;
+    }
+  }
+}
+\end{lstlisting}
+
+\begin{lstlisting}[style=js, name=routes/authenticationRouter.js]
+import express from "express";
+import { AuthController } from "../controllers/AuthController.js";
+
+export const authenticationRouter = express.Router();
+
+authenticationRouter.get("/auth", (req, res) => {
+  res.render("auth");
+});
+
+authenticationRouter.post("/auth", async (req, res) => {
+  let isAuthenticated = await AuthController.checkCredentials(req, res);
+  if (isAuthenticated) {
+    req.flash("success", `Benvenuta, ${req.session.username}!`);
+    res.redirect("/todo");
+  } else {
+    req.flash("error", "Credenziali non valide.");
+    res.redirect("/auth");
+  }
+});
+
+authenticationRouter.post("/logout", (req, res) => {
+  req.session.destroy(() => {
+    res.redirect("/");
+  });
+});
+\end{lstlisting}
+
+Le password qui sono memorizzate \textbf{in chiaro}: in un'applicazione reale
+si memorizza il loro \textit{hash}, calcolato con una funzione lenta e con
+\textit{salt} (bcrypt, scrypt, Argon2).
+
+\subsection{Un middleware di autenticazione}
+
+Nel capitolo 13 il controllo andava ripetuto in ogni controller; qui è un
+solo middleware, montato da \code{todoRouter.use} per tutte le sue rotte, o
+passato a una sola rotta:
+
+\begin{lstlisting}[style=js, name=middleware/authorization.js]
+/**
+ * Assicura che l'utente sia autenticato. In caso contrario,
+ * reindirizza al login con un messaggio di errore.
+ */
+export function enforceAuthentication(req, res, next) {
+  if (!req?.session?.isAuthenticated) {
+    req.flash("error", "Devi effettuare l'accesso per usare questa funzione.");
+    res.redirect("/auth");
+  } else {
+    next();
+  }
+}
+\end{lstlisting}
+
+\begin{lstlisting}[style=js, name=routes/resetRouter.js, firstnumber=5]
+export const resetRouter = express.Router();
+
+// qui il middleware protegge una sola rotta
+resetRouter.post("/reset", enforceAuthentication, async (req, res) => {
+  await TodoController.deleteAllTodos(req);
+  req.flash("success", "Lista azzerata.");
+  res.redirect("/todo");
+});
+\end{lstlisting}
+
+Montato senza percorso, \code{todoRouter.use(enforceAuthentication)} si
+applica a \textit{tutte} le richieste che arrivano al router, anche a quelle
+per percorsi inesistenti: meglio \code{todoRouter.use("/todo", ...)}.
