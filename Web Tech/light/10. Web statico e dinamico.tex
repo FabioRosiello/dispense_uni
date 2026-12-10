@@ -1,0 +1,362 @@
+\chapter{Il lato server del Web}
+
+\section{I limiti delle web app statiche}
+
+Con JavaScript le pagine hanno un certo dinamismo, ma \textit{dentro il
+browser}: a ogni richiesta il server invia \textbf{sempre lo stesso file}.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[font=\Lato\small,
+      f/.style={wtnodeplain, font=\FiraCodeNL\scriptsize, minimum height=0.5cm}]
+
+    \node[font=\Lato\bfseries, text=primary!75!black] (t) at (0,1.5) {SERVER HTTP};
+    \node[font=\Lato\scriptsize, text=primary!45!black] (h) at (0,1.0)
+      {Host: \textbf{bookofprogramming.net} \quad Root: \code{/var/www/book}};
+
+    \node[f] (a) at (-3.5,0.3) {index.html};
+    \node[f, right=5pt of a] (b) {style.css};
+    \node[f, right=5pt of b] (c) {script.js};
+    \node[f, right=5pt of c] (d) {pics/fu-tzu.jpg};
+
+    \begin{scope}[on background layer]
+      \node[rounded corners=5pt, draw=primary!70!black, line width=1pt,
+            fill=primary!3!white, fit=(t)(h)(a)(d), inner sep=9pt] (srv) {};
+    \end{scope}
+
+    \node[wtnode, fill=accent!8!white, draw=accent!60!black, minimum width=2.2cm,
+          minimum height=1.1cm] (br) at (-8.6,0.85) {\textbf{Browser}};
+    \draw[{Stealth[length=6pt,width=5pt]}-{Stealth[length=6pt,width=5pt]}, line width=1pt,
+          draw=orange-gradient-6] (br.east) -- node[wtlab, above]{HTTP} (srv.west |- br.east);
+  \end{tikzpicture}
+  \caption{Un server che serve solo file dalla sua document root: a ogni richiesta
+           del browser la risposta è sempre la stessa.}
+  \label{fig:static-server}
+\end{figure}
+
+Funziona per pochi file che cambiano di rado. Ma come si fa a:
+
+\begin{itemize}
+  \item \textbf{personalizzare} una pagina per un utente?
+  \item gestire contenuti che cambiano \textbf{spesso}?
+  \item gestire \textbf{milioni} di pagine?
+  \item \textbf{agire} in seguito a una richiesta (registrare un ordine)?
+\end{itemize}
+
+\begin{esempio}{Il caso Wikipedia}
+Wikipedia conta circa \textbf{60 milioni} di pagine web, tutte con la stessa
+struttura e lo stesso stile, ma con contenuti diversi.
+
+Supponiamo che la struttura di base di una pagina di Wikipedia occupi circa
+150\,000 caratteri: sono 150 kB di dati \textbf{ripetuti in ogni pagina}.
+Moltiplicando per 60 milioni di pagine si ottengono circa \textbf{9 TeraByte} di
+dati duplicati.
+
+E se dovessimo cambiare la barra di navigazione?
+
+Con un sito statico bisognerebbe rigenerare 60 milioni di file. È chiaro che
+serve un approccio diverso.
+\end{esempio}
+
+\section{La programmazione lato server}
+
+Un server può fare di più che servire file: può \textbf{generare le pagine
+al volo}, in base ai parametri della richiesta. È la \textbf{programmazione
+lato server}.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[font=\Lato\small,
+      n/.style={wtnode, minimum width=3.2cm, minimum height=1.0cm},
+      a/.style={-{Stealth[length=6pt,width=5pt]}, line width=0.9pt,
+                draw=primary!70!black},
+      r/.style={-{Stealth[length=6pt,width=5pt]}, line width=0.9pt,
+                draw=accent!70!black}]
+
+    \node[n, draw=orange-gradient-6, fill=orange-gradient-1!40!white]
+      (as) at (0,0) {\textbf{Application}\\\textbf{Server}};
+
+    \node[font=\FiraCodeNL\scriptsize, anchor=east, text=neutral!25!black]
+      (r1) at (-2.4,0.8) {GET /dati-correnti/};
+    \node[font=\FiraCodeNL\scriptsize, anchor=east, text=neutral!25!black]
+      (r2) at (-2.4,-0.8) {GET /dati-correnti/};
+
+    \node[wtnodeplain, anchor=west] (p1) at (2.4,0.8) {Pagina A};
+    \node[wtnodeplain, anchor=west] (p2) at (2.4,-0.8) {Pagina B};
+
+    \draw[a] (r1.east) -- (as.west |- r1);
+    \draw[a] (r2.east) -- (as.west |- r2);
+    \draw[r] (as.east |- p1) -- (p1.west);
+    \draw[r] (as.east |- p2) -- (p2.west);
+
+    \node[font=\Lato\scriptsize\itshape, text=neutral!35!black] at (0,-1.6)
+      {stessa URL, risposte diverse};
+  \end{tikzpicture}
+  \caption{Con la generazione dinamica, la stessa richiesta può produrre
+           risposte diverse.}
+  \label{fig:dynamic-server}
+\end{figure}
+
+\section{CGI: Common Gateway Interface}
+
+Nei primi anni Novanta le pagine dinamiche si ottenevano con la
+\textbf{Common Gateway Interface}.
+
+\dfn{CGI}{
+  \term{CGI} è una specifica di interfaccia che permette ai server web di
+  \textbf{eseguire programmi esterni} per elaborare una richiesta HTTP.}
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[font=\Lato\small,
+      hdr/.style={wtnode, minimum width=2.7cm, minimum height=0.9cm},
+      life/.style={draw=neutral!45!white, line width=0.7pt, dashed},
+      msg/.style={-{Stealth[length=6pt,width=5pt]}, line width=0.9pt,
+                  draw=primary!70!black},
+      rsp/.style={-{Stealth[length=6pt,width=5pt]}, line width=0.9pt,
+                  draw=accent!70!black},
+      ml/.style={font=\Lato\scriptsize, midway, above, inner sep=2.5pt,
+                 fill=white, text=neutral!15!black},
+      num/.style={circle, fill=accent!75!black, text=white, inner sep=1.5pt,
+                  font=\Lato\bfseries\tiny}]
+
+    \def\xb{0} \def\xs{4.6} \def\xc{9.2}
+
+    \node[hdr] (B) at (\xb,0.2) {\textbf{Browser}};
+    \node[hdr] (S) at (\xs,0.2) {\textbf{Server HTTP}};
+    \node[hdr, draw=orange-gradient-6, fill=orange-gradient-1!40!white]
+      (C) at (\xc,0.2) {\textbf{Programma CGI}};
+
+    \draw[life] (B.south) -- (\xb,-3.6);
+    \draw[life] (S.south) -- (\xs,-3.6);
+    \draw[life] (C.south) -- (\xc,-3.6);
+
+    \begin{scope}[on background layer]
+      \draw[rounded corners=6pt, dashed, line width=0.8pt, draw=primary!55!black,
+            fill=primary!4!white] (\xs-1.7,1.3) rectangle (\xc+1.7,-3.85);
+    \end{scope}
+    \node[font=\Lato\scriptsize\bfseries, text=primary!65!black, anchor=north]
+      at ({(\xs+\xc)/2},1.27) {Application Server};
+
+    \draw[msg] (\xb,-0.9) -- (\xs,-0.9) node[ml]{richiesta HTTP};
+    \node[num] at (-0.5,-0.9) {1};
+
+    \draw[msg] (\xs,-1.7) -- (\xc,-1.7) node[ml]{invocazione del programma};
+    \node[num] at (-0.5,-1.7) {2};
+
+    \draw[rsp] (\xc,-2.5) -- (\xs,-2.5) node[ml]{output del programma};
+    \node[num] at (-0.5,-2.5) {3};
+
+    \draw[rsp] (\xs,-3.3) -- (\xb,-3.3) node[ml]{risposta HTTP};
+    \node[num] at (-0.5,-3.3) {4};
+  \end{tikzpicture}
+  \caption{Il flusso di una richiesta gestita tramite CGI. Server HTTP e
+           programma CGI formano insieme l'\textit{application server}.}
+  \label{fig:cgi-flow}
+\end{figure}
+
+La specifica stabilisce come il programma riceve gli \textbf{input} e come
+il server costruisce la \textbf{risposta}:
+
+\begin{center}
+\renewcommand{\arraystretch}{1.4}
+\begin{tabular}{@{}l@{\hspace{1.0cm}}>{\raggedright\arraybackslash}p{8.6cm}@{}}
+  \textbf{Elemento} & \textbf{Come viene trasmesso} \\
+  Header della richiesta, \textit{query string}
+    & tramite \textbf{variabili d'ambiente} \\
+  Corpo della richiesta
+    & sullo stream di \textbf{standard input} del programma \\
+  Corpo della risposta HTTP
+    & è ciò che il programma scrive sul \textbf{standard output} \\
+\end{tabular}
+\end{center}
+
+\begin{esempio}{Il nostro primo script CGI}
+\begin{affianco}[0.58][c]
+\codicepiccolo
+\begin{lstlisting}[style=shell, name=hello.cgi]
+#!/bin/bash
+echo "Content-type: text/html; charset=utf-8"
+echo ""
+echo "<!DOCTYPE html>"
+echo "<html><head><title>Hello CGI!</title></head><body>"
+echo "<h1>Hello CGI!</h1>"
+echo "<p>Questa pagina e' stata caricata il "
+date +"%d/%m/%Y alle %H:%M:%S. </p></body>"
+\end{lstlisting}
+\risultato
+\begin{browser}[Hello CGI!]
+  {\Lora\bfseries\Huge Hello CGI!}\\[6pt]
+  Questa pagina e' stata caricata il 05/10/2026 alle 10:15:42.
+\end{browser}
+\wtnota{A ogni ricarica l'ora cambia:\\ la pagina è generata al momento.}
+\end{affianco}
+
+Si noti la struttura: prima gli header (qui solo \code{Content-type}), poi una
+\textbf{riga vuota}, poi il corpo. È esattamente la struttura di una risposta
+HTTP vista nel primo capitolo: il programma CGI la scrive a mano.
+
+Ogni volta che la pagina viene richiesta, la data stampata è quella corrente:
+la pagina è generata al momento.
+\end{esempio}
+
+\begin{esempio}{Una lista di cose da fare in CGI}
+Un'applicazione completa si costruisce combinando più script CGI, ciascuno
+responsabile di un'operazione:
+
+\begin{itemize}
+  \item \code{index.html} contiene un form e dei collegamenti;
+  \item l'invio del form richiama lo script \code{save-todo}, che aggiunge una
+        riga al file \code{todo.txt};
+  \item un collegamento richiama \code{list-todo}, che legge il file e ne
+        genera la pagina HTML;
+  \item un altro richiama \code{reset-todo}, che svuota il file.
+\end{itemize}
+
+\begin{center}
+\begin{tikzpicture}[font=\Lato\small,
+    scr/.style={rectangle, rounded corners=2pt, fill=primary!70!black, text=white,
+      font=\FiraCodeNL\scriptsize, minimum width=2.1cm, minimum height=0.6cm},
+    a/.style={-{Stealth[length=5pt,width=4pt]}, line width=0.8pt, draw=neutral!45!black},
+    d/.style={{Stealth[length=5pt,width=4pt]}-{Stealth[length=5pt,width=4pt]}, line width=0.8pt,
+      draw=neutral!45!black}]
+  \draw[rounded corners=6pt, dashed, line width=0.9pt, draw=primary!55!black,
+        fill=primary!3!white] (-0.4,1.55) rectangle (11.4,-2.4);
+  \node[font=\Lato\small\bfseries, anchor=north west] at (-0.3,1.5) {Web Server (Apache)};
+  % index.html
+  \draw[rounded corners=3pt, fill=accent!70!black, draw=accent!80!black] (0,0.9) rectangle (2.6,-2.1);
+  \node[font=\FiraCodeNL\scriptsize, text=white] at (1.3,0.65) {index.html};
+  \node[rectangle, fill=black!85, text=white, font=\FiraCodeNL\scriptsize, minimum width=1.6cm,
+        minimum height=0.5cm] (form) at (1.3,0.0) {<form>};
+  \coordinate (a1) at (2.6,-0.85); \coordinate (a2) at (2.6,-1.7);
+  % script CGI
+  \draw[rounded corners=4pt, dashed, line width=0.7pt, draw=primary!55!black, fill=primary!8!white]
+    (5.6,1.0) rectangle (8.4,-2.15);
+  \node[font=\Lato\scriptsize\bfseries, anchor=north] at (7.0,0.98) {Script CGI};
+  \node[scr] (s1) at (7.0,0.0)  {save-todo};
+  \node[scr] (s2) at (7.0,-0.85) {list-todo};
+  \node[scr] (s3) at (7.0,-1.7)  {reset-todo};
+  \node[cylinder, shape border rotate=90, aspect=0.25, draw=primary!70!black,
+        fill=primary!15!white, minimum width=1.4cm, minimum height=0.9cm,
+        font=\FiraCodeNL\scriptsize] (txt) at (10.2,-0.85) {todo.txt};
+  \draw[a] (form.east) -- node[wtlab, above, font=\FiraCodeNL\scriptsize]{invio del form} (s1.west);
+  \draw[a] (a1) -- node[wtlab, above, font=\FiraCodeNL\scriptsize]{<a>} (s2.west);
+  \draw[a] (a2) -- node[wtlab, above, font=\FiraCodeNL\scriptsize]{<a>} (s3.west);
+  \draw[d] (s1.east) -- (txt.west); \draw[d] (s2.east) -- (txt.west); \draw[d] (s3.east) -- (txt.west);
+\end{tikzpicture}
+\end{center}
+
+L'esempio completo del corso è disponibile su
+\urlx{https://github.com/luistar/cgi-to-do-list-with-bash}.
+\end{esempio}
+
+\warning{Perché CGI oggi non si usa quasi più}{
+  Produrre HTML con delle \code{echo} e analizzare a mano query string e
+  corpo è scomodo; soprattutto, si crea un \textbf{nuovo processo per ogni
+  richiesta}, e con molto traffico il costo di avvio dei processi supera
+  quello dell'elaborazione.}
+
+\section{Lo scripting lato server}
+
+Sono nati linguaggi specializzati: \textbf{PHP} (1995), \textbf{ASP} di
+Microsoft (1997), \textbf{JSP} di Sun (1999). L'idea comune è
+\textbf{mescolare} codice lato server e HTML: un interprete analizza il misto
+e produce HTML «puro».
+
+\subsection{PHP}
+
+\begin{itemize}
+  \item Il codice sta fra i delimitatori \code{<?php ... ?>}; il testo fuori
+        resta invariato nell'output.
+  \item Il codice dentro i delimitatori viene eseguito e il suo output entra
+        nell'HTML; \code{<?=} abbrevia \code{<?php echo}.
+\end{itemize}
+
+\begin{esempio}{Una pagina PHP}
+\begin{affianco}[0.55][c]
+\begin{lstlisting}[style=php, name=hello-world.php]
+<!DOCTYPE html>
+<html>
+  <head>
+    <title><?php echo "Hello PHP" ?></title>
+  </head>
+  <body>
+    <h1>Hello PHP</h1>
+    <?php $array = ["Hello", "PHP"] ?>
+    <ul>
+      <?php foreach($array as $item): ?>
+        <li><?= $item ?></li>
+      <?php endforeach; ?>
+    </ul>
+  </body>
+</html>
+\end{lstlisting}
+\risultato
+\begin{browser}[hello-world.php]
+  {\Lora\bfseries\Huge Hello PHP}\\[6pt]
+  \begin{itemize}[leftmargin=1.8em, itemsep=0pt, topsep=2pt, parsep=0pt]
+    \item Hello
+    \item PHP
+  \end{itemize}
+\end{browser}
+\wtnota{Al browser arriva solo l'HTML generato:\\ due \code{<li>}, nessuna traccia di PHP.}
+\end{affianco}
+
+Il ciclo \code{foreach} viene eseguito \textbf{sul server}: al browser arrivano
+soltanto i due \tg{li} già generati. Chi guarda il sorgente della pagina non
+vede alcuna traccia del codice PHP.
+\end{esempio}
+
+Lo scripting lato server toglie molto lavoro noioso: le richieste sono
+\textbf{pre-elaborate}, i parametri sono negli array \code{\$\_GET} e
+\code{\$\_POST} (\code{\$\_POST['todo']}), i cookie in \code{\$\_COOKIE}
+(nelle slide \code{\$\_COOKIES}, ma il nome corretto è senza la S), e non
+serve scrivere a mano l'intera risposta. Il linguaggio PHP non è materia
+d'esame: è un esempio storico.
+
+\subsection{Un'architettura moderna: NGINX e PHP-FPM}
+
+La lista di cose da fare in PHP 8 usa un database SQLite, Bootstrap, parti di
+template riutilizzabili e un'architettura moderna:
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[font=\Lato\small,
+      w/.style={rectangle, draw=accent!60!black, fill=accent!25!white, line width=0.7pt,
+                minimum width=2.9cm, minimum height=0.6cm, font=\Lato\scriptsize},
+      a/.style={-{Stealth[length=5pt,width=4pt]}, line width=0.9pt, draw=primary!70!black},
+      d/.style={{Stealth[length=5pt,width=4pt]}-{Stealth[length=5pt,width=4pt]}, line width=0.9pt,
+                draw=neutral!50!black}]
+    % NGINX
+    \draw[line width=0.9pt, draw=green-gradient-6, fill=green-gradient-1!25!white] (0,1.6) rectangle (4.2,-1.6);
+    \node[font=\Lato\small\bfseries, anchor=north] at (2.1,1.55) {Web Server (NGINX)};
+    \node[rectangle, draw=green-gradient-6, fill=green-gradient-1!55!white, line width=0.7pt,
+          minimum width=3.4cm, minimum height=1.1cm, align=center, font=\Lato\scriptsize] (q) at (2.1,-0.8)
+      {\textbf{Coda delle richieste}\\ se tutti i worker FPM sono\\ occupati, le richieste attendono};
+    % PHP-FPM
+    \draw[line width=0.9pt, draw=accent!60!black, fill=accent!8!white] (8.0,1.6) rectangle (12.0,-1.6);
+    \node[font=\Lato\small\bfseries, anchor=north] at (10.0,1.55) {PHP-FPM};
+    \node[font=\Lato\scriptsize\bfseries, anchor=north] at (10.0,1.05) {pool di processi};
+    \node[w] at (10.0,0.25) {Worker 1};
+    \node[w, dashed] at (10.0,-0.5) {Worker \textit{i}};
+    \node[w] at (10.0,-1.25) {Worker \textit{n}};
+    % richieste e risposte
+    \draw[a] (-1.9,0.75) -- node[wtlab, above, font=\FiraCodeNL\scriptsize]{richiesta HTTP} (0,0.75);
+    \draw[a, draw=accent!70!black] (0,0.2) -- node[wtlab, below, font=\FiraCodeNL\scriptsize]{risposta HTTP} (-1.9,0.2);
+    \draw[d] (4.2,0.5) -- node[wtlab, above, font=\FiraCodeNL\scriptsize]{\textbackslash.php\$ -> TCP:9000} (8.0,0.5);
+    % volume condiviso
+    \node[rectangle, fill=primary!70!black, text=white, font=\Lato\small, minimum width=12.0cm,
+          minimum height=0.75cm, anchor=north west] (vol) at (0,-2.3) {Volume di dati condiviso};
+    \draw[d] (2.1,-1.6) -- (2.1,-2.3);
+    \draw[d] (10.0,-1.6) -- (10.0,-2.3);
+  \end{tikzpicture}
+  \caption{NGINX riceve le richieste e inoltra quelle per i file \code{.php} a un
+           pool di processi PHP-FPM, sulla porta TCP 9000. I due componenti
+           condividono lo stesso volume di dati: i sorgenti dell'applicazione e il
+           database SQLite.}
+  \label{fig:php-fpm}
+\end{figure}
+
+A differenza di CGI, i processi del pool PHP-FPM \textbf{esistono già} e
+restano vivi fra una richiesta e l'altra; NGINX inoltra loro solo le
+richieste \code{.php} e serve da sé i file statici.

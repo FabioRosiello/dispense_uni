@@ -1,0 +1,910 @@
+\chapter{Il Web sotto il cofano}
+
+Che cosa succede \textit{fra} il browser e il server: le basi del capitolo 1,
+riprese e approfondite.
+
+\section{Le applicazioni di rete}
+
+\dfn{Applicazione di rete}{
+  Un'\term{applicazione di rete} è composta da \textbf{più programmi} che girano
+  su sistemi diversi (gli \term{host}, o \textit{end system}) e comunicano fra
+  loro attraverso la rete.}
+
+Un'applicazione web comprende il \textbf{browser}, sull'host dell'utente, e
+il \textbf{server web}, sull'host del server. Internet è una \textbf{rete di
+reti}: reti di scala diversa comunicano grazie a protocolli comuni.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    chip/.style={rounded corners=3pt, fill=#1, text=white, font=\Lato\scriptsize\bfseries,
+      minimum width=1.25cm, minimum height=0.55cm},
+    riga/.style={rounded corners=3pt, draw=neutral!35!white, fill=neutral!4!white,
+      line width=0.6pt, minimum width=15.6cm, minimum height=0.8cm},
+    est/.style={font=\Lato\small\bfseries, anchor=west},
+    des/.style={font=\Lato\small, anchor=west, text=neutral!25!black}]
+  \foreach \i/\sigla/\col/\estensione/\descr in {
+      0/PAN/orange-gradient-6/{pochi metri}/{i dispositivi personali (Bluetooth: telefono, cuffie, orologio)},
+      1/LAN/accent!75!black/{un edificio, un campus}/{alta velocità, gestita localmente (la rete di casa o del dipartimento)},
+      2/MAN/green-gradient-6/{una città, un'area metropolitana}/{collega più LAN},
+      3/WAN/primary!75!black/{nazioni, continenti}/{gli operatori interconnettono le proprie reti}} {
+    \node[riga, anchor=west] (r\i) at (0,-\i*1.0) {};
+    \node[chip=\col] at (0.85,-\i*1.0) {\sigla};
+    \node[est, text=\col] at (1.75,-\i*1.0) {\estensione};
+    \node[des] at (6.9,-\i*1.0) {\descr};
+  }
+\end{tikzpicture}
+\caption{Le reti per scala. Internet le collega tutte.}
+\end{figure}
+
+\subsection{Client-server e peer-to-peer}
+
+\begin{itemize}
+  \item \textbf{Client-server}: nodi \textbf{eterogenei}. Un host sempre
+        acceso, il \textbf{server}, fornisce servizi ai \textbf{client}. I
+        client non comunicano fra loro; il server ha un indirizzo
+        \textbf{fisso e noto}; spesso i server sono molti (data center,
+        server distribuiti), ma il client li vede come uno solo.
+  \item \textbf{Peer-to-peer} (P2P): nodi (idealmente) \textbf{omogenei}, i
+        \textit{peer}, connessi in modo intermittente, che comunicano
+        direttamente fra loro.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    srv/.style={wtnode, fill=primary!18!white, minimum width=1.5cm, minimum height=0.8cm,
+      font=\Lato\scriptsize\bfseries},
+    cli/.style={wtnodeplain, minimum width=1.2cm, font=\Lato\scriptsize},
+    peer/.style={wtnodeacc, minimum width=1.0cm, font=\Lato\scriptsize},
+    lnk/.style={{Stealth[length=4pt,width=4pt]}-{Stealth[length=4pt,width=4pt]},
+      line width=0.7pt, draw=primary!65!black},
+    plnk/.style={line width=0.7pt, draw=accent!60!black, dashed}]
+  % --- client-server ---
+  \node[srv] (s) at (0,0) {\icpu\ server};
+  \foreach \a/\n in {90/1, 162/2, 234/3, 306/4, 18/5} {
+    \node[cli] (c\n) at (\a:2.1) {client};
+    \draw[lnk] (c\n) -- (s);
+  }
+  \node[font=\Lato\small\bfseries] at (0,-2.85) {Client-server};
+  % --- peer-to-peer ---
+  \begin{scope}[shift={(7.6,0)}]
+    \foreach \a/\n in {90/1, 150/2, 210/3, 270/4, 330/5, 30/6} \node[peer] (p\n) at (\a:1.9) {peer};
+    \foreach \x/\y in {1/3, 1/4, 2/5, 3/6, 4/6, 2/4, 5/1} \draw[plnk] (p\x) -- (p\y);
+    \node[font=\Lato\small\bfseries] at (0,-2.85) {Peer-to-peer};
+  \end{scope}
+\end{tikzpicture}
+\caption{A sinistra i client parlano solo con il server; a destra ogni peer può
+         parlare direttamente con gli altri.}
+\end{figure}
+
+\section{Processi che comunicano}
+
+A comunicare sono i \textbf{processi} che girano sugli host. In ogni coppia
+c'è un \textbf{processo client}, che avvia la comunicazione, e un
+\textbf{processo server}, che aspetta di essere contattato.
+
+\subsection{Il socket}
+
+\dfn{Socket}{
+  Un \term{socket} è l'\textbf{interfaccia software} fra il livello applicativo e
+  il livello di trasporto, attraverso cui un processo invia e riceve messaggi
+  sulla rete. Nello stack TCP/IP è l'interfaccia fra l'applicazione (HTTP, DNS,
+  SMTP\ldots) e il protocollo di trasporto (TCP, UDP o QUIC).}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    liv/.style={rounded corners=3pt, fill=#1, text=white, align=center,
+      minimum width=3.0cm, minimum height=1.25cm, font=\Lato\scriptsize},
+    fr/.style={-{Stealth[length=6pt,width=5pt]}, line width=1.1pt, draw=neutral!55!black}]
+  \node[liv=accent!75!black] (a) at (0,0)    {\textbf{\small Applicazione}\\ HTTP, DNS, SMTP\ldots};
+  \node[liv=orange-gradient-6] (s) at (3.7,0) {\textbf{\small Socket}\\ interfaccia software};
+  \node[liv=green-gradient-6] (t) at (7.4,0)  {\textbf{\small Trasporto}\\ TCP / UDP / QUIC};
+  \node[liv=primary!75!black] (n) at (11.1,0) {\textbf{\small Rete}\\ IP e instradamento};
+  \draw[fr] (a) -- (s); \draw[fr] (s) -- (t); \draw[fr] (t) -- (n);
+  \draw[wtbrace] ([yshift=4pt]a.north east) -- ([yshift=4pt]a.north west)
+    node[midway, above=4pt, font=\Lato\scriptsize, align=center]{controllato dallo\\ sviluppatore};
+  \draw[wtbrace] ([yshift=4pt]n.north east) -- ([yshift=4pt]t.north west)
+    node[midway, above=4pt, font=\Lato\scriptsize, align=center]{controllato dal sistema operativo:\\
+      lo sviluppatore sceglie solo il protocollo e pochi parametri};
+\end{tikzpicture}
+\caption{Il socket è la porta fra ciò che scriviamo noi e ciò che fa la rete.}
+\end{figure}
+
+Come una \textbf{cassetta postale}: il processo imbuca il messaggio nel
+socket e dà per scontato che la rete lo consegni. Dal lato del trasporto lo
+sviluppatore può solo \textbf{scegliere il protocollo} (TCP o UDP) e forse
+impostare qualche parametro.
+
+\subsection{Indirizzi IP e porte}
+
+Per raggiungere il processo giusto servono due informazioni:
+
+\begin{itemize}
+  \item l'\textbf{indirizzo IP}, che individua l'\textbf{host} (livello di
+        rete). IPv4 usa 32 bit (\code{192.168.1.10}), IPv6 128 bit;
+  \item il \textbf{numero di porta} (da 0 a 65535), che individua il
+        \textbf{processo} nell'host (livello di trasporto).
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    host/.style={rounded corners=5pt, draw=primary!55!black, fill=primary!5!white,
+      line width=0.8pt},
+    proc/.style={wtnodeplain, minimum width=2.4cm, font=\Lato\scriptsize},
+    porta/.style={rectangle, draw=red-gradient-6, fill=red-gradient-1!60!white, line width=0.7pt,
+      font=\FiraCodeNL\scriptsize\bfseries, inner sep=2pt, minimum width=0.9cm},
+    ip/.style={font=\FiraCodeNL\small\bfseries, text=primary!75!black}]
+  % host client
+  \draw[host] (0,-1.6) rectangle (3.6,1.4);
+  \node[ip, anchor=south] at (1.8,1.45) {192.168.1.7};
+  \node[proc, fill=accent!10!white] (b) at (1.5,0.4) {browser};
+  \node[proc] at (1.5,-0.7) {client di posta};
+  \node[porta] (pb) at (3.6,0.4) {52314};
+  \draw[line width=0.6pt] (b) -- (pb);
+  % host server
+  \draw[host] (8.2,-1.6) rectangle (11.8,1.4);
+  \node[ip, anchor=south] at (10.0,1.45) {93.184.216.34};
+  \node[proc, fill=accent!10!white] (w) at (10.3,0.4) {server web};
+  \node[proc] (m) at (10.3,-0.7) {server di posta};
+  \node[porta] (p80) at (8.2,0.4) {80};
+  \node[porta] (p25) at (8.2,-0.7) {25};
+  \draw[line width=0.6pt] (w) -- (p80);
+  \draw[line width=0.6pt] (m) -- (p25);
+  % messaggio
+  \draw[wtarrowacc] (pb) -- node[wtlab, above=2pt, align=center]
+    {all'host \code{93.184.216.34},\\ al processo sulla porta \code{80}} (p80);
+  \node[font=\Lato\scriptsize, text=neutral!35!black, align=center] at (5.9,-1.1)
+    {l'IP trova la macchina,\\ la porta trova il processo};
+\end{tikzpicture}
+\caption{Indirizzo IP e porta. Anche il browser usa una porta, assegnata al
+         momento dal sistema operativo (qui \code{52314}): serve a ricevere la
+         risposta.}
+\end{figure}
+
+Ai servizi più diffusi sono assegnate porte \textbf{note}
+(\textit{well-known}, elenco della IANA): per questo nelle URL la porta si
+omette.
+
+\begin{center}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{@{}l@{\hspace{0.9cm}}l@{\hspace{1.6cm}}l@{\hspace{0.9cm}}l@{}}
+  \textbf{Porta} & \textbf{Servizio} & \textbf{Porta} & \textbf{Servizio} \\
+  \code{80}  & HTTP (Web)          & \code{25}  & SMTP (invio di posta) \\
+  \code{443} & HTTPS (Web sicuro)  & \code{53}  & DNS \\
+  \code{22}  & SSH                 & \code{21}  & FTP \\
+\end{tabular}
+\end{center}
+
+\section{I protocolli applicativi}
+
+\dfn{Protocollo applicativo}{
+  Un \term{protocollo di livello applicativo} definisce come i processi di
+  un'applicazione di rete, in esecuzione su host diversi, si scambiano messaggi.
+  In particolare stabilisce:
+  \begin{enumerate}
+    \item i \textbf{tipi} di messaggio scambiati (ad esempio richieste e risposte);
+    \item la \textbf{sintassi} di ciascun tipo: quali campi contiene e come sono
+          delimitati;
+    \item la \textbf{semantica} dei campi, cioè il significato delle informazioni
+          che contengono;
+    \item le \textbf{regole} che stabiliscono quando e come un processo invia
+          messaggi e risponde.
+  \end{enumerate}}
+
+Molti protocolli hanno una versione \textbf{sicura}, che protegge i messaggi
+su una rete pubblica:
+
+\begin{center}
+\renewcommand{\arraystretch}{1.35}
+\begin{tabular}{@{}l@{\hspace{0.8cm}}>{\raggedright\arraybackslash}p{11.5cm}@{}}
+  \textbf{Protocollo} & \textbf{A che cosa serve} \\
+  DHCP & \textit{Dynamic Host Configuration Protocol}: assegna gli indirizzi IP agli host \\
+  DNS  & \textit{Domain Name System}: traduce i nomi dei siti in indirizzi IP \\
+  HTTP / \textcolor{green-gradient-6}{\textbf{HTTPS}} & \textit{HyperText Transfer Protocol (Secure)}: trasferisce le pagine web \\
+  SMTP / \textcolor{green-gradient-6}{\textbf{SMTPS}} & \textit{Simple Mail Transfer Protocol (Secure)}: invia i messaggi di posta \\
+  SNMP & \textit{Simple Network Management Protocol}: gestisce i dispositivi di rete \\
+  Telnet / \textcolor{green-gradient-6}{\textbf{SSH}} & \textit{Teletype Network} / \textit{Secure SHell}: riga di comando su un host remoto \\
+  FTP / \textcolor{green-gradient-6}{\textbf{FTPS}} & \textit{File Transfer Protocol (Secure)}: trasferisce file \\
+\end{tabular}
+\end{center}
+
+\section{Dalla URL all'indirizzo: il DNS}
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[
+      part/.style={font=\FiraCodeNL\large, inner sep=2pt, outer sep=0pt, rounded corners=2pt},
+      lab/.style={font=\Lato\scriptsize, align=center, inner sep=2pt}]
+    \node[part, fill=yellow-gradient-1!70!white]       (sch)  {https};
+    \node[part, right=0pt of sch]                       (sep)  {://};
+    \node[part, fill=green-gradient-1!60!white, right=0pt of sep] (dom) {www.informatica.it};
+    \node[part, right=0pt of dom]                       (col)  {:};
+    \node[part, fill=accent!18!white, right=0pt of col] (port) {4242};
+    \node[part, fill=neutral!14!white, right=0pt of port] (path) {/corsi/tecweb.html};
+    \node[lab, above=16pt of sch]  (lsch)  {\textbf{protocollo}\\ quale protocollo applicativo};
+    \node[lab, above=16pt of port] (lport) {\textbf{porta}\\ quale \textbf{processo} sul server};
+    \draw[wtdash] (lsch.south)  -- (sch.north);
+    \draw[wtdash] (lport.south) -- (port.north);
+    \node[lab, below=16pt of dom]  (ldom)  {\textbf{nome dell'host}\\ quale macchina (tramite il DNS)};
+    \node[lab, below=16pt of path] (lpath) {\textbf{percorso}\\ quale risorsa sul server};
+    \draw[wtdash] (ldom.north)  -- (dom.south);
+    \draw[wtdash] (lpath.north) -- (path.south);
+  \end{tikzpicture}
+  \caption{Le parti di una URL e il passo della comunicazione a cui servono.}
+\end{figure}
+
+Le persone ricordano nomi, la rete instrada verso indirizzi IP: a tradurre è
+il \textbf{DNS} (\textit{Domain Name System}).
+
+\begin{itemize}
+  \item È un database \textbf{distribuito} su migliaia di server (root, TLD,
+        autoritativi), per scalabilità e tolleranza ai guasti.
+  \item I nomi formano un \textbf{albero rovesciato}: dalla radice
+        (\code{.}) ai TLD (\code{.it}), ai domini di secondo livello
+        (\code{unina.it}), ai sottodomini.
+  \item I risultati restano in \textbf{cache} per un tempo stabilito, il
+        \textbf{TTL} (\textit{Time To Live}).
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    level distance=1.05cm,
+    n/.style={wtnodeplain, font=\FiraCodeNL\scriptsize},
+    edge from parent/.style={draw=neutral!50!black, line width=0.6pt},
+    level 1/.style={sibling distance=3.2cm},
+    level 2/.style={sibling distance=2.3cm},
+    level 3/.style={sibling distance=2.9cm}]
+  \node[n, fill=primary!18!white] {.}
+    child { node[n] {com}
+      child { node[n] {google.com} }
+      child { node[n] {example.com} } }
+    child { node[n] {org}
+      child { node[n] {mozilla.org} } }
+    child { node[n, fill=green-gradient-1!50!white] {it}
+      child { node[n, fill=green-gradient-1!50!white] {unina.it}
+        child { node[n, fill=green-gradient-1!50!white] {www.unina.it} }
+        child { node[n] {docenti.unina.it} } } };
+  \node[wtlab, anchor=west, align=left] at (6.6,-0.1) {radice};
+  \node[wtlab, anchor=west, align=left] at (6.6,-1.05) {TLD};
+  \node[wtlab, anchor=west, align=left] at (6.6,-2.1) {domini di secondo livello};
+  \node[wtlab, anchor=west, align=left] at (6.6,-3.15) {sottodomini};
+\end{tikzpicture}
+\caption{Lo spazio dei nomi DNS: un albero rovesciato. Un nome si legge da
+         destra a sinistra risalendo verso la radice (in verde il percorso di
+         \code{www.unina.it}).}
+\end{figure}
+
+\begin{esempio}{Chi risponde a «www.unina.it?»}
+Il browser non interroga direttamente l'intero albero: chiede al proprio
+\term{resolver} (di solito quello del provider o della rete locale), che fa il
+lavoro per lui scendendo nell'albero un livello alla volta, a meno che la
+risposta non sia già in cache.
+
+\begin{center}
+\begin{tikzpicture}[
+    att/.style={wtnode, minimum width=2.6cm, minimum height=0.85cm, font=\Lato\scriptsize},
+    life/.style={wtdash},
+    q/.style={-{Stealth[length=5pt,width=4pt]}, line width=0.8pt, draw=primary!70!black},
+    r/.style={-{Stealth[length=5pt,width=4pt]}, line width=0.8pt, draw=accent!70!black},
+    ml/.style={font=\Lato\scriptsize, midway, above, inner sep=2pt, fill=white},
+    num/.style={circle, fill=accent!75!black, text=white, font=\Lato\tiny\bfseries,
+      inner sep=1pt, minimum size=11pt}]
+  \foreach \x/\n/\t/\f in {0/b/{\textbf{browser}}/accent!8!white,
+                           3.6/res/{\textbf{resolver}\\ (con cache)}/primary!8!white,
+                           7.2/root/{server \textbf{root}}/primary!18!white,
+                           10.8/tld/{server del TLD \code{.it}}/green-gradient-1!50!white,
+                           14.4/aut/{server autoritativo\\ di \code{unina.it}}/orange-gradient-1!50!white} {
+    \node[att, fill=\f] (\n) at (\x,0) {\t};
+    \draw[life] (\n.south) -- (\x,-5.3);
+  }
+  \draw[q] (0,-1.0) -- node[ml]{\code{www.unina.it}?} (3.6,-1.0);
+  \draw[q] (3.6,-1.7) -- node[ml]{\code{www.unina.it}?} (7.2,-1.7);
+  \draw[r] (7.2,-2.2) -- node[ml]{chiedi a \code{.it}} (3.6,-2.2);
+  \draw[q] (3.6,-2.9) -- node[ml, pos=0.75]{\code{www.unina.it}?} (10.8,-2.9);
+  \draw[r] (10.8,-3.4) -- node[ml, pos=0.75]{chiedi a \code{unina.it}} (3.6,-3.4);
+  \draw[q] (3.6,-4.1) -- node[ml, pos=0.8]{\code{www.unina.it}?} (14.4,-4.1);
+  \draw[r] (14.4,-4.6) -- node[ml, pos=0.8]{ecco l'indirizzo IP} (3.6,-4.6);
+  \draw[r] (3.6,-5.1) -- node[ml]{indirizzo IP} (0,-5.1);
+  \foreach \y/\n in {-1.0/1, -1.7/2, -2.9/3, -4.1/4, -5.1/5} \node[num] at (-0.45,\y) {\n};
+\end{tikzpicture}
+\end{center}
+Il resolver chiede prima a un server \textbf{root}, che non conosce l'indirizzo
+ma sa chi gestisce \code{.it}; il server del TLD \code{.it} sa chi gestisce
+\code{unina.it}; il server \textbf{autoritativo} di \code{unina.it} conosce
+finalmente l'indirizzo. Il resolver lo restituisce al browser e lo mette in
+cache per la durata del TTL: la volta successiva risponderà da solo, in pochi
+millisecondi.
+\end{esempio}
+
+\section{HTTP più da vicino}
+
+HTTP stabilisce come i client chiedono oggetti ai server e come i server li
+trasferiscono. Il modello richiesta-risposta resta lo stesso; cambiano il
+trasporto e il modo di condividere le connessioni:
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    ver/.style={rounded corners=3pt, fill=#1, text=white, font=\Lato\scriptsize\bfseries,
+      minimum width=1.6cm, minimum height=0.6cm},
+    des/.style={font=\Lato\small, anchor=west},
+    anno/.style={font=\Lato\scriptsize, text=neutral!40!black, anchor=east}]
+  \foreach \i/\v/\col/\a/\d in {
+      0/{HTTP/1.0}/neutral!55!black/1996/{connessioni spesso \textbf{non persistenti}},
+      1/{HTTP/1.1}/accent!75!black/1997/{connessioni \textbf{persistenti} per impostazione predefinita},
+      2/{HTTP/2}/orange-gradient-6/2015/{più \textbf{flussi multiplexati} su un'unica connessione TCP},
+      3/{HTTP/3}/green-gradient-6/2022/{HTTP su \textbf{QUIC}, che a sua volta usa \textbf{UDP}}} {
+    \node[anno] at (-0.2,-\i*0.85) {\a};
+    \node[ver=\col, anchor=west] at (0,-\i*0.85) {\v};
+    \node[des] at (1.85,-\i*0.85) {\d};
+    \draw[neutral!25!white, line width=0.6pt] (1.85,-\i*0.85-0.35) -- (11.5,-\i*0.85-0.35);
+  }
+\end{tikzpicture}
+\caption{Le versioni di HTTP. Richieste e risposte restano il cuore del
+         protocollo; cambiano il trasporto e il modo di condividere le
+         connessioni.}
+\end{figure}
+
+\subsection{TCP o UDP}
+
+HTTP usa soprattutto \textbf{TCP}; dal 2022, con HTTP/3, anche
+\textbf{UDP} (tramite QUIC).
+
+\begin{center}
+\renewcommand{\arraystretch}{1.4}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}p{5.6cm}>{\raggedright\arraybackslash}p{5.6cm}@{}}
+  & \textbf{TCP} (\textit{Transmission Control Protocol}) & \textbf{UDP} (\textit{User Datagram Protocol}) \\
+  \textbf{Connessione} & \textbf{orientato alla connessione}: prima di scambiare dati, i
+    processi fanno un \textit{handshake} & \textbf{senza connessione}: nessun handshake, si invia e basta \\
+  \textbf{Affidabilità} & trasferimento \textbf{affidabile}: i dati arrivano integri e in
+    ordine (se possibile) & \textbf{nessuna garanzia} che i messaggi arrivino, né in che ordine \\
+  \textbf{Costo} & più lento: handshake, conferme, ritrasmissioni & leggero, servizi minimi \\
+\end{tabular}
+\end{center}
+
+Grazie ai livelli, HTTP non si occupa di perdite e ritrasmissioni: le delega
+al trasporto. Passare da TCP a QUIC non cambia il modo di scrivere una
+richiesta.
+
+\subsection{QUIC}
+
+\begin{enumerate}
+  \item \textbf{Meno attese all'apertura}: TCP e TLS negoziano in due fasi
+        separate; QUIC le combina, e la richiesta parte prima.
+  \item \textbf{Nessun blocco fra richieste indipendenti}: su TCP un
+        pacchetto perso blocca tutti i flussi della connessione; su QUIC solo
+        il suo.
+  \item \textbf{Più facile da aggiornare}: TCP sta nel kernel, QUIC nel
+        software dell'applicazione.
+\end{enumerate}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    att/.style={wtnodeplain, minimum width=1.5cm, font=\Lato\scriptsize\bfseries},
+    vita/.style={wtdash},
+    tcp/.style={-{Stealth[length=4pt,width=3.5pt]}, line width=0.7pt, draw=primary!70!black},
+    tls/.style={-{Stealth[length=4pt,width=3.5pt]}, line width=0.7pt, draw=orange-gradient-6},
+    req/.style={-{Stealth[length=4pt,width=3.5pt]}, line width=1.1pt, draw=green-gradient-6},
+    ml/.style={font=\FiraCodeNL\tiny, sloped, above, inner sep=1pt, fill=white}]
+  % --- TCP + TLS ---
+  \node[font=\Lato\small\bfseries] at (2.0,0.75) {TCP + TLS 1.3};
+  \node[att] (c) at (0,0) {client}; \node[att] (s) at (4,0) {server};
+  \draw[vita] (c.south) -- (0,-5.2); \draw[vita] (s.south) -- (4,-5.2);
+  \draw[tcp] (0,-0.6) -- node[ml]{SYN} (4,-1.1);
+  \draw[tcp] (4,-1.1) -- node[ml]{SYN-ACK} (0,-1.6);
+  \draw[tls] (0,-1.7) -- node[ml]{ACK + ClientHello} (4,-2.2);
+  \draw[tls] (4,-2.2) -- node[ml]{ServerHello\ldots} (0,-2.7);
+  \draw[req] (0,-2.8) -- node[ml]{richiesta HTTP} (4,-3.3);
+  \draw[wtbrace] (-0.3,-0.6) -- (-0.3,-2.7) node[midway, left=3pt, font=\Lato\scriptsize, align=right]{2 round trip\\ prima della\\ richiesta};
+  % --- QUIC ---
+  \begin{scope}[shift={(6.6,0)}]
+    \node[font=\Lato\small\bfseries] at (2.0,0.75) {QUIC};
+    \node[att] (c2) at (0,0) {client}; \node[att] (s2) at (4,0) {server};
+    \draw[vita] (c2.south) -- (0,-5.2); \draw[vita] (s2.south) -- (4,-5.2);
+    \draw[tls] (0,-0.6) -- node[ml]{Initial (trasporto + TLS)} (4,-1.1);
+    \draw[tls] (4,-1.1) -- node[ml]{risposta (trasporto + TLS)} (0,-1.6);
+    \draw[req] (0,-1.7) -- node[ml]{richiesta HTTP} (4,-2.2);
+    \draw[wtbrace] (-0.3,-0.6) -- (-0.3,-1.6) node[midway, left=3pt, font=\Lato\scriptsize, align=right]{1 round\\ trip};
+    \draw[req, dashed] (0,-3.4) -- node[ml]{0-RTT: richiesta subito} (4,-3.9);
+    \node[font=\Lato\tiny, text=neutral!40!black, anchor=north] at (2,-4.2) {riprendendo una connessione precedente};
+  \end{scope}
+\end{tikzpicture}
+\caption{Quanto si aspetta prima di poter inviare la richiesta. In blu
+         l'apertura della connessione TCP, in arancione la negoziazione
+         crittografica, in verde la richiesta.}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    pk/.style={rectangle, draw=#1!70!black, fill=#1!35!white, line width=0.5pt,
+      minimum width=0.55cm, minimum height=0.42cm, font=\FiraCodeNL\tiny},
+    persa/.style={rectangle, draw=red-gradient-6, dashed, line width=0.8pt,
+      minimum width=0.55cm, minimum height=0.42cm, font=\FiraCodeNL\tiny, text=red-gradient-6},
+    ferma/.style={rectangle, draw=neutral!50!white, fill=neutral!12!white, line width=0.5pt,
+      minimum width=0.55cm, minimum height=0.42cm, font=\FiraCodeNL\tiny, text=neutral!50!black}]
+  % HTTP/2 su TCP
+  \node[font=\Lato\small\bfseries, anchor=west] at (0,0.75) {HTTP/2 su TCP: un solo tubo};
+  \draw[rounded corners=4pt, draw=neutral!45!black, line width=0.7pt] (0,-0.35) rectangle (5.0,0.35);
+  \node[pk=primary] at (0.5,0) {A1};
+  \node[persa] at (1.15,0) {A2};
+  \foreach \x/\l/\c in {1.8/B1/accent, 2.45/C1/green-gradient-6, 3.1/A3/primary, 3.75/B2/accent, 4.4/C2/green-gradient-6}
+    \node[ferma] at (\x,0) {\l};
+  \node[font=\Lato\scriptsize, text=red-gradient-6, anchor=north] at (3.45,-0.45) {tutti fermi finché A2 non arriva};
+  % HTTP/3 su QUIC
+  \begin{scope}[shift={(7.8,0)}]
+    \node[font=\Lato\small\bfseries, anchor=west] at (0,0.75) {HTTP/3 su QUIC: flussi separati};
+    \foreach \y/\c/\a/\b/\s in {0.25/primary/A1/A2/fermo, -0.25/accent/B1/B2/ok, -0.75/green-gradient-6/C1/C2/ok} {
+      \draw[rounded corners=3pt, draw=neutral!45!black, line width=0.6pt] (0,\y-0.22) rectangle (3.4,\y+0.22);
+    }
+    \node[pk=primary, minimum height=0.36cm] at (0.45,0.25) {A1};
+    \node[persa, minimum height=0.36cm] at (1.1,0.25) {A2};
+    \node[ferma, minimum height=0.36cm] at (1.75,0.25) {A3};
+    \node[pk=accent, minimum height=0.36cm] at (0.45,-0.25) {B1};
+    \node[pk=accent, minimum height=0.36cm] at (1.1,-0.25) {B2};
+    \node[pk=green-gradient-6, minimum height=0.36cm] at (0.45,-0.75) {C1};
+    \node[pk=green-gradient-6, minimum height=0.36cm] at (1.1,-0.75) {C2};
+    \node[font=\Lato\scriptsize, anchor=west, text=red-gradient-6] at (3.5,0.25) {aspetta solo A};
+    \node[font=\Lato\scriptsize, anchor=west, text=green-gradient-6] at (3.5,-0.25) {consegnato};
+    \node[font=\Lato\scriptsize, anchor=west, text=green-gradient-6] at (3.5,-0.75) {consegnato};
+  \end{scope}
+\end{tikzpicture}
+\caption{Tre richieste (A, B, C) in parallelo e un pacchetto perso (A2). Su TCP
+         la perdita blocca tutto; su QUIC blocca solo il flusso a cui
+         appartiene.}
+\end{figure}
+
+\subsection{Connessioni persistenti e non persistenti}
+
+Con una connessione \textbf{persistente} tutte le richieste e risposte
+viaggiano sulla stessa connessione (predefinito oggi); con una \textbf{non
+persistente} se ne apre una nuova per ogni coppia richiesta-risposta (come in
+HTTP/1.0).
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[x=0.95cm,
+    con/.style={draw=primary!60!black, fill=primary!25!white, line width=0.5pt, minimum height=0.42cm},
+    req/.style={draw=accent!60!black, fill=accent!25!white, line width=0.5pt, minimum height=0.42cm},
+    lab/.style={font=\Lato\scriptsize, anchor=east}]
+  \node[lab] at (-0.2,0.6) {non persistente};
+  \foreach \i/\o in {0/pagina.html, 1/foto.jpg, 2/stile.css} {
+    \draw[con] (\i*3.3,0.39) rectangle (\i*3.3+1.2,0.81);
+    \draw[req] (\i*3.3+1.2,0.39) rectangle (\i*3.3+2.9,0.81);
+    \node[font=\FiraCodeNL\tiny] at (\i*3.3+2.05,0.6) {\o};
+  }
+  \node[lab] at (-0.2,-0.4) {persistente};
+  \draw[con] (0,-0.61) rectangle (1.2,-0.19);
+  \foreach \i/\o in {0/pagina.html, 1/foto.jpg, 2/stile.css} {
+    \draw[req] (1.2+\i*1.7,-0.61) rectangle (2.9+\i*1.7,-0.19);
+    \node[font=\FiraCodeNL\tiny] at (2.05+\i*1.7,-0.4) {\o};
+  }
+  \draw[-{Stealth[length=5pt,width=4pt]}, line width=0.7pt, draw=neutral!45!black] (0,-1.0) -- (10.2,-1.0)
+    node[font=\Lato\scriptsize, right]{t};
+  \node[font=\Lato\scriptsize, anchor=west] at (0,-1.4) {\textcolor{primary!70!black}{\rule{7pt}{7pt}} apertura della connessione
+    \qquad \textcolor{accent!70!black}{\rule{7pt}{7pt}} richiesta e risposta};
+  \draw[wtbrace] (6.3,-0.65) -- (6.3,-0.15);
+  \node[font=\Lato\scriptsize, text=green-gradient-6, anchor=west] at (6.6,-0.4) {si risparmiano due aperture};
+\end{tikzpicture}
+\caption{Tre oggetti della stessa pagina con connessioni non persistenti e
+         persistenti.}
+\end{figure}
+
+\section{I messaggi HTTP in dettaglio}
+
+La \textbf{richiesta} specifica il comando (il metodo); la
+\textbf{risposta} riporta l'esito e i dati. Da HTTP/2 i messaggi viaggiano in
+formato binario, ma il significato non cambia.
+
+\subsection{La richiesta}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    cod/.style={font=\FiraCodeNL\footnotesize, anchor=west, text=white, inner sep=1pt},
+    ann/.style={rounded corners=3pt, draw=#1, line width=0.8pt, fill=white, text width=4.6cm,
+      align=left, font=\Lato\scriptsize, inner sep=4pt, anchor=west},
+    tit/.style={font=\Lato\scriptsize\bfseries, text=#1},
+    col/.style={-{Stealth[length=4pt,width=3.5pt]}, line width=0.6pt, draw=#1}]
+  \fill[rounded corners=4pt, fill=black!82] (0,0.45) rectangle (8.9,-3.6);
+  \node[cod, text=accent!25!white] (l1) at (0.25,0) {GET /courses/techweb?year=2026 HTTP/1.1};
+  \node[cod] (l2) at (0.25,-0.5) {Host: www.example.org};
+  \node[cod] at (0.25,-0.9) {Accept: text/html};
+  \node[cod] at (0.25,-1.3) {Accept-Language: en};
+  \node[cod] (l5) at (0.25,-1.7) {User-Agent: Mozilla/5.0};
+  \draw[dashed, draw=neutral!55!white, line width=0.6pt] (0.25,-2.15) -- (3.0,-2.15);
+  \node[cod, text=neutral!65!white] (l7) at (0.25,-2.75) {[corpo facoltativo, a seconda del metodo]};
+  \node[ann=accent!70!black] (a1) at (9.6,0.1) {{\Lato\scriptsize\bfseries\color{accent!70!black}RIGA INIZIALE}\\ metodo + destinazione + versione};
+  \node[ann=orange-gradient-6] (a2) at (9.6,-1.1) {{\Lato\scriptsize\bfseries\color{orange-gradient-6}HEADER}\\ metadati e preferenze del client};
+  \node[ann=green-gradient-6] (a3) at (9.6,-2.15) {{\Lato\scriptsize\bfseries\color{green-gradient-6}RIGA VUOTA}\\ separa gli header dal corpo};
+  \node[ann=primary!70!black] (a4) at (9.6,-3.1) {{\Lato\scriptsize\bfseries\color{primary!70!black}CORPO}\\ i dati della richiesta};
+  \draw[col=accent!70!black] (a1.west) -- (8.7,0);
+  \draw[col=orange-gradient-6] (a2.west) -- (8.7,-1.1);
+  \draw[col=green-gradient-6] (a3.west) -- (8.7,-2.15);
+  \draw[col=primary!70!black] (a4.west) -- (8.7,-2.75);
+\end{tikzpicture}
+\caption{La struttura di una richiesta HTTP (la riga vuota è resa con una
+         linea tratteggiata).}
+\end{figure}
+
+\subsection{Metodi sicuri e idempotenti}
+
+\dfn{Metodo sicuro e metodo idempotente}{
+  Un metodo è \term{sicuro} (\textit{safe}) se è di \textbf{sola lettura}: il
+  client non chiede alcuna modifica sul server.
+
+  Un metodo è \term{idempotente} se l'\textbf{effetto} di più richieste identiche
+  è lo stesso di una sola. Conta lo stato del server, non la risposta: la seconda
+  \code{DELETE} della stessa risorsa riceverà probabilmente \code{404}, ma la
+  risorsa resta cancellata esattamente come dopo la prima.}
+
+Per questo browser, proxy e librerie possono \textbf{ripetere} da soli una
+richiesta idempotente interrotta, o mettere \textbf{in cache} la risposta a
+una richiesta sicura.
+
+\begin{center}
+\renewcommand{\arraystretch}{1.35}
+\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{6.4cm}ccl@{}}
+  \textbf{Metodo} & \textbf{A che cosa serve} & \textbf{Sicuro} & \textbf{Idempotente} & \textbf{Risultato tipico} \\
+  \code{GET}     & ottenere una rappresentazione della risorsa         & \mok  & \mok  & \code{200} \\
+  \code{HEAD}    & come \code{GET}, ma senza corpo nella risposta      & \mok  & \mok  & \code{200}, \code{304} \\
+  \code{POST}    & inviare dati o avviare un'operazione                & \merr & \merr & \code{201} \\
+  \code{PUT}     & creare o sostituire la risorsa                       & \merr & \mok  & \code{200}, \code{201}, \code{204} \\
+  \code{PATCH}   & applicare una modifica parziale                      & \merr & dipende & \code{200}, \code{204} \\
+  \code{DELETE}  & chiedere la rimozione della risorsa                  & \merr & \mok  & \code{204} \\
+  \code{OPTIONS} & scoprire le opzioni disponibili per la risorsa       & \mok  & \mok  & \code{204} \\
+  \code{QUERY}   & interrogazione sicura con contenuto nel corpo        & \mok  & \mok  & \code{200} \\
+\end{tabular}
+\end{center}
+
+\subsection{I metodi, uno per uno}
+
+\begin{affianco}[0.55][c]
+\begin{lstlisting}[style=http, name=GET]
+GET /api/courses/techweb/lectures?week=4 HTTP/1.1
+Host: www.example.org
+Accept: application/json
+Authorization: Bearer <token>
+\end{lstlisting}
+\risultato
+\wtmetodo{GET}{accent!75!black}{Ottiene una rappresentazione della risorsa
+  indicata.}{Sicuro e idempotente. Di norma la richiesta non ha corpo.}{200 OK}
+\end{affianco}
+
+\begin{affianco}[0.55][c]
+\begin{lstlisting}[style=http, name=HEAD]
+HEAD /assets/lecture-04.pdf HTTP/1.1
+Host: www.example.org
+Accept: application/pdf
+If-None-Match: "abc123"
+\end{lstlisting}
+\risultato
+\wtmetodo{HEAD}{accent!75!black}{Chiede gli stessi header di una \code{GET},
+  ma senza il corpo della risposta.}{Sicuro e idempotente. Utile per leggere i
+  metadati (dimensione, data) e per i controlli di cache.}{200 OK
+  oppure 304 Not Modified}
+\end{affianco}
+
+Con \code{If-None-Match} il client rimanda l'\code{ETag} della sua copia:
+se la risorsa non è cambiata, il server risponde \code{304 Not Modified}
+senza corpo.
+
+\begin{affianco}[0.55][c]
+\begin{lstlisting}[style=http, name=POST]
+POST /api/assignments HTTP/1.1
+Host: www.example.org
+Content-Type: application/json
+Authorization: Bearer <token>
+
+{"title":"HTTP lab","dueDate":"2026-11-05"}
+\end{lstlisting}
+\risultato
+\wtmetodo{POST}{orange-gradient-6}{Invia dati da elaborare; spesso crea una
+  nuova risorsa subordinata (qui un nuovo compito).}{Potenzialmente non
+  sicuro e, per impostazione predefinita, non idempotente.}{201 Created}
+\end{affianco}
+
+\begin{affianco}[0.55][c]
+\begin{lstlisting}[style=http, name=PUT]
+PUT /api/assignments/42 HTTP/1.1
+Host: www.example.org
+Content-Type: application/json
+Authorization: Bearer <token>
+
+{"id":42,"title":"HTTP lab","dueDate":"2026-11-05"}
+\end{lstlisting}
+\risultato
+\wtmetodo{PUT}{orange-gradient-6}{Crea o sostituisce lo stato della risorsa
+  all'URI indicato.}{Non sicuro ma idempotente. Il corpo contiene il
+  \textbf{nuovo stato completo}.}{200 OK, 201 Created o 204 No Content}
+\end{affianco}
+
+\begin{affianco}[0.55][c]
+\begin{lstlisting}[style=http, name=PATCH]
+PATCH /api/assignments/42 HTTP/1.1
+Host: www.example.org
+Content-Type: application/merge-patch+json
+Authorization: Bearer <token>
+
+{"dueDate":"2026-11-12"}
+\end{lstlisting}
+\risultato
+\wtmetodo{PATCH}{orange-gradient-6}{Applica una modifica \textbf{parziale}
+  allo stato attuale della risorsa.}{Non sicuro. L'idempotenza dipende dal
+  documento di patch e da come lo interpreta il server.}{200 OK o 204 No
+  Content}
+\end{affianco}
+
+\begin{affianco}[0.55][c]
+\begin{lstlisting}[style=http, name=DELETE]
+DELETE /api/assignments/42 HTTP/1.1
+Host: www.example.org
+Authorization: Bearer <token>
+If-Match: "assignment-v3"
+\end{lstlisting}
+\risultato
+\wtmetodo{DELETE}{red-gradient-6}{Chiede di rimuovere l'associazione fra
+  l'URI e la sua risorsa.}{Non sicuro ma idempotente: ripeterla ha lo stesso
+  effetto voluto.}{204 No Content}
+\end{affianco}
+
+\begin{esempio}{POST, PUT e PATCH ripetute}
+Che cosa succede se la stessa richiesta parte \textbf{due volte}, per esempio
+perché l'utente ha fatto doppio clic o la rete ha ritrasmesso?
+
+\begin{center}
+\renewcommand{\arraystretch}{1.4}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{6.4cm}>{\raggedright\arraybackslash}p{4.6cm}>{\raggedright\arraybackslash}p{5.4cm}@{}}
+  \textbf{Richiesta} & \textbf{Dopo la prima} & \textbf{Dopo la seconda} \\
+  \leavevmode\code{POST /api/assignments} & esiste il compito 43 & esistono i compiti 43
+    \textbf{e 44}: un duplicato \\
+  \leavevmode\code{PUT /api/assignments/42} con lo stato completo & il compito 42 ha quello
+    stato & identico: \textbf{nessun cambiamento} \\
+  \leavevmode\code{PATCH} con \code{\{"dueDate":"2026-11-12"\}} \newline (imposta un valore) & la scadenza è il 12 &
+    identica: questa patch è idempotente \\
+  \leavevmode\code{PATCH} che \textbf{aggiunge} un elemento a una lista & un elemento in
+    più & \textbf{due} elementi in più: non idempotente \\
+  \leavevmode\code{DELETE /api/assignments/42} & il compito non esiste più (\code{204}) &
+    ancora inesistente, anche se la risposta è \code{404} \\
+\end{tabular}
+\end{center}
+È per questo che \code{PATCH} è indicato come «dipende»: una patch che
+\textit{imposta} dei valori (come il \textit{JSON Merge Patch} dell'esempio) è
+idempotente, una che \textit{aggiunge} o \textit{incrementa} no.
+\end{esempio}
+
+\begin{affianco}[0.55][c]
+\begin{lstlisting}[style=http, name=OPTIONS]
+OPTIONS /api/assignments HTTP/1.1
+Host: www.example.org
+Origin: https://app.example.org
+Access-Control-Request-Method: POST
+Access-Control-Request-Headers: content-type
+\end{lstlisting}
+\risultato
+\wtmetodo{OPTIONS}{neutral!55!black}{Chiede quali opzioni di comunicazione
+  sono disponibili per la risorsa.}{Sicuro e idempotente. I browser lo usano
+  anche per il \textit{preflight} CORS.}{204 No Content, con gli header
+  \code{Allow} o CORS}
+\end{affianco}
+
+\code{OPTIONS} è usato dai browser anche per il \textit{preflight} CORS
+(capitolo 24).
+
+\begin{affianco}[0.55][c]
+\begin{lstlisting}[style=http, name=QUERY]
+QUERY /api/assignments/search HTTP/1.1
+Host: www.example.org
+Content-Type: application/json
+Accept: application/json
+
+{"course":"TechWeb","status":"open"}
+\end{lstlisting}
+\risultato
+\wtmetodo{QUERY}{green-gradient-6}{Esegue sul server un'interrogazione
+  descritta dal contenuto della richiesta.}{Sicuro, idempotente e
+  memorizzabile in cache. L'header \code{Content-Type} è obbligatorio.}{200 OK}
+\end{affianco}
+
+\code{QUERY} (RFC 10008) colma un vuoto: una ricerca complessa ha bisogno di
+un corpo, come una \code{POST}, ma resta sicura, idempotente e memorizzabile
+in cache, come una \code{GET}.
+
+\subsection{La risposta}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    cod/.style={font=\FiraCodeNL\footnotesize, anchor=west, text=white, inner sep=1pt},
+    ann/.style={rounded corners=3pt, draw=#1, line width=0.8pt, fill=white, text width=4.6cm,
+      align=left, font=\Lato\scriptsize, inner sep=4pt, anchor=west},
+    tit/.style={font=\Lato\scriptsize\bfseries, text=#1},
+    col/.style={-{Stealth[length=4pt,width=3.5pt]}, line width=0.6pt, draw=#1}]
+  \fill[rounded corners=4pt, fill=black!82] (0,0.45) rectangle (8.9,-3.6);
+  \node[cod, text=green-gradient-1] at (0.25,0) {HTTP/1.1 200 OK};
+  \node[cod] at (0.25,-0.5) {Date: Mon, 12 Oct 2026 10:15:00 GMT};
+  \node[cod] at (0.25,-0.9) {Content-Type: application/json};
+  \node[cod] at (0.25,-1.3) {Content-Length: 38};
+  \node[cod] at (0.25,-1.7) {Cache-Control: max-age=60};
+  \draw[dashed, draw=neutral!55!white, line width=0.6pt] (0.25,-2.15) -- (3.0,-2.15);
+  \node[cod, text=orange-gradient-1] at (0.25,-2.75) {\{"course":"TechWeb","status":"online"\}};
+  \node[ann=green-gradient-6] (a1) at (9.6,0.1) {{\Lato\scriptsize\bfseries\color{green-gradient-6}RIGA DI STATO}\\ versione + codice + messaggio};
+  \node[ann=orange-gradient-6] (a2) at (9.6,-1.1) {{\Lato\scriptsize\bfseries\color{orange-gradient-6}HEADER}\\ metadati della risposta};
+  \node[ann=accent!70!black] (a3) at (9.6,-2.15) {{\Lato\scriptsize\bfseries\color{accent!70!black}RIGA VUOTA}\\ chiude la sezione degli header};
+  \node[ann=primary!70!black] (a4) at (9.6,-3.1) {{\Lato\scriptsize\bfseries\color{primary!70!black}CORPO}\\ la rappresentazione o il risultato};
+  \draw[col=green-gradient-6] (a1.west) -- (8.7,0);
+  \draw[col=orange-gradient-6] (a2.west) -- (8.7,-1.1);
+  \draw[col=accent!70!black] (a3.west) -- (8.7,-2.15);
+  \draw[col=primary!70!black] (a4.west) -- (8.7,-2.75);
+\end{tikzpicture}
+\caption{La struttura di una risposta HTTP.}
+\end{figure}
+
+\begin{center}
+\begin{tikzpicture}[
+    cls/.style={rounded corners=3pt, fill=#1, text=white, font=\Lato\scriptsize\bfseries,
+      minimum width=1.2cm, minimum height=0.55cm},
+    nome/.style={font=\Lato\small\bfseries, anchor=west},
+    ex/.style={font=\FiraCodeNL\small, anchor=west}]
+  \foreach \i/\c/\col/\n/\e in {
+      0/1xx/neutral!55!black/Informativi/{l'elaborazione continua},
+      1/2xx/green-gradient-6/Successo/{200 OK, 201 Created, 204 No Content},
+      2/3xx/primary!75!black/Redirezione/{301, 302, 304},
+      3/4xx/orange-gradient-6/Errore del client/{400, 401, 403, 404},
+      4/5xx/red-gradient-6/Errore del server/{500, 502, 503}} {
+    \node[cls=\col] at (0,-\i*0.75) {\c};
+    \node[nome] at (1.0,-\i*0.75) {\n};
+    \node[ex, text=\col] at (5.0,-\i*0.75) {\e};
+  }
+\end{tikzpicture}
+\end{center}
+
+\begin{center}
+\renewcommand{\arraystretch}{1.35}
+\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{12.6cm}@{}}
+  \code{301} / \code{302} & la risorsa si è spostata \textbf{per sempre}
+    (aggiornare i link e i segnalibri) / \textbf{temporaneamente} (continuare a
+    usare il vecchio indirizzo) \\
+  \code{304} & non è un errore: «la tua copia in cache è ancora buona» \\
+  \code{401} / \code{403} & \textbf{non so chi sei} (manca l'autenticazione, o non
+    è valida) / \textbf{so chi sei, ma non puoi} (mancano i permessi) \\
+  \code{502} / \code{503} & un server intermedio (\textit{proxy}, \textit{gateway})
+    ha ricevuto una risposta non valida da quello dietro / il server è
+    \textbf{momentaneamente} non disponibile, ad esempio per sovraccarico o
+    manutenzione \\
+\end{tabular}
+\end{center}
+
+\section{HTTPS: HTTP dentro un canale TLS}
+
+\textbf{HTTPS} è lo \textit{stesso} HTTP trasportato in un canale protetto da
+\textbf{TLS} (\textit{Transport Layer Security}):
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    liv/.style={rounded corners=3pt, fill=#1, text=white, minimum width=10.8cm, minimum height=0.75cm},
+    nome/.style={font=\Lato\small\bfseries, text=white, anchor=west},
+    des/.style={font=\Lato\small, text=white, anchor=west}]
+  \foreach \i/\col/\n/\d in {
+      0/accent!75!black/HTTP/{richiesta e risposta},
+      1/orange-gradient-6/TLS/{cifra, autentica il server, controlla l'integrità},
+      2/green-gradient-6/{TCP o QUIC}/{trasporta i dati},
+      3/primary!75!black/IP/{instrada i pacchetti verso la destinazione}} {
+    \node[liv=\col, anchor=west] at (0,-\i*0.9) {};
+    \node[nome] at (0.3,-\i*0.9) {\n};
+    \node[des] at (3.4,-\i*0.9) {\d};
+  }
+\end{tikzpicture}
+\caption{La pila di HTTPS. Con QUIC, TLS è integrato nel protocollo di
+         trasporto, ma i servizi offerti sono gli stessi.}
+\end{figure}
+
+\begin{itemize}
+  \item \textbf{riservatezza}: i dati sono cifrati;
+  \item \textbf{autenticazione}: il server dimostra la propria identità con
+        un \textbf{certificato} firmato da un'autorità fidata;
+  \item \textbf{integrità}: le modifiche in transito vengono scoperte.
+\end{itemize}
+
+Il lucchetto dice solo che il canale è cifrato e il certificato verificato,
+non che il sito sia onesto: anche i siti di phishing hanno il lucchetto.
+
+\section{Dal clic alla pagina: il viaggio completo}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    passo/.style={rounded corners=3pt, draw=#1, line width=0.9pt, fill=white,
+      minimum width=4.7cm, minimum height=1.25cm, text width=4.3cm, align=left, inner sep=6pt},
+    num/.style={font=\Lato\Large\bfseries, text=#1},
+    tit/.style={font=\Lato\small\bfseries},
+    des/.style={font=\Lato\scriptsize, text=neutral!35!black},
+    fr/.style={-{Stealth[length=5pt,width=4pt]}, line width=0.8pt, draw=neutral!50!black}]
+  \foreach \i/\x/\y/\col/\t/\d in {
+      1/0/0/accent!75!black/{ANALISI DELLA URL}/{schema, host, porta, percorso},
+      2/5.2/0/green-gradient-6/{DNS}/{dal nome all'indirizzo IP},
+      3/10.4/0/orange-gradient-6/{CONNESSIONE}/{TCP o QUIC verso IP e porta},
+      4/0/-1.75/primary!75!black/{TLS}/{certificato e chiavi di sessione},
+      5/5.2/-1.75/accent!75!black/{RICHIESTA}/{metodo, destinazione, header, corpo},
+      6/10.4/-1.75/green-gradient-6/{RISPOSTA}/{stato, header, corpo}} {
+    \node[passo=\col] (p\i) at (\x,\y)
+      {{\Lato\Large\bfseries\color{\col}\i}\quad{\Lato\small\bfseries\t}\\[2pt]
+       {\Lato\scriptsize\color{neutral!35!black}\d}};
+  }
+  \draw[fr] (p1) -- (p2); \draw[fr] (p2) -- (p3);
+  \draw[fr] (p3.south) -- ++(0,-0.25) -| (p4.north);
+  \draw[fr] (p4) -- (p5); \draw[fr] (p5) -- (p6);
+\end{tikzpicture}
+\caption{Il viaggio completo, dal clic alla pagina. Il browser fa tutto questo
+         mentre noi diciamo «Internet è lento».}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{minipage}{15.4cm}
+\begin{devtools}{Rete}
+  {\Lato\scriptsize
+  \noindent\hspace*{6pt}{\color{neutral!30!black}Header\quad Cookie\quad Richiesta\quad Risposta\quad
+    \colorbox{dtline}{Tempistiche}\quad Sicurezza}\par\vspace{2pt}
+  {\color{dtline}\hrule}\vspace{6pt}
+  \noindent\hspace*{8pt}\begin{tikzpicture}[x=0.06cm,
+      fase/.style={font=\Lato\scriptsize, anchor=east, text=neutral!20!black},
+      ms/.style={font=\FiraCodeNL\scriptsize, anchor=west, text=neutral!30!black}]
+    \foreach \i/\n/\a/\d/\col in {
+        0/Bloccata/0/2/neutral!40!white,
+        1/Risoluzione DNS/2/14/green-gradient-6,
+        2/Connessione/16/22/orange-gradient-6,
+        3/Configurazione TLS/38/26/primary!70!black,
+        4/Invio/64/1/accent!70!black,
+        5/In attesa/65/78/accent!45!white,
+        6/Ricezione/143/7/primary!45!white} {
+      \node[fase] at (-2,-\i*0.42) {\n};
+      \fill[\col] (\a,-\i*0.42-0.13) rectangle (\a+\d,-\i*0.42+0.13);
+      \node[ms] at (\a+\d+1,-\i*0.42) {\d\ ms};
+    }
+    \draw[neutral!40!white] (0,0.3) -- (0,-2.8);
+  \end{tikzpicture}\par\vspace{6pt}
+  {\color{dtline}\hrule}\vspace{2pt}
+  \noindent\hspace*{6pt}{\color{neutral!25!black}Totale: 150 ms\quad$\vert$\quad
+    valori di esempio}\par\vspace{3pt}}
+\end{devtools}
+\end{minipage}
+\caption{La sezione \textit{Tempistiche} di una richiesta HTTPS (valori di
+         esempio). Ogni barra è uno dei passi della figura precedente.}
+\end{figure}
+
+\begin{itemize}
+  \item \textbf{Risoluzione DNS}: spesso zero alla seconda visita (cache).
+  \item \textbf{Connessione} e \textbf{configurazione TLS}: spariscono con
+        una connessione persistente già aperta.
+  \item \textbf{In attesa} (\textit{Time To First Byte}): il tempo di
+        elaborazione del server.
+  \item \textbf{Ricezione}: dipende dalla dimensione del corpo e dalla banda.
+\end{itemize}
+
+\section{Riepilogo}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    idea/.style={rounded corners=4pt, draw=#1, line width=1pt, fill=white, minimum width=3.9cm,
+      minimum height=2.0cm, text width=3.6cm, align=center, inner sep=5pt},
+    tit/.style={font=\Lato\normalsize\bfseries, text=#1},
+    des/.style={font=\Lato\scriptsize, text=neutral!30!black}]
+  \foreach \i/\col/\t/\d in {
+      0/accent!75!black/{RETE}/{definisce il contesto e la scala: processi, socket, indirizzi IP e porte},
+      1/green-gradient-6/{URL + DNS}/{identificano e trovano la destinazione},
+      2/orange-gradient-6/{HTTP}/{definisce la conversazione: metodi, header, codici di stato},
+      3/primary!75!black/{HTTPS}/{protegge i dati in transito: riservatezza, autenticazione, integrità}} {
+    \node[idea=\col] at (\i*4.25,0)
+      {{\Lato\normalsize\bfseries\color{\col}\t}\\[4pt]{\Lato\scriptsize\color{neutral!30!black}\d}};
+  }
+\end{tikzpicture}
+\caption{Quattro idee da portare a casa.}
+\end{figure}
