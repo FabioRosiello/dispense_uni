@@ -1,0 +1,668 @@
+\chapter{Single Page Application}
+
+\section{Applicazioni multi-pagina}
+
+Nelle applicazioni tradizionali, cambiando pagina il browser invia una nuova
+richiesta al server, che restituisce la nuova pagina da disegnare: è
+l'approccio \textbf{multi-pagina}, e ogni navigazione provoca un
+\textbf{ricaricamento completo}.
+
+\section{Single Page Application}
+
+\dfn{Single Page Application}{
+  Una \term{Single Page Application} (SPA) reagisce all'input dell'utente
+  \textbf{aggiornando dinamicamente il contenuto della pagina corrente}, invece
+  di caricare una nuova pagina dal server. L'intera applicazione viene caricata
+  con la richiesta iniziale, e da quel momento la pagina non viene più
+  ricaricata.}
+
+La generazione delle viste si sposta dal server al client (da \textit{thin
+client} a \textit{thick client}): sono applicazioni a forte intensità di
+JavaScript.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[font=\Lato\scriptsize,
+      n/.style={rounded corners=3pt, line width=0.8pt, align=center,
+                minimum width=2.5cm, minimum height=0.85cm},
+      c/.style={n, draw=accent!60!black, fill=accent!10!white},
+      s/.style={n, draw=primary!65!black, fill=primary!10!white},
+      a/.style={-{Stealth[length=5pt,width=4pt]}, line width=0.8pt,
+                draw=neutral!45!black}]
+
+    % multipagina
+    \node[font=\Lato\scriptsize\bfseries, text=neutral!25!black] at (2.6,2.1)
+      {multi-pagina};
+    \node[c] (b1) at (0,1.2) {Browser};
+    \node[s] (s1) at (5.2,1.2) {Server};
+    \draw[a] ([yshift=5pt]b1.east) -- node[wtlab, above]{richiesta}
+             ([yshift=5pt]s1.west);
+    \draw[a] ([yshift=-5pt]s1.west) -- node[wtlab, below]{pagina HTML completa}
+             ([yshift=-5pt]b1.east);
+    \node[font=\Lato\scriptsize\itshape, text=red-gradient-6!75!black]
+      at (2.6,0.3) {ricaricamento completo a ogni navigazione};
+
+    % SPA
+    \node[font=\Lato\scriptsize\bfseries, text=neutral!25!black] at (2.6,-1.3)
+      {single page};
+    \node[c] (b2) at (0,-2.2) {Browser};
+    \node[s] (s2) at (5.2,-2.2) {API REST};
+    \draw[a] ([yshift=5pt]b2.east) -- node[wtlab, above]{richiesta di dati}
+             ([yshift=5pt]s2.west);
+    \draw[a] ([yshift=-5pt]s2.west) -- node[wtlab, below]{solo JSON}
+             ([yshift=-5pt]b2.east);
+    \node[font=\Lato\scriptsize\itshape, text=green-gradient-6!60!black]
+      at (2.6,-3.1) {il JavaScript lato client ridisegna solo ciò che cambia};
+  \end{tikzpicture}
+  \caption{Multi-pagina contro single page.}
+  \label{fig:spa-vs-mpa}
+\end{figure}
+
+Cambiando «pagina» non si ricarica nulla: i dati arrivano da un backend (per
+esempio una API REST) e il JavaScript lato client costruisce la nuova vista.
+
+\begin{figure}[H]
+  \centering
+  \begin{minipage}[t]{5.6cm}\vspace{0pt}
+    \begin{browser}[localhost:5173]
+      \wtlink{Home}\enspace\wtlink{About}\enspace\wtlink{Web Technologies}
+      \par\vspace{4pt}
+      {\Lora\bfseries\LARGE Home\par}\vspace{6pt}
+      Semplice contatore di clic\par\vspace{6pt}
+      \wtbottone{Clicks : 0}
+    \end{browser}
+  \end{minipage}\hspace{0.5cm}%
+  \begin{minipage}[t]{9.6cm}\vspace{0pt}
+  \begin{devtools}{Rete}
+    {\Lato\scriptsize
+    \colorbox{dtbar}{\makebox[\dimexpr\linewidth-2\fboxsep][l]{%
+      \color{neutral!45!black}\quad Filtra URL\hfill
+      \color{neutral!20!black}\wtcasella{1}\ Disattiva cache\quad}}\par
+    \noindent\hspace*{6pt}{\color{neutral!30!black}\colorbox{dtline}{Tutti}\quad
+      HTML\quad CSS\quad JS\quad XHR\quad Caratteri\quad Immagini\quad
+      Media\quad WS\quad Altro}\par\vspace{2pt}
+    {\color{dtline}\hrule}\vspace{16pt}
+    \noindent\hspace*{18pt}\parbox{\dimexpr\linewidth-36pt}{\raggedright
+      \color{neutral!35!black}Effettua una richiesta o ricarica la pagina per
+      visualizzare informazioni dettagliate sull'attività di rete.}\par\vspace{16pt}
+    {\color{dtline}\hrule}\vspace{2pt}
+    \noindent\hspace*{6pt}{\color{neutral!25!black}Nessuna richiesta}\par\vspace{3pt}}
+  \end{devtools}
+  \end{minipage}
+  \caption{Una SPA in azione: si naviga fra le viste, ma la scheda
+           \textit{Rete} resta vuota.}
+  \label{fig:spa-rete}
+\end{figure}
+
+\section{Routing lato client}
+
+Le «pagine» di una SPA si chiamano \textbf{viste}, e la navigazione fra le
+viste è gestita interamente lato client (\textbf{routing lato client}):
+
+\begin{itemize}
+  \item aggiornare la URL nella barra degli indirizzi;
+  \item caricare e disegnare la vista appropriata;
+  \item usare la \textbf{History API}, perché «indietro» e «avanti» funzionino
+        come l'utente si aspetta.
+\end{itemize}
+
+Servono quindi un \textbf{router} (URL $\rightarrow$ vista), un meccanismo di
+\textbf{rendering} delle viste e la \textbf{gestione della cronologia}.
+
+\section{Una SPA da zero}
+
+\subsection{L'unico documento HTML e la struttura di base}
+
+Un solo documento HTML, con un \code{div} vuoto: fa tutto \code{main.js}.
+
+\begin{affianco}[0.5][c]
+\codicepiccolo
+\begin{lstlisting}[style=html, name=index.html]
+<!DOCTYPE html>
+<html lang="it">
+  <head>
+    <title>Single Page Application</title>
+    <link rel="stylesheet" href="src/css/style.scss"/>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="./src/js/main.js"></script>
+  </body>
+</html>
+\end{lstlisting}
+\risultato
+\begin{immagine}[L'albero del documento appena caricato:\\
+                 il contenitore \code{\#app} è vuoto.]
+\begin{tikzpicture}
+  \node[mdom] (h) at (2.1,0) {<html>};
+  \node[mdom] (he) at (0.2,-0.9) {<head>};
+  \node[mdom] (b) at (3.7,-0.9) {<body>};
+  \node[mdom] (t) at (-0.5,-1.8) {<title>};
+  \node[mdom] (l) at (0.9,-1.8) {<link>};
+  \node[mdom] (d) at (2.7,-1.8) {<div id="app">};
+  \node[mdom] (s) at (4.9,-1.8) {<script>};
+  \draw[mramo] (h.south) -- (he.north); \draw[mramo] (h.south) -- (b.north);
+  \draw[mramo] (he.south) -- (t.north); \draw[mramo] (he.south) -- (l.north);
+  \draw[mramo] (b.south) -- (d.north); \draw[mramo] (b.south) -- (s.north);
+  \node[mnota, anchor=north, text=neutral!45!black] at ([yshift=-3pt]d.south)
+    {\itshape nessun figlio};
+\end{tikzpicture}
+\end{immagine}
+\end{affianco}
+
+Lo script crea la barra di navigazione, il contenitore del contenuto e il piè
+di pagina; cambiando vista cambia solo il contenuto.
+
+\begin{affianco}[0.5][c]
+\begin{lstlisting}[style=js, name=main.js]
+let nav = document.createElement("nav");
+nav.id = "nav";
+
+let content = document.createElement("main");
+content.id = "content";
+
+let footer = document.createElement("footer");
+footer.id = "footer";
+
+app.append(nav, content, footer);
+\end{lstlisting}
+\risultato
+\begin{immagine}[Dopo \code{append}: tre figli nuovi dentro \code{\#app}.]
+\begin{tikzpicture}
+  \node[mdom, anchor=west] (d) at (0,0) {<div id="app">};
+  \node[mnuovo, anchor=west] (n) at (0.7,-0.75) {<nav id="nav">};
+  \node[mnuovo, anchor=west] (m) at (0.7,-1.5) {<main id="content">};
+  \node[mnuovo, anchor=west] (f) at (0.7,-2.25) {<footer id="footer">};
+  \foreach \x in {n,m,f} \draw[mramo] ([xshift=0.35cm]d.south west) |- (\x.west);
+  \node[mnota, anchor=west] at (4.3,-0.75) {non cambia};
+  \node[mnota, anchor=west, text=accent!75!black, font=\Lato\scriptsize\bfseries]
+    at (4.3,-1.5) {cambia con la vista};
+  \node[mnota, anchor=west] at (4.3,-2.25) {non cambia};
+\end{tikzpicture}
+\end{immagine}
+\end{affianco}
+
+\subsection{Le rotte}
+
+Ogni rotta associa a un percorso un \code{title} e una funzione
+\code{render} che restituisce l'HTML della vista:
+
+\begin{lstlisting}[style=js, name=main.js]
+import about from "./views/about.js";   // altre importazioni omesse
+
+const routes = {
+  "/":         { title: "Home",             render: home },
+  "/about":    { title: "About",            render: about },
+  "/webtech":  { title: "Web Technologies", render: contact },
+};
+\end{lstlisting}
+
+\begin{affianco}[0.42][c]
+\begin{lstlisting}[style=js, name=views/about.js]
+export default () => /*html*/`
+  <h1>About</h1>
+  <p>
+    Questa e' una single page app.
+    Navigare verso pagine diverse non
+    provoca un ricaricamento completo!
+  </p>
+`;
+\end{lstlisting}
+\risultato
+\begin{browser}[localhost:5173/about]
+  {\wtuifont\color{neutral!45!black}\hfill\textit{nav}\par}\vspace{-9pt}
+  \wtlink{Home}\enspace\wtlink{About}\enspace\wtlink{Web Technologies}
+  \par\vspace{3pt}{\color{accent!40!white}\hrule}\vspace{4pt}
+  {\wtuifont\color{accent!70!black}\hfill\textit{main\#content}\par}\vspace{-6pt}
+  {\Lora\bfseries\LARGE About\par}\vspace{6pt}
+  Questa e' una single page app. Navigare verso pagine diverse non provoca un
+  ricaricamento completo!
+  \par\vspace{4pt}{\color{accent!40!white}\hrule}\vspace{2pt}
+  {\wtuifont\color{neutral!45!black}\hfill\textit{footer}\par}
+\end{browser}
+\wtnota{Solo la parte centrale viene sostituita da \code{about()}.}
+\end{affianco}
+
+\subsection{Il router}
+
+\begin{affianco}[0.42][c]
+\begin{lstlisting}[style=js, name=main.js]
+function router() {
+  // rotta per il percorso corrente
+  let view = routes[location.pathname];
+
+  if (view) {
+    document.title = view.title;
+    content.innerHTML = view.render();
+  } else {
+    // nessuna rotta: si torna a "/"
+    history.replaceState("", "", "/");
+    router();
+  }
+}
+\end{lstlisting}
+\risultato
+\begin{immagine}
+\begin{tikzpicture}[
+    dec/.style={diamond, aspect=2.4, draw=primary!60!black, fill=primary!8!white,
+      line width=0.7pt, font=\Lato\scriptsize, inner sep=1pt, align=center},
+    esito/.style={rounded corners=3pt, draw=neutral!50!black, fill=white,
+      line width=0.7pt, font=\FiraCodeNL\scriptsize, inner sep=3pt, align=left},
+    a/.style={-{Stealth[length=4pt,width=3.5pt]}, line width=0.7pt,
+      draw=neutral!45!black}]
+  \node[esito] (p) at (0,0) {location.pathname};
+  \node[dec] (q) at (0,-1.35) {c'è una\\rotta?};
+  \node[esito, draw=mok] (ok) at (0,-2.9)
+    {document.title = view.title\\\#content $\leftarrow$ view.render()};
+  \node[esito, draw=orange-gradient-6] (no) at (3.6,-1.35)
+    {replaceState(\ldots, "/")\\router()};
+  \draw[a] (p) -- (q);
+  \draw[a] (q) -- node[mnota, right]{sì} (ok);
+  \draw[a] (q) -- node[mnota, above]{no} (no);
+  \draw[a] (no.north) |- node[mnota, pos=0.25, right]{ora è \code{/}} (p.east);
+\end{tikzpicture}
+\end{immagine}
+\end{affianco}
+
+\subsection{I collegamenti di navigazione}
+
+\begin{affianco}[0.42][c]
+\codicepiccolo
+\begin{lstlisting}[style=js, name=main.js]
+for (let route in routes) {
+  let link = document.createElement("a");
+  link.href = route;
+  link.innerText = routes[route].title;
+  // attributo personalizzato, senza valore
+  link.setAttribute("data-link", "");
+  nav.append(link);
+}
+
+footer.innerHTML = renderFooter();
+\end{lstlisting}
+\risultato
+\begin{lstlisting}[style=html, name=DOM generato]
+<nav id="nav">
+  <a href="/" data-link>Home</a>
+  <a href="/about" data-link>About</a>
+  <a href="/webtech" data-link>Web Technologies</a>
+</nav>
+\end{lstlisting}
+\begin{browser}[localhost:5173]
+  \wtlink{Home}\enspace\wtlink{About}\enspace\wtlink{Web Technologies}
+\end{browser}
+\end{affianco}
+
+I collegamenti che devono solo cambiare vista hanno l'attributo
+\code{data-link}; gli altri (per esempio verso siti esterni) funzionano
+normalmente. Un solo gestore su \code{window} li intercetta tutti
+(\textbf{delegazione degli eventi}):
+
+\begin{affianco}[0.46][c]
+\begin{lstlisting}[style=js, name=main.js]
+window.addEventListener("click", e => {
+  if (e.target.matches("[data-link]")) {
+    e.preventDefault(); // niente ricaricamento
+    // nuova voce di cronologia
+    history.pushState("", "", e.target.href);
+    router();           // aggiorna la vista
+  }
+});
+\end{lstlisting}
+\risultato
+\begin{immagine}[Clic su \textit{About}: cambia la URL e cresce la cronologia,\\
+                 ma al server non parte alcuna richiesta.]
+\begin{tikzpicture}[
+    v/.style={mcella, minimum width=1.7cm},
+    cur/.style={mcella, minimum width=1.7cm, draw=accent!60!black,
+      fill=accent!14!white},
+    a/.style={-{Stealth[length=5pt,width=4pt]}, line width=0.8pt,
+      draw=neutral!45!black}]
+  \node[mnota, font=\Lato\scriptsize\bfseries] at (0,0.75) {prima};
+  \node[cur] (a1) at (0,0) {/};
+  \node[mnota, font=\Lato\scriptsize\bfseries] at (4,1.25) {dopo il clic};
+  \node[v] (b1) at (4,0) {/};
+  \node[cur, anchor=south] (b2) at ([yshift=-0.7pt]b1.north) {/about};
+  \draw[a] (1.1,0.25) -- node[mnota, above]{\code{pushState}} (2.9,0.25);
+  \node[mnota, anchor=west] at ([xshift=3pt]b2.east) {voce\\corrente};
+  \node[mnota, anchor=north, text=neutral!45!black] at (2,-0.45)
+    {\itshape cronologia della scheda};
+\end{tikzpicture}
+\end{immagine}
+\end{affianco}
+
+\code{preventDefault()} impedisce il ricaricamento, \code{pushState} aggiunge
+una voce alla cronologia (senza ricaricare), \code{router()} aggiorna la
+vista.
+
+\subsection{Sincronizzarsi con la cronologia}
+
+\code{router()} va chiamato anche quando l'utente preme «indietro» (evento
+\code{popstate}) e quando la pagina viene caricata (\code{DOMContentLoaded}):
+
+\begin{affianco}[0.48][c]
+\begin{lstlisting}[style=js, name=main.js]
+window.addEventListener("popstate", router);
+window.addEventListener("DOMContentLoaded", router);
+\end{lstlisting}
+\risultato
+\begin{immagine}
+\begin{tikzpicture}[
+    a/.style={-{Stealth[length=4pt,width=3.5pt]}, line width=0.75pt,
+      draw=neutral!45!black}]
+  \node[wtnodeplain, font=\Lato\scriptsize, text width=1.7cm] (i) at (0,0.65)
+    {pulsante\\\guillemotleft indietro\guillemotright};
+  \node[wtnodeplain, font=\Lato\scriptsize, text width=1.7cm] (r) at (0,-0.65)
+    {ricaricamento\\completo};
+  \node[mfun, minimum height=1.9cm] (ro) at (4.4,0) {router()};
+  \draw[a] (i.east) -- node[mcod, above]{popstate} (i.east -| ro.west);
+  \draw[a] (r.east) -- node[mcod, above]{DOMContentLoaded} (r.east -| ro.west);
+  \node[mnota, anchor=west] (v) at (5.9,0) {vista di\\\code{location.pathname}};
+  \draw[a] (ro.east) -- (v.west);
+\end{tikzpicture}
+\end{immagine}
+\end{affianco}
+
+\warning{Il server deve collaborare}{
+  Ricaricando la pagina su \code{/about} il browser chiede \code{/about} al
+  server, dove quel file non esiste. Il server di una SPA va configurato per
+  restituire sempre \code{index.html}, lasciando al router lato client la
+  scelta della vista.}
+
+\section{I componenti}
+
+Le viste monolitiche diventano presto ingestibili: l'interfaccia si scompone
+in \textbf{componenti}, ciascuno responsabile del disegno della propria parte
+e del proprio stato.
+
+\begin{center}
+\renewcommand{\arraystretch}{1.4}
+\begin{tabular}{@{}l@{\hspace{1.2cm}}>{\raggedright\arraybackslash}p{8.6cm}@{}}
+  \textbf{Caratteristica} & \textbf{Significato} \\
+  \term{Modularità}    & devono essere autocontenuti e incapsulare una
+                         funzionalità specifica \\
+  \term{Incapsulamento}& devono incapsulare la propria logica, il proprio stato,
+                         il proprio layout e i propri stili \\
+  \term{Riusabilità}   & devono essere progettati per essere riusati in parti
+                         diverse dell'applicazione \\
+\end{tabular}
+\end{center}
+
+\begin{esempio}{Un componente con le Web Components API}
+\begin{affianco}[0.5][c]
+\codicepiccolo
+\begin{lstlisting}[style=js, name=components/counter.js]
+let count = 0;
+
+class Counter extends HTMLElement {
+  constructor() {
+    super();
+    this.innerHTML = `<button>Clicks : ${count}</button>`;
+
+    let btn = this.querySelector("button");
+    btn.onclick = () => {
+      btn.innerHTML = "Clicks : " + ++count;
+    };
+  }
+}
+
+customElements.define("click-counter", Counter);
+\end{lstlisting}
+\risultato
+\begin{immagine}
+\begin{tikzpicture}[
+    a/.style={-{Stealth[length=4pt,width=3.5pt]}, line width=0.75pt,
+      draw=mref, dashed}]
+  \oggetto{reg}{(0,0)}{3.6cm}{customElements}{click-counter/{$\to$ Counter}}
+  \node[mnuovo] (c) at (0,-1.9) {<click-counter>};
+  \node[mdom] (b) at (0,-2.9) {<button>};
+  \node[mtesto] (t) at (0,-3.8) {Clicks : 0};
+  \draw[mramo] (c.south) -- (b.north); \draw[mramo] (b.south) -- (t.north);
+  \draw[a] (reg-1.south) -- node[mnota, right]{\code{new Counter()}} (c.north);
+  \node[mnota, anchor=west] at ([xshift=6pt]b.east)
+    {creato dal\\costruttore};
+\end{tikzpicture}
+\end{immagine}
+\end{affianco}
+
+Stiamo definendo un nuovo \code{HTMLElement} chiamato \code{<click-counter>},
+associato alla classe \code{Counter}. Il browser userà quella classe ogni volta
+che incontrerà un elemento \code{<click-counter>} nel DOM.
+
+\begin{affianco}[0.42][c]
+\begin{lstlisting}[style=js, name=views/home.js]
+import "../components/counter.js";
+
+export default () => /*html*/`
+  <h1>Home</h1>
+  <p>Semplice contatore di clic</p>
+  <click-counter></click-counter>
+`;
+\end{lstlisting}
+\risultato
+\begin{browser}[localhost:5173]
+  \wtlink{Home}\enspace\wtlink{About}\enspace\wtlink{Web Technologies}
+  \par\vspace{4pt}
+  {\Lora\bfseries\LARGE Home\par}\vspace{6pt}
+  Semplice contatore di clic\par\vspace{6pt}
+  \wtbottone{Clicks : 3}
+\end{browser}
+\wtnota{La vista dopo tre clic sul pulsante.}
+\end{affianco}
+
+Dal punto di vista della vista, il componente è indistinguibile da un tag HTML
+qualunque: è precisamente l'incapsulamento che cercavamo.
+\end{esempio}
+
+\code{count} è dichiarata \textit{fuori} dalla classe: è una sola,
+condivisa da tutti i \code{<click-counter>}.
+
+\section{Perché una SPA}
+
+\begin{itemize}
+  \item Un'esperienza \textbf{più dinamica}, simile a un'applicazione
+        desktop.
+  \item Il caricamento iniziale è più lento, ma quelli successivi sono
+        \textbf{molto} più rapidi.
+  \item \textbf{Meno carico sul server}: si chiedono solo i dati che servono,
+        non interi documenti HTML.
+\end{itemize}
+
+Prima di \code{fetch}, le richieste si facevano con \textbf{AJAX}
+(\textit{Asynchronous JavaScript And XML}), tramite \code{XMLHttpRequest}:
+
+\begin{lstlisting}[style=js]
+let xhttp = new XMLHttpRequest();
+xhttp.onreadystatechange = function () {
+  if (this.readyState == 4 && this.status == 200) {
+    document.getElementById("demo").innerHTML = xhttp.responseText;
+  }
+};
+xhttp.open("GET", "/url/to/fetch", true);
+xhttp.send();
+\end{lstlisting}
+
+\section{La lista di cose da fare come SPA}
+
+Il backend è l'API REST del capitolo 17; il front-end è una SPA in
+JavaScript puro, con una vista che usa un componente \code{<todo-list>}.
+
+\begin{affianco}[0.46][c]
+\codicepiccolo
+\begin{lstlisting}[style=js, name=views/todo.js]
+import "../components/todo-list.js";
+
+export default () => /*html*/`
+  <h1>To-do List</h1>
+  <p>Ora realizzata come SPA in JavaScript puro!</p>
+  <todo-list></todo-list>
+`;
+\end{lstlisting}
+\begin{lstlisting}[style=js, name=main.js]
+"/todo": { title: "To-do List", render: todo },
+\end{lstlisting}
+\risultato
+\begin{browser}[localhost:5173/todo]
+  \wtlink{Home}\enspace\wtlink{To-do List}\enspace\wtlink{About}\enspace
+  \wtlink{Web Technologies}
+  \par\vspace{4pt}
+  {\Lora\bfseries\LARGE To-do List\par}\vspace{4pt}
+  Ora realizzata come SPA in JavaScript puro!\par\vspace{6pt}
+  \wtcampo[3.4cm]{\color{neutral!50!black}Scrivi qui cosa devi fare}\enspace
+  \wtbottone{Salva elemento}
+  \par\vspace{8pt}
+  {\bfseries To-do List\par}
+  \begin{itemize}[nosep, leftmargin=14pt, topsep=3pt]
+    \item Learn Angular \wtlink{(delete)}
+    \item Learn Sass \wtlink{(delete)}
+  \end{itemize}
+\end{browser}
+\wtnota{Tutto ciò che sta sotto il paragrafo\\ è disegnato dal componente.}
+\end{affianco}
+
+\subsection{Il componente}
+
+\begin{lstlisting}[style=js, name=components/todo-list.js]
+class TodoList extends HTMLElement {
+  list = [];                            // gli elementi della lista
+
+  constructor() { /* ... */ }
+
+  async fetchTodoItems() { /* ... */ }  // chiede la lista all'API
+  updateTodoList(list) { /* ... */ }    // disegna la lista nella pagina
+  async saveTodo(toSave) { /* ... */ }  // salva un nuovo elemento
+}
+
+customElements.define("todo-list", TodoList);
+\end{lstlisting}
+
+\code{list} è un \textbf{campo} della classe: ogni \code{<todo-list>} ha la
+propria copia.
+
+\begin{lstlisting}[style=js, name=components/todo-list.js]
+constructor() {
+  super();
+  this.innerHTML = /*html*/`
+    <input id="todo-input" placeholder="Scrivi qui cosa devi fare">
+    <button id="save-todo">Salva elemento</button>
+    <h3>To-do List</h3>
+    <ul id="the-list"></ul>
+  `;
+  this.fetchTodoItems().then( (res) => {
+    this.list = res;
+    this.updateTodoList(res);
+  });
+  let btn = this.querySelector("#save-todo");
+  let input = this.querySelector("#todo-input");
+  btn.onclick = () => {/*...*/};        // gestisce il salvataggio
+}
+\end{lstlisting}
+
+\begin{itemize}
+  \item \code{super()} va chiamato prima di usare \code{this};
+  \item \code{this.innerHTML} disegna l'interfaccia del componente;
+  \item il costruttore \textbf{non aspetta} \code{fetchTodoItems()} (un
+        costruttore non può essere \code{async}): il componente compare
+        subito, e la lista arriva quando risponde il server;
+  \item \code{this.querySelector} cerca solo fra i discendenti del
+        componente.
+\end{itemize}
+
+(Nelle slide l'input è scritto \code{<input ...></input>}, ma
+\code{<input>} è un elemento vuoto; e \codel{this.list = this.fetchTodoItems().then(...)} assegnerebbe a \code{this.list} una Promise,
+non l'array.) I metodi, che le slide non mostrano, in una versione semplice:
+
+\begin{lstlisting}[style=js, name=components/todo-list.js]
+async fetchTodoItems() {
+  let res = await fetch("http://localhost:3000/todos", {
+    headers: { Authorization: "Bearer " + localStorage.getItem("token") }
+  });
+  return res.json();                     // l'array degli elementi
+}
+
+updateTodoList(list) {
+  let ul = this.querySelector("#the-list");
+  ul.innerHTML = "";                     // si svuota la lista...
+  for (let item of list) {               // ...e la si ridisegna da capo
+    let li = document.createElement("li");
+    li.textContent = item.todo;
+    ul.append(li);
+  }
+}
+
+async saveTodo(toSave) {
+  await fetch("http://localhost:3000/todos", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: "Bearer " + localStorage.getItem("token")
+    },
+    body: JSON.stringify({ todo: toSave })
+  });
+}
+\end{lstlisting}
+
+\begin{affianco}[0.42][c]
+\begin{lstlisting}[style=js, name=components/todo-list.js]
+btn.onclick = async () => {
+  await this.saveTodo(input.value);
+  input.value = "";
+  this.list = await this.fetchTodoItems();
+  this.updateTodoList(this.list);
+};
+\end{lstlisting}
+\risultato
+\begin{immagine}[Un clic su \textit{Salva elemento}: due richieste all'API,\\
+                 poi la lista viene ridisegnata.]
+\begin{tikzpicture}[
+    att/.style={rounded corners=3pt, draw=primary!65!black, fill=primary!12!white,
+      line width=0.7pt, font=\Lato\scriptsize\bfseries, minimum width=1.9cm,
+      minimum height=0.5cm, align=center},
+    vita/.style={dashed, draw=neutral!55!white, line width=0.7pt},
+    req/.style={-{Stealth[length=5pt,width=4pt]}, line width=0.8pt, draw=primary!70!black},
+    res/.style={-{Stealth[length=5pt,width=4pt]}, line width=0.8pt, draw=green-gradient-6},
+    msg/.style={mcod, above, inner sep=1.5pt}]
+  \node[att, font=\FiraCodeNL\scriptsize] (c) at (0,0) {<todo-list>};
+  \node[att] (s) at (5.6,0) {API REST};
+  \draw[vita] (c.south) -- (0,-3.55);
+  \draw[vita] (s.south) -- (5.6,-3.55);
+  \draw[req] (0,-0.75) -- node[msg]{POST /todos \{"todo": "Learn Sass"\}} (5.6,-0.75);
+  \draw[res] (5.6,-1.3) -- node[msg]{201 Created} (0,-1.3);
+  \draw[req] (0,-2.0) -- node[msg]{GET /todos} (5.6,-2.0);
+  \draw[res] (5.6,-2.55) -- node[msg]{200 [\{\ldots\}, \{\ldots\}]} (0,-2.55);
+  \node[mfun] (u) at (0,-3.2) {updateTodoList};
+  \node[mnota, anchor=west] at ([xshift=4pt]u.east) {ridisegna \code{<ul>} da capo};
+\end{tikzpicture}
+\end{immagine}
+\end{affianco}
+
+Le richieste portano il token JWT nell'header \code{Authorization}; la SPA
+(\code{localhost:5173}) e l'API (\code{localhost:3000}) sono origini
+diverse, e funziona perché l'API abilita CORS (capitolo 24). Il testo degli
+elementi entra con \code{textContent}, non con \code{innerHTML}.
+
+\section{I limiti del fare tutto a mano}
+
+\begin{center}
+\renewcommand{\arraystretch}{1.45}
+\begin{tabular}{@{}l@{\hspace{1.0cm}}>{\raggedright\arraybackslash}p{8.6cm}@{}}
+  \textbf{Problema} & \textbf{Perché è difficile} \\
+  \textbf{Gestione dello stato}
+    & bisogna tenere stato e interfaccia sempre allineati, e ricordarsi di
+      aggiornare le viste dopo ogni cambiamento di stato \\
+  \textbf{Manipolazione del DOM}
+    & manipolare il DOM con l'API \code{document} richiede molto codice
+      ripetitivo \\
+  \textbf{Routing lato client}
+    & il nostro router era elementare: e se servissero rotte parametriche,
+      reindirizzamenti, rotte protette? \\
+  \textbf{Rendering efficiente}
+    & ridisegniamo l'intera lista a ogni modifica; per essere efficienti
+      bisognerebbe aggiornare solo ciò che è cambiato \\
+\end{tabular}
+\end{center}
+
+I \textbf{framework di front-end} (Angular, React, Vue.js, Ember, Svelte)
+risolvono questi problemi, offrono strumenti per generare codice e
+automatizzare build e rilascio, e danno un modo «standard» di costruire
+front-end.

@@ -1,0 +1,1132 @@
+\chapter{Angular avanzato}
+
+Altre funzionalità importanti di Angular: i form, i servizi e l'iniezione
+delle dipendenze, la protezione delle rotte, \code{HttpClient} e gli
+Observable, gli interceptor, la change detection e i signal.
+
+\section{I form}
+
+\begin{itemize}
+  \item \textbf{Form guidati dal template}: le associazioni fra i dati del
+        componente e il form sono \textbf{implicite}, tramite direttive nel
+        template.
+  \item \textbf{Form reattivi}: le associazioni sono \textbf{esplicite},
+        nel componente.
+\end{itemize}
+
+Si crea un componente di login (\code{ng generate component login}), con la
+sua rotta su \code{/login} e un collegamento:
+
+\begin{affianco}[0.42][c]
+\begin{lstlisting}[style=ts, name=app.routes.ts]
+{ // nuova rotta in app.routes.ts
+  path: "login",
+  title: "Login",
+  component: LoginComponent
+}
+\end{lstlisting}
+\risultato
+\begin{lstlisting}[style=html, name=app.component.ts (template)]
+<a routerLink="/login" routerLinkActive="active">Login</a>
+\end{lstlisting}
+\end{affianco}
+
+\subsection{Form guidati dal template}
+
+\begin{lstlisting}[style=ts, name=login.component.ts]
+import { Component } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+
+@Component({
+  selector: 'app-login',
+  imports: [FormsModule],
+  templateUrl: './login.component.html',
+  styleUrl: './login.component.scss'
+})
+export class LoginComponent {
+  user: string = "";
+  pass: string = "";
+}
+\end{lstlisting}
+
+Per usare \code{ngModel} serve \code{FormsModule}. (Nelle slide i metadati
+hanno \code{template: './login.component.html'}: per un file a parte serve
+\code{templateUrl}, altrimenti il percorso viene mostrato come testo.)
+
+\begin{affianco}[0.52][c]
+\codicepiccolo
+\begin{lstlisting}[style=html, name=login.component.html]
+<h1>Login</h1>
+<form>
+  <label for="usr">Username:</label>
+  <input id="usr" name="usr" [(ngModel)]="user"/>
+
+  <label for="pwd">Password:</label>
+  <input id="pwd" name="pwd" type="password" [(ngModel)]="pass"/>
+</form>
+<p>
+  Username is <strong>{{user}}</strong>;
+  Password is <strong>{{pass}}</strong>
+</p>
+\end{lstlisting}
+\risultato
+\begin{browser}[localhost:4200/login]
+  {\Lora\bfseries\LARGE Login\par}\vspace{6pt}
+  Username: \wtcampo[1.9cm]{alice}\enspace
+  Password: \wtcampo[1.9cm]{$\bullet\bullet\bullet\bullet\bullet$}\par\vspace{6pt}
+  Username is \textbf{alice}; Password is \textbf{12345}
+\end{browser}
+\begin{immagine}[\code{[(ngModel)]}: il campo e la proprietà restano\\
+                 sempre allineati, nei due versi.]
+\begin{tikzpicture}[
+    a/.style={-{Stealth[length=4pt,width=3.5pt]}, line width=0.75pt,
+      draw=neutral!45!black}]
+  \node[wtnodeplain, font=\FiraCodeNL\scriptsize] (f) at (0,0) {<input id="usr">};
+  \node[mvar, minimum width=1.9cm] (u) at (5,0) {"alice"};
+  \node[mnome, anchor=south] at (u.north) {user};
+  \draw[a] ([yshift=3pt]f.east) -- node[mcod, above]{(ngModelChange)}
+    ([yshift=3pt]u.west);
+  \draw[a] ([yshift=-3pt]u.west) -- node[mcod, below]{[ngModel]}
+    ([yshift=-3pt]f.east);
+\end{tikzpicture}
+\end{immagine}
+\end{affianco}
+
+\code{[(ngModel)]} lega un campo del form a una proprietà del componente, in
+\textbf{entrambi i versi}: è la «banana nella scatola», property binding
+(quadre) più event binding (tonde).
+
+\subsection{Form reattivi}
+
+\begin{lstlisting}[style=ts, name=login.component.ts]
+import { Component } from '@angular/core';
+import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
+
+@Component({
+  selector: 'app-login',
+  imports: [ReactiveFormsModule],
+  templateUrl: './login.component.html',
+  styleUrl: './login.component.scss'
+})
+export class LoginComponent {
+  loginForm = new FormGroup({
+    user: new FormControl(''),    // l'argomento e' il valore iniziale
+    pass: new FormControl('')
+  });
+
+  onSubmit() {
+    alert(`Username: ${this.loginForm.value.user}
+           Password: ${this.loginForm.value.pass}`);
+  }
+}
+\end{lstlisting}
+
+\begin{affianco}[0.48][c]
+\codicepiccolo
+\begin{lstlisting}[style=html, name=login.component.html]
+<h1>Login</h1>
+<form [formGroup]="loginForm" (ngSubmit)="onSubmit()">
+  <label for="usr">Username:</label>
+  <input id="usr" formControlName="user"/>
+
+  <label for="pwd">Password:</label>
+  <input id="pwd" formControlName="pass" type="password"/>
+
+  <button type="submit">Submit</button>
+</form>
+<p>
+  Username is <strong>{{loginForm.value.user}}</strong>;
+  Password is <strong>{{loginForm.value.pass}}</strong>
+</p>
+\end{lstlisting}
+\risultato
+\begin{immagine}
+\begin{tikzpicture}[
+    tp/.style={mdom},
+    cp/.style={mfun, rounded corners=3pt},
+    l/.style={mrif, dashed, <->}]
+  \node[mnota, font=\Lato\scriptsize\bfseries, anchor=east] at (0,0.65) {template};
+  \node[mnota, font=\Lato\scriptsize\bfseries, anchor=west] at (2.9,0.65) {componente};
+  \node[tp, anchor=east] (f) at (0,0) {<form>};
+  \node[tp, anchor=east] (iu) at (0,-1) {<input id="usr">};
+  \node[tp, anchor=east] (ip) at (0,-2) {<input id="pwd">};
+  \node[cp, anchor=west] (g) at (2.9,0) {loginForm: FormGroup};
+  \node[cp, anchor=west] (cu) at (2.9,-1) {user: FormControl};
+  \node[cp, anchor=west] (cpw) at (2.9,-2) {pass: FormControl};
+  \draw[l] (f.east) -- node[mcod, above]{[formGroup]} (g.west);
+  \draw[l] (iu.east) -- node[mcod, above]{formControlName} (cu.west);
+  \draw[l] (ip.east) -- node[mcod, above]{formControlName} (cpw.west);
+\end{tikzpicture}
+\end{immagine}
+\vspace{6pt}
+\renewcommand{\wtdialogohost}{localhost:4200}
+\begin{immagine}[Premendo \textit{Submit} viene invocato \code{onSubmit()}.]
+\wtdialogo{Username: alice\\\hspace*{3em}Password: 12345}{\wtbottone[blue!70!black][white][blue!70!black]{OK}}
+\end{immagine}
+\end{affianco}
+
+Un \code{FormGroup} raccoglie i \code{FormControl}, uno per campo;
+\code{loginForm.value} contiene in ogni momento i valori dei campi. Nel
+template \code{[formGroup]} lega il form al gruppo, \code{formControlName}
+ogni campo al suo controllo, \code{(ngSubmit)} gestisce l'invio.
+
+\section{Servizi e iniezione delle dipendenze}
+
+I componenti dovrebbero occuparsi solo dell'esperienza utente; il resto va
+nei servizi.
+
+\dfn{Servizio}{
+  I \term{servizi} sono classi che forniscono funzionalità utilizzabili in più
+  parti dell'applicazione. Non sono associati direttamente all'esperienza
+  utente: niente template, niente stili, solo logica invocabile all'occorrenza.}
+
+\dfn{Dependency Injection}{
+  Angular sfrutta il pattern della \term{iniezione delle dipendenze} per
+  permettere al codice di ottenere facilmente istanze delle proprie dipendenze.
+  L'obiettivo è \textbf{separare} la responsabilità di costruire le dipendenze
+  da quella di usarle, riducendo l'accoppiamento.}
+
+Ci sono due ruoli: il \textbf{consumatore} delle dipendenze (il nostro
+codice) e il \textbf{fornitore} (gestito da Angular).
+
+\subsection{Creare e iniettare un servizio}
+
+\code{ng generate service calculator} crea il servizio (con la CLI 21, per
+avere il suffisso \code{.service}, si aggiunge
+\code{--type=service}).
+
+\begin{affianco}[0.46][c]
+\codicepiccolo
+\begin{lstlisting}[style=ts, name=calculator.service.ts]
+import { Injectable } from '@angular/core';
+
+@Injectable({
+  providedIn: 'root'  // disponibile ovunque
+})
+export class CalculatorService {
+  sum(x: number, y: number): number { return x + y; }
+}
+\end{lstlisting}
+\risultato
+\begin{immagine}[Una sola istanza, creata da Angular\\
+                 e consegnata a chi la chiede.]
+\begin{tikzpicture}[
+    a/.style={-{Stealth[length=4pt,width=3.5pt]}, line width=0.75pt,
+      draw=neutral!45!black}]
+  \node[mfun] (s) at (2.4,0) {CalculatorService};
+  \node[fit=(s), draw=primary!45!white, fill=primary!5!white, rounded corners=5pt,
+        inner xsep=10pt, inner ysep=12pt, yshift=4pt] (inj) {};
+  \node[mscopolab, anchor=north west] at (inj.north west) {iniettore radice};
+  \node[mfun] (s) at (2.4,0) {CalculatorService};
+  \node[wtnodeplain, font=\FiraCodeNL\scriptsize] (c1) at (0,-1.9) {HomePageComponent};
+  \node[wtnodeplain, font=\FiraCodeNL\scriptsize] (c2) at (4.8,-1.9) {AltroComponent};
+  \draw[a] (inj.south) ++(-0.3,0) -- node[mcod, left=2pt]{inject()} (c1.north);
+  \draw[a] (inj.south) ++(0.3,0) -- node[mcod, right=2pt]{inject()} (c2.north);
+\end{tikzpicture}
+\end{immagine}
+\end{affianco}
+
+\code{@Injectable} rende la classe iniettabile; con \code{providedIn: 'root'}
+il servizio è disponibile ovunque tramite l'\textbf{iniettore radice}, in
+un'unica istanza condivisa. Lo si ottiene con la funzione \code{inject()}\ldots
+
+\begin{affianco}[0.6][c]
+\codicepiccolo
+\begin{lstlisting}[style=ts, name=home-page.component.ts]
+import { Component, inject } from '@angular/core';
+import { CalculatorService } from '../calculator.service';
+
+@Component({
+  selector: 'app-home-page',
+  imports: [],
+  template: "<p>The sum is <strong>{{sum}}</strong></p>",
+  styleUrl: './home-page.component.scss'
+})
+export class HomePageComponent {
+  private calculatorService = inject(CalculatorService);
+  sum = this.calculatorService.sum(1234, 4321);
+}
+\end{lstlisting}
+\risultato
+\begin{browser}[localhost:4200]
+  The sum is \textbf{5555}
+\end{browser}
+\wtnota{$1234 + 4321 = 5555$}
+\end{affianco}
+
+\ldots\ oppure come parametro del costruttore: Angular guarda il tipo e passa
+l'istanza giusta.
+
+\begin{lstlisting}[style=ts, name=home-page.component.ts]
+export class HomePageComponent {
+  sum = 0;
+  constructor(private calculatorService: CalculatorService) {
+    this.sum = this.calculatorService.sum(1234, 4321);
+  }
+}
+\end{lstlisting}
+
+Con \code{private} il parametro diventa una proprietà della classe. In
+nessuno dei due casi il componente crea il servizio con \code{new}: è il
+punto dell'iniezione delle dipendenze, e ciò che rende il componente facile
+da testare.
+
+\section{Proteggere le rotte}
+
+Le \textbf{Route Guard} sono funzioni che Angular invoca per decidere se si
+può compiere un'operazione su una rotta (per esempio attivarla). Si indicano
+nelle proprietà delle rotte; se sono più d'una vengono eseguite \textbf{in
+parallelo}, e servono tutte \code{true}.
+
+\code{ng generate guard authorization} chiede il tipo: \code{CanActivate}
+decide se si può navigare verso la rotta.
+
+\begin{lstlisting}[style=ts, name=authorization.guard.ts]
+import { inject } from '@angular/core';
+import { CanActivateFn, Router } from '@angular/router';
+import { AuthService } from './auth.service';
+
+export const authorizationGuard: CanActivateFn = (route, state) => {
+  const router = inject(Router);
+  const authService = inject(AuthService);
+
+  if (authService.isUserLoggedIn()) {
+    return true;                      // utente autorizzato
+  } else {
+    router.navigateByUrl("/login");   // reindirizza al login
+    return false;
+  }
+};
+\end{lstlisting}
+
+\begin{affianco}[0.4][c]
+\begin{lstlisting}[style=ts, name=app.routes.ts]
+{
+  path: "counter",
+  title: "Counter",
+  component: CounterPageComponent,
+  canActivate: [authorizationGuard]
+}
+\end{lstlisting}
+\risultato
+\begin{immagine}
+\begin{tikzpicture}[
+    dec/.style={diamond, aspect=2.4, draw=primary!60!black, fill=primary!8!white,
+      line width=0.7pt, font=\Lato\scriptsize, inner sep=1pt, align=center},
+    esito/.style={rounded corners=3pt, draw=neutral!50!black, fill=white,
+      line width=0.7pt, font=\FiraCodeNL\scriptsize, inner sep=3pt, align=center},
+    a/.style={-{Stealth[length=4pt,width=3.5pt]}, line width=0.75pt,
+      draw=neutral!45!black}]
+  \node[esito] (n) at (0,0) {navigazione verso /counter};
+  \node[dec] (q) at (0,-1.4) {utente\\autenticato?};
+  \node[esito, draw=mok] (ok) at (0,-2.95) {CounterPageComponent};
+  \node[esito, draw=merr, anchor=west] (no) at (2.9,-1.4) {navigateByUrl("/login")};
+  \draw[a] (n) -- node[mnota, right]{\code{authorizationGuard}} (q);
+  \draw[a] (q) -- node[mnota, right]{sì: \code{true}} (ok);
+  \draw[a] (q) -- node[mnota, above]{no: \code{false}} (no);
+\end{tikzpicture}
+\end{immagine}
+\end{affianco}
+
+\code{inject()} funziona anche nelle guardie, perché Angular le esegue in un
+\textbf{contesto di iniezione}. Una guardia restituisce \code{true}
+(prosegui), \code{false} (azione non consentita) o un \code{UrlTree}
+(reindirizza a quella URL). Con più guardie bisogna restituire un
+\code{UrlTree} invece di chiamare \code{navigate()}, per evitare
+\textit{race condition}.
+
+\warning{Le guardie non sono sicurezza}{
+  Girano nel browser, sotto il controllo dell'utente: migliorano
+  l'esperienza, non proteggono i dati. L'autorizzazione vera va imposta
+  \textbf{sul server}.}
+
+\section{HttpClient}
+
+Il servizio \code{HttpClient} effettua richieste HTTP; i suoi provider si
+aggiungono con \code{provideHttpClient()}:
+
+\begin{lstlisting}[style=ts, name=app.config.ts]
+export const appConfig: ApplicationConfig = {
+  providers: [
+    provideHttpClient(),   // i provider di HttpClient, con la funzione dedicata
+    provideRouter(routes)
+  ]
+};
+\end{lstlisting}
+
+\begin{lstlisting}[style=ts, name=rest-backend.service.ts]
+import { HttpClient } from '@angular/common/http';
+import { Injectable } from '@angular/core';
+
+@Injectable({ providedIn: 'root' })
+export class RestBackendService {
+  constructor(private http: HttpClient) {}
+  // il servizio puo' ora effettuare richieste tramite `this.http`
+}
+\end{lstlisting}
+
+\begin{esempio}{Una richiesta HTTP}
+\begin{affianco}[0.5][c]
+\codicepiccolo
+\begin{lstlisting}[style=ts, name=cat-facts.component.ts]
+@Component({
+  selector: 'app-cat-facts',
+  template: `<h1>Cat Facts</h1>
+    <button (click)="loadCatFact()">Click here to load a cat fact</button>
+    <p>{{catFact}}</p>`
+})
+export class CatFactsComponent {
+  constructor(private http: HttpClient) {}
+  catFact: string = "";
+
+  loadCatFact() {
+    let url = "https://catfact.ninja/fact";
+    this.http.get<{fact: string, length: number}>(url).subscribe(data => {
+      this.catFact = data.fact;
+    });
+  }
+}
+\end{lstlisting}
+\risultato
+\begin{browser}[localhost:4200]
+  {\Lora\bfseries\LARGE Cat Facts\par}\vspace{6pt}
+  \wtbottone{Click here to load a cat fact}\par\vspace{6pt}
+  Cats sleep for around 13 to 16 hours a day.
+\end{browser}
+\begin{immagine}
+\begin{tikzpicture}[
+    a/.style={-{Stealth[length=4pt,width=3.5pt]}, line width=0.75pt,
+      draw=neutral!45!black}]
+  \node[wtnodeplain, font=\Lato\scriptsize] (c) at (0,0) {clic};
+  \node[wtnodeplain, font=\FiraCodeNL\scriptsize] (g) at (2.6,0) {http.get(url)};
+  \node[wtnodeplain, font=\FiraCodeNL\scriptsize] (s) at (2.6,-1.1) {subscribe(data => \ldots)};
+  \node[wtnodeok, font=\FiraCodeNL\scriptsize, inner sep=3pt] (v) at (2.6,-2.2)
+    {<p>\{\{catFact\}\}</p>};
+  \draw[a] (c) -- (g);
+  \draw[a] (g) -- node[mnota, right]{risposta JSON} (s);
+  \draw[a] (s) -- node[mnota, right]{\code{this.catFact = data.fact}} (v);
+\end{tikzpicture}
+\end{immagine}
+\end{affianco}
+
+\code{http.get(url)} prepara una richiesta \code{GET}; il parametro di tipo,
+\code{\{fact: string, length: number\}}, descrive a TypeScript la forma del
+JSON atteso (è una promessa che facciamo noi: nessuno controlla davvero la
+risposta). La richiesta parte con \code{subscribe}, e la callback riceve il
+corpo della risposta già convertito da JSON in oggetto.
+\end{esempio}
+
+\code{http.get<T>(url)} prepara la richiesta (\code{T} descrive il JSON
+atteso, senza alcun controllo reale); la richiesta parte con
+\code{subscribe}. (Con Angular 21, senza zone.js, un campo normale aggiornato
+nella callback non aggiorna subito la vista: serve un \textbf{signal},
+\code{catFact = signal("")} e \code{this.catFact.set(data.fact)}.)
+
+\section{Observable}
+
+I metodi di \code{HttpClient} restituiscono un \textbf{Observable} della
+libreria RxJS.
+
+\dfn{Observable}{
+  Un \term{Observable} è per certi versi simile a una Promise, con una
+  differenza essenziale: una \textbf{Promise} può risolversi (o essere
+  rifiutata) \textbf{una volta sola}, cioè emette in modo asincrono un
+  \textbf{singolo} valore o un errore; un \textbf{Observable} può emettere in
+  modo asincrono \textbf{più valori nel tempo}.}
+
+\begin{center}
+\renewcommand{\arraystretch}{1.4}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{6.3cm}@{\hspace{1.0cm}}>{\raggedright\arraybackslash}p{6.3cm}@{}}
+  \textbf{Promise} & \textbf{Observable} \\
+  Un solo valore, una sola volta. & Zero, uno o molti valori nel tempo. \\
+  Si consuma con \code{.then()} / \code{.catch()}. & Si consuma
+    \term{sottoscrivendosi} con \code{.subscribe()}. \\
+  Parte subito, alla creazione. & Parte alla sottoscrizione. \\
+\end{tabular}
+\end{center}
+
+\subsection{Sottoscriversi a un Observable}
+
+Rispetto a una Promise (che si risolve una volta sola) ci si
+\textbf{sottoscrive} con le callback per ogni valore, per l'errore e per la
+fine:
+
+\begin{affianco}[0.46][c]
+\codicepiccolo
+\begin{lstlisting}[style=ts, name=subscribe.ts]
+observable.subscribe({
+  next(value) {   // a ogni valore emesso
+    console.log(`Observable emitted value ${value}`);
+  },
+  error(err) {    // se emette un errore
+    console.log(`Observable emitted an Error: ${err}`);
+  },
+  complete() {    // quando ha finito
+    console.log("Observable finished emitting values");
+  }
+});
+\end{lstlisting}
+\risultato
+\begin{immagine}[Ogni valore emesso invoca \code{next}; poi l'Observable\\
+                 termina con \code{complete} oppure con \code{error}.]
+\begin{tikzpicture}[
+    m/.style={circle, draw=primary!65!black, fill=primary!14!white,
+      line width=0.7pt, minimum size=0.42cm, inner sep=0pt,
+      font=\FiraCodeNL\tiny},
+    t/.style={-{Stealth[length=5pt,width=4pt]}, line width=0.8pt,
+      draw=neutral!50!black},
+    fine/.style={line width=1.4pt, draw=mok},
+    err/.style={font=\Lato\normalsize\bfseries, text=merr, inner sep=0pt}]
+  \draw[t] (0,0) -- (6,0) node[mnota, right]{tempo};
+  \foreach \x/\v in {0.8/3,2.1/7,3.4/1} \node[m] (v\x) at (\x,0) {\v};
+  \draw[fine] (4.6,-0.25) -- (4.6,0.25);
+  \node[mcod, anchor=south] at (2.1,0.3) {next(v)};
+  \node[mcod, anchor=south] at (4.6,0.3) {complete()};
+  \draw[t] (0,-1.2) -- (6,-1.2);
+  \foreach \x/\v in {0.8/4,2.1/9} \node[m] at (\x,-1.2) {\v};
+  \node[err] at (3.4,-1.2) {$\times$};
+  \node[mcod, anchor=north] at (3.4,-1.45) {error(err)};
+\end{tikzpicture}
+\end{immagine}
+\end{affianco}
+
+\subsection{Creare un Observable}
+
+L'argomento del costruttore è la funzione eseguita alla sottoscrizione:
+
+\begin{affianco}[0.52][c]
+\codicepiccolo
+\begin{lstlisting}[style=ts, name=observables_example.ts]
+import { Observable } from "rxjs";
+
+const observable = new Observable<number>((subscriber) => {
+  setTimeout(() => {
+    let num = Math.random();
+    if (num < 0.5) {
+      subscriber.next(num);
+    } else {
+      subscriber.error(new Error(`You were unlucky! ${num}`));
+    }
+    subscriber.complete();
+  }, 2000);
+});
+\end{lstlisting}
+\risultato
+\begin{immagine}[I due esiti possibili, due secondi\\
+                 dopo la sottoscrizione.]
+\begin{tikzpicture}[
+    m/.style={circle, draw=primary!65!black, fill=primary!14!white,
+      line width=0.7pt, minimum size=0.42cm, inner sep=0pt,
+      font=\FiraCodeNL\tiny},
+    t/.style={-{Stealth[length=5pt,width=4pt]}, line width=0.8pt,
+      draw=neutral!50!black},
+    fine/.style={line width=1.4pt, draw=mok},
+    err/.style={font=\Lato\normalsize\bfseries, text=merr, inner sep=0pt}]
+  \node[mnota, anchor=east] at (-0.1,0) {\code{num < 0.5}};
+  \draw[t] (0,0) -- (4.2,0);
+  \node[m, minimum size=0.5cm] at (2.6,0) {num};
+  \draw[fine] (3.15,-0.25) -- (3.15,0.25);
+  \node[mnota, anchor=east] at (-0.1,-1.1) {altrimenti};
+  \draw[t] (0,-1.1) -- (4.2,-1.1);
+  \node[err] at (2.6,-1.1) {$\times$};
+  \draw[wtdash] (2.6,0.45) -- (2.6,-1.5) node[mnota, below]{2 s};
+\end{tikzpicture}
+\end{immagine}
+\end{affianco}
+
+Se c'è un errore, \code{complete()} non viene chiamata: un errore
+\textbf{termina} l'Observable.
+
+\subsection{Emettere più valori}
+
+\begin{affianco}[0.6][c]
+\codicepiccolo
+\begin{lstlisting}[style=ts, name=multiple_values.ts]
+import { Observable, Subscriber } from "rxjs";
+
+const observable = new Observable<number>(subscriber => {
+  helper(subscriber, 1);
+});
+
+function helper(subscriber: Subscriber<number>, level: number) {
+  setTimeout(() => {
+    let num = Math.random();
+    if (level > 3) { subscriber.complete(); return; }
+
+    if (num < 0.8) {
+      subscriber.next(num);
+      helper(subscriber, level + 1);   // ricorsione
+    } else {
+      subscriber.error(new Error(`You were unlucky! ${num}`));
+    }
+  }, 1000);
+}
+\end{lstlisting}
+\risultato
+\begin{immagine}[Un valore al secondo; al quarto\\
+                 livello la sequenza termina.]
+\begin{tikzpicture}[
+    m/.style={circle, draw=primary!65!black, fill=primary!14!white,
+      line width=0.7pt, minimum size=0.42cm, inner sep=0pt,
+      font=\FiraCodeNL\tiny},
+    t/.style={-{Stealth[length=5pt,width=4pt]}, line width=0.8pt,
+      draw=neutral!50!black},
+    fine/.style={line width=1.4pt, draw=mok},
+    err/.style={font=\Lato\normalsize\bfseries, text=merr, inner sep=0pt}]
+  \draw[t] (0,0) -- (4.6,0);
+  \foreach \x/\l in {1/1,2/2,3/3} {
+    \node[m] at (\x,0) {};
+    \node[mindice, anchor=north] at (\x,-0.3) {\x\,s};
+    \node[mindice, anchor=south] at (\x,0.3) {level \l};}
+  \draw[fine] (4,-0.25) -- (4,0.25);
+  \node[mindice, anchor=north] at (4,-0.3) {4\,s};
+\end{tikzpicture}
+\end{immagine}
+\end{affianco}
+
+Ogni secondo si estrae un numero: sotto 0,8 lo si emette con \code{next} e
+si scende di un livello; dopo il terzo livello \code{complete}; altrimenti
+\code{error} chiude tutto.
+
+\section{Interceptor}
+
+\code{HttpClient} si configura con \code{withFetch()} (usa la \code{fetch}
+API) e con gli \textbf{interceptor}:
+
+\begin{affianco}[0.52][c]
+\codicepiccolo
+\begin{lstlisting}[style=ts, name=app.config.ts]
+export const appConfig: ApplicationConfig = {
+  providers: [
+    provideHttpClient(
+      withFetch(),
+      withInterceptors([loggingInterceptor, authInterceptor])
+    ),
+    provideRouter(routes)
+  ]
+};
+\end{lstlisting}
+\risultato
+\begin{immagine}
+\begin{tikzpicture}[
+    a/.style={-{Stealth[length=4pt,width=3.5pt]}, line width=0.75pt,
+      draw=neutral!45!black},
+    n/.style={wtnodeplain, font=\FiraCodeNL\scriptsize, minimum width=3.4cm}]
+  \node[n, font=\Lato\scriptsize] (c) at (0,0) {richiesta del componente};
+  \node[wtnodeacc, font=\FiraCodeNL\scriptsize, minimum width=3.4cm, inner sep=3pt]
+    (l) at (0,-1) {loggingInterceptor};
+  \node[wtnodeacc, font=\FiraCodeNL\scriptsize, minimum width=3.4cm, inner sep=3pt]
+    (au) at (0,-2) {authInterceptor};
+  \node[n] (f) at (0,-3) {fetch $\to$ server};
+  \draw[a] (c) -- (l);
+  \draw[a] (l) -- node[mcod, right]{next(req)} (au);
+  \draw[a] (au) -- node[mcod, right]{next(req)} (f);
+\end{tikzpicture}
+\end{immagine}
+\end{affianco}
+
+Gli interceptor sono \textbf{middleware} per le richieste \textit{in
+uscita}: ricevono la richiesta e \code{next}, la funzione che la passa al
+passo successivo.
+
+\begin{lstlisting}[style=ts, name=interceptors.ts]
+function log(req: HttpRequest<unknown>, next: HttpHandlerFn) {
+  console.log(req.url);
+  return next(req);
+}
+\end{lstlisting}
+
+Usi tipici: aggiungere header di autenticazione (i token JWT), mettere in
+cache le risposte, registrare le richieste. L'ordine nell'array è l'ordine in
+cui le richieste li attraversano.
+
+\section{Change detection}
+
+Quando lo stato di un componente cambia, Angular aggiorna il template: deve
+farlo \textbf{solo quando serve} e solo nelle parti necessarie. Quando
+succede qualcosa (eventi, operazioni asincrone) parte la \textbf{change
+detection}: Angular percorre i componenti e aggiorna quelli il cui stato è
+cambiato.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[
+      c/.style={wtnodeplain, font=\FiraCodeNL\scriptsize, minimum width=2.3cm},
+      a/.style={-{Stealth[length=4pt,width=3.5pt]}, line width=0.7pt,
+        draw=neutral!45!black},
+      v/.style={mcod, anchor=north, align=center}]
+    \node[c] (app) at (0,0) {AppComponent};
+    \foreach \i in {1,...,4}
+      \node[c] (l\i) at (4,2.1-0.7*\i) {RouterLink};
+    \node[c] (o) at (4,-1.4) {RouterOutlet};
+    \foreach \x in {l1,l2,l3,l4,o} \draw[mramo] (app.east) -- (\x.west);
+    \node[wtnodeacc, font=\FiraCodeNL\scriptsize, inner sep=4pt] (cf) at (8.6,-1.4)
+      {CatFactsComponent};
+    \draw[mramo] (o.east) -- (cf.west);
+    \node[v, text=neutral!45!black] (prima) at ([yshift=-4pt]cf.south)
+      {\sout{catFact = "Very interesting fact about cats."}};
+    \node[v, text=accent!75!black] at ([yshift=-1pt]prima.south)
+      {catFact = "Cats are pretty great."};
+    \node[font=\Lato\scriptsize\bfseries, text=merr] (ev) at (8.6,0.35) {Evento!};
+    \draw[a, draw=merr] (ev.south) -- (cf.north);
+    \node[mnota, anchor=west] at (9.5,0.35) {(per esempio, la risposta HTTP)};
+  \end{tikzpicture}
+  \caption{Change detection: dopo l'evento Angular visita l'albero dei
+           componenti e ridisegna solo \textup{\code{CatFactsComponent}}, l'unico il
+           cui stato è cambiato.}
+  \label{fig:change-detection}
+\end{figure}
+
+Per anni Angular si è appoggiato a \textbf{zone.js}, che intercetta le
+operazioni asincrone; dalla versione 21 le applicazioni nuove ne fanno a
+meno (\textit{zoneless}) e si affidano ai signal.
+
+\section{Signal}
+
+\dfn{Signal}{
+  Si può pensare a un \term{signal} come a una variabile capace anche di
+  \textbf{notificare} i consumatori interessati quando il proprio valore cambia.
+  È un modo di realizzare la \term{programmazione reattiva}, una forma di
+  programmazione dichiarativa basata sull'elaborazione asincrona degli eventi.}
+
+Con i signal Angular evita controlli inutili e aggiorna solo le parti del DOM
+effettivamente cambiate.
+
+\subsection{Creare e aggiornare}
+
+\code{signal(valore)} crea un signal scrivibile; \code{.set()} imposta un
+nuovo valore, \code{.update()} lo calcola dal precedente. Nel template il
+signal si legge \textbf{invocandolo}: \code{count()}.
+
+\begin{affianco}[0.52][c]
+\codicepiccolo
+\begin{lstlisting}[style=ts, name=counter-signal.component.ts]
+import { Component, signal } from '@angular/core';
+
+@Component({
+  selector: 'app-counter-signal',
+  template: `
+    <h1>Counter with Signals</h1>
+    <button (click)="handleClick()">Click to Increment</button>
+    <button (click)="handleReset()">Click to Reset</button>
+    <p>{{count()}}</p>   <!-- si notino le parentesi! -->
+  `
+})
+export class CounterSignalComponent {
+  count = signal(0);   // il valore iniziale e' zero
+
+  handleClick() { this.count.update(value => value + 1); }
+  handleReset() { this.count.set(0); }
+}
+\end{lstlisting}
+\risultato
+\begin{browser}[localhost:4200]
+  {\Lora\bfseries\LARGE Counter with Signals\par}\vspace{6pt}
+  \wtbottone{Click to Increment}\,\wtbottone{Click to Reset}\par\vspace{6pt}
+  3
+\end{browser}
+\begin{immagine}
+\begin{tikzpicture}[
+    a/.style={-{Stealth[length=4pt,width=3.5pt]}, line width=0.75pt,
+      draw=neutral!45!black}]
+  \node[mvar, minimum width=1.3cm] (s) at (0,0) {3};
+  \node[mnome, anchor=south] at (s.north) {count};
+  \node[mcod, anchor=east] (u) at (-1.6,0.45) {update(v => v + 1)};
+  \node[mcod, anchor=east] (r) at (-1.6,-0.45) {set(0)};
+  \node[mcod, anchor=west] (t) at (1.6,0) {\{\{count()\}\}};
+  \draw[a] (u.east) -- (s.west); \draw[a] (r.east) -- (s.west);
+  \draw[a] (s.east) -- node[mnota, above]{legge} (t.west);
+\end{tikzpicture}
+\end{immagine}
+\end{affianco}
+
+\subsection{Signal calcolati ed effetti}
+
+I signal \textbf{calcolati} (\code{computed()}) sono in sola lettura e
+derivano da altri signal, aggiornandosi da soli:
+
+\begin{affianco}[0.48][c]
+\begin{lstlisting}[style=ts]
+import { Component, signal, computed } from '@angular/core';
+
+export class CounterSignalComponent {
+  count = signal(0);
+  double = computed(() => this.count() * 2);
+  // resto del componente omesso
+}
+\end{lstlisting}
+
+\begin{lstlisting}[style=html]
+<p>Count: {{count()}} - Double: {{double()}}</p>
+\end{lstlisting}
+\risultato
+\begin{immagine}
+\begin{tikzpicture}[
+    a/.style={-{Stealth[length=4pt,width=3.5pt]}, line width=0.75pt,
+      draw=neutral!45!black}]
+  \node[mvar, minimum width=1.2cm] (c) at (0,0) {3};
+  \node[mnome, anchor=south] at (c.north) {count};
+  \node[mvar, minimum width=1.2cm, fill=primary!6!white] (d) at (4.6,0) {6};
+  \node[mnome, anchor=south] at (d.north) {double};
+  \draw[a] (c) -- node[mcod, below]{() => count() * 2} (d);
+  \node[mnota, anchor=north] at ([yshift=-3pt]d.south) {sola lettura};
+\end{tikzpicture}
+\end{immagine}
+\begin{browser}[localhost:4200]
+  Count: 3 - Double: 6
+\end{browser}
+\end{affianco}
+
+Un \textbf{effetto} (\code{effect()}) è una funzione eseguita ogni volta che
+i signal che legge cambiano (e almeno una volta all'inizio):
+
+\begin{affianco}[0.56][c]
+\codicepiccolo
+\begin{lstlisting}[style=ts, name=counter-signal.component.ts]
+export class CounterSignalComponent {
+  count = signal(0);
+  double = computed(() => this.count() * 2);
+
+  constructor() {
+    effect(() => {
+      console.log(`Count value changed: ${this.count()}`);
+    });
+  }
+
+  handleClick() { this.count.update(value => value + 1); }
+  handleReset() { this.count.set(0); }
+}
+\end{lstlisting}
+\risultato
+\begin{immagine}[Angular registra i signal letti dall'effetto\\
+                 e lo riesegue quando cambiano.]
+\begin{tikzpicture}[
+    a/.style={-{Stealth[length=4pt,width=3.5pt]}, line width=0.75pt,
+      draw=neutral!45!black}]
+  \node[mvar, minimum width=1.2cm] (c) at (0,0) {2};
+  \node[mnome, anchor=south] at (c.north) {count};
+  \node[mfun] (e) at (2.6,0) {effect(\ldots)};
+  \draw[a] (c) -- (e);
+\end{tikzpicture}
+\end{immagine}
+\begin{console}
+Count value changed: 0
+Count value changed: 1
+Count value changed: 2
+\end{console}
+\end{affianco}
+
+\section{Mettere tutto insieme: la lista come SPA}
+
+La lista di cose da fare come SPA Angular, con il backend REST del capitolo
+17.
+
+\begin{affianco}[0.46][c]
+\codicepiccolo
+\begin{lstlisting}[style=ts, name=app.routes.ts]
+export const routes: Routes = [
+  {
+    path: "home", component: HomepageComponent,
+    title: "To-do List Angular App"
+  }, {
+    path: "login", component: LoginComponent,
+    title: "Login | To-do List Angular App"
+  }, {
+    path: "todos", component: TodoPageComponent,
+    title: "To-do List | To-do List Angular App",
+    canActivate: [authGuard]  // protetta
+  }, {
+    path: "todos/:id", component: TodoDetailComponent,
+    title: "To-do Detail | To-do List Angular App",
+    canActivate: [authGuard]  // protetta e parametrica
+  }
+];
+\end{lstlisting}
+\risultato
+\begin{immagine}
+\begin{tikzpicture}[
+    u/.style={mcod, draw=neutral!55!black, fill=white, line width=0.7pt,
+      minimum width=1.8cm, minimum height=0.5cm},
+    a/.style={-{Stealth[length=4pt,width=3.5pt]}, line width=0.75pt,
+      draw=neutral!45!black}]
+  \foreach \p/\c/\g [count=\i] in {{/home}/HomepageComponent/0,
+      {/login}/LoginComponent/0, {/todos}/TodoPageComponent/1,
+      {/todos/:id}/TodoDetailComponent/1} {
+    \node[u] (u\i) at (0,-0.85*\i) {\p};
+    \node[mfun, anchor=west] (c\i) at (3.0,-0.85*\i) {\c};
+    \draw[a] (u\i) -- (c\i);
+    \ifnum\g=1
+      \node[mcod, text=merr, fill=white, inner sep=1pt] at (2.2,-0.85*\i)
+        {authGuard};
+    \fi}
+\end{tikzpicture}
+\end{immagine}
+\end{affianco}
+
+\begin{affianco}[0.54][c]
+\codicepiccolo
+\begin{lstlisting}[style=ts, name=auth.guard.ts]
+export const authGuard: CanActivateFn = (route, state) => {
+  const authService = inject(AuthService);
+  const toastr = inject(ToastrService);
+  const router = inject(Router);
+
+  if (authService.isUserAuthenticated()) {
+    return true;
+  } else {
+    toastr.warning("Effettua l'accesso per usare questa funzione",
+                   "Non autorizzato!");
+    return router.parseUrl("/login");     // restituisce un UrlTree
+  }
+};
+\end{lstlisting}
+\risultato
+\begin{immagine}[La notifica di \code{toastr.warning}; intanto\\
+                 il Router passa a \code{/login}.]
+\wttoast[warning]{Non autorizzato!}{Effettua l'accesso per usare questa funzione}
+\end{immagine}
+\end{affianco}
+
+\code{router.parseUrl()} restituisce un \code{UrlTree}: il reindirizzamento
+corretto.
+
+\begin{lstlisting}[style=ts, name=login.component.ts]
+export class LoginComponent {
+  toastr      = inject(ToastrService);
+  router      = inject(Router);
+  restService = inject(RestBackendService);
+  authService = inject(AuthService);
+
+  submitted = false;
+
+  loginForm = new FormGroup({
+    user: new FormControl('', [Validators.required]),
+    pass: new FormControl('', [
+      Validators.required,
+      Validators.minLength(4),
+      Validators.maxLength(16)
+    ])
+  });
+
+  handleLogin() {
+    this.submitted = true;
+
+    if (this.loginForm.invalid) {
+      this.toastr.error("Dati non validi!", "Attenzione");
+      return;
+    }
+
+    this.restService.login({
+      usr: this.loginForm.value.user as string,
+      pwd: this.loginForm.value.pass as string,
+    }).subscribe({
+      next:  (token) => { this.authService.updateToken(token as string); },
+      error: (err)   => { this.toastr.error("Credenziali non valide"); },
+      complete: () => {
+        this.toastr.success(`Benvenuto ${this.loginForm.value.user}!`);
+        this.router.navigateByUrl("/todos");
+      }
+    });
+  }
+}
+\end{lstlisting}
+
+\begin{affianco}[0.5][c]
+\codicepiccolo
+\begin{lstlisting}[style=html, name=login.component.html]
+<label for="pass">Password</label>
+<input type="password" formControlName="pass" id="pass" required>
+
+@if (submitted && loginForm.controls.pass.errors) {
+  @if (loginForm.controls.pass.errors['required']) {
+    <p class="form-error">
+      La password e' obbligatoria.
+    </p>
+  }
+  @if (loginForm.controls.pass.errors['minlength']) {
+    <p class="form-error">
+      La password deve contenere almeno 4 caratteri.
+    </p>
+  }
+}
+\end{lstlisting}
+\risultato
+\begin{browser}[localhost:4200/login]
+  Password\par\vspace{2pt}
+  \wtcampo[3cm]{$\bullet\bullet\bullet$}\par\vspace{4pt}
+  {\color{css-red}La password deve contenere almeno 4 caratteri.\par}
+\end{browser}
+\begin{immagine}[Inviato con una password di tre caratteri.]
+\wttoast[error]{Attenzione}{Dati non validi!}
+\end{immagine}
+\end{affianco}
+
+Lo stato di autenticazione è un solo signal, da cui derivano tre signal
+calcolati; un effetto tiene allineato il \code{localStorage}:
+
+\begin{lstlisting}[style=ts, name=auth.service.ts]
+type AuthState = {
+  user: string | null,
+  token: string | null,
+  isAuthenticated: boolean
+}
+
+@Injectable({ providedIn: 'root' })
+export class AuthService {
+
+  authState: WritableSignal<AuthState> = signal<AuthState>({
+    user:  this.getUser(),
+    token: this.getToken(),                        // dal localStorage, se c'e'
+    isAuthenticated: this.verifyToken(this.getToken())   // non scaduto?
+  });
+
+  user            = computed(() => this.authState().user);
+  token           = computed(() => this.authState().token);
+  isAuthenticated = computed(() => this.authState().isAuthenticated);
+
+  constructor() {
+    // un effetto tiene allineati i dati con il localStorage
+    effect(() => {
+      const token = this.authState().token;
+      const user  = this.authState().user;
+
+      if (token !== null) localStorage.setItem("token", token);
+      else                localStorage.removeItem("token");
+
+      if (user !== null)  localStorage.setItem("user", user);
+      else                localStorage.removeItem("user");
+    });
+  }
+}
+\end{lstlisting}
+
+Il servizio REST e l'interceptor, che allega il token JWT a ogni richiesta
+uscente:
+
+\begin{lstlisting}[style=ts, name=rest-backend.service.ts]
+export interface AuthRequest {
+  usr: string,
+  pwd: string
+}
+
+@Injectable({ providedIn: 'root' })
+export class RestBackendService {
+  url = "http://localhost:3000";
+
+  constructor(private http: HttpClient) {}
+
+  httpOptions = {
+    headers: new HttpHeaders({ 'Content-Type': 'application/json' })
+  };
+
+  login(loginRequest: AuthRequest) {
+    const url = `${this.url}/auth`;
+    return this.http.post<string>(url, loginRequest, this.httpOptions);
+  }
+}
+\end{lstlisting}
+
+\begin{affianco}[0.5][c]
+\codicepiccolo
+\begin{lstlisting}[style=ts, name=auth.interceptor.ts]
+function authInterceptor(request: HttpRequest<unknown>,
+                         next: HttpHandlerFn) {
+  const authService = inject(AuthService);
+  const token = authService.getToken();
+
+  if (token) {
+    // una copia della richiesta, con il token
+    request = request.clone({
+      setHeaders: {
+        Authorization: 'Bearer ' + token
+      }
+    });
+  }
+
+  return next(request);
+}
+\end{lstlisting}
+\risultato
+\begin{immagine}[Le richieste sono immutabili: si modifica una copia.]
+\begin{tikzpicture}[
+    a/.style={-{Stealth[length=4pt,width=3.5pt]}, line width=0.75pt,
+      draw=neutral!45!black},
+    rq/.style={draw=neutral!50!black, fill=white, line width=0.7pt,
+      rounded corners=2pt, inner sep=4pt, align=left, font=\FiraCodeNL\scriptsize}]
+  \node[rq] (o) at (0,0) {GET /todos\\Content-Type: application/json};
+  \node[mnota, anchor=south west] at (o.north west) {\textbf{originale}};
+  \node[rq] (c) at (0,-2.1) {GET /todos\\Content-Type: application/json\\
+    \textcolor{accent!75!black}{Authorization: Bearer eyJhbGci\ldots}};
+  \node[mnota, anchor=south west] at (c.north west) {\textbf{copia}};
+  \draw[a] (o.south) -- node[mcod, right]{clone(\{ setHeaders \})} ([yshift=10pt]c.north);
+\end{tikzpicture}
+\end{immagine}
+\end{affianco}
+
+La lista usa un signal, e un componente figlio per ogni elemento
+(\code{input()} per il dato, \code{output()} per la cancellazione):
+
+\begin{lstlisting}[style=ts, name=todo-page.component.ts]
+export class TodoPageComponent {
+  createTodoSubmitted = false;
+
+  restService = inject(RestBackendService);
+  toastr      = inject(ToastrService);
+  router      = inject(Router);
+
+  todos = signal<TodoItem[]>([]);   // un signal: vedi la change detection
+
+  newTodoForm = new FormGroup({
+    todo: new FormControl('', [Validators.required])
+  });
+
+  ngOnInit() { this.fetchTodos(); }
+
+  fetchTodos() { /* ... this.todos.set(...) con i dati del server */ }
+  handleTodoSubmit() { /* ... */ }
+  handleDelete(id: number | undefined) { /* ... */ }
+}
+\end{lstlisting}
+
+\begin{affianco}[0.44][c]
+\codicepiccolo
+\begin{lstlisting}[style=html, name=todo-page.component.html]
+<ul>
+  @for (item of todos(); track item.id) {
+    <app-todo-item [todoItem]="item"
+                   (delete)="handleDelete($event)"/>
+  } @empty {
+    <li>Nessun elemento da mostrare.</li>
+  }
+</ul>
+\end{lstlisting}
+\risultato
+\begin{immagine}
+\begin{tikzpicture}
+  \node[wtnode, font=\FiraCodeNL\scriptsize, minimum width=8cm] (p) at (0,0)
+    {TodoPageComponent};
+  \foreach \x [count=\i] in {-2.75,0,2.75}
+    \node[wtnodeacc, font=\FiraCodeNL\scriptsize, inner sep=3pt] (f\i) at (\x,-2.1)
+      {<app-todo-item>};
+  \draw[wtarrow] (-3.05,-0.3) -- node[mcod, left]{[todoItem]} (-3.05,-1.85);
+  \draw[wtarrowacc] (-2.45,-1.85) -- node[mcod, right]{(delete)} (-2.45,-0.3);
+  \node[mnota, anchor=north] at (0,-2.45) {uno per ogni elemento di \code{todos}};
+\end{tikzpicture}
+\end{immagine}
+\end{affianco}
+
+\begin{lstlisting}[style=ts, name=todo-item.component.ts]
+export class TodoItemComponent {
+  todoItem = input.required<TodoItem>();
+  delete = output<number | undefined>();
+
+  editLink = "";
+  restBackend = inject(RestBackendService);
+  toastr      = inject(ToastrService);
+
+  ngOnInit() { this.editLink = "/todos/" + this.todoItem().id; }
+
+  handleToggleDoneStatus() { /* ... */ }
+  handleDelete() { /* ... */ }
+}
+\end{lstlisting}

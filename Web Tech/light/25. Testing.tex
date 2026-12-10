@@ -1,0 +1,798 @@
+\chapter{Testing di applicazioni web}
+
+Il testing serve a intercettare quanti più difetti possibile \textbf{prima} che
+arrivino in produzione, dove costano molto cari.
+
+\section{Richiami}
+
+\dfn{Verifica del software}{
+  L'insieme delle pratiche volte ad accertare che un software soddisfi una
+  specifica. Si distingue in \term{verifica dinamica}, che comporta
+  l'esecuzione del programma (il \textbf{testing}), e \term{verifica statica},
+  che non la comporta: revisione del codice, analisi statica (per esempio la
+  \textit{taint analysis}, che segue il percorso dei dati non fidati nel
+  codice) e verifica automatica (\textit{model checking}). L'obiettivo è
+  scovare difetti e bug prima del rilascio del prodotto.}
+
+Un \term{test} è una sequenza di azioni che valuta un aspetto del software
+sotto test (\textbf{SUT}, \textit{Software Under Test}). Ha tre fasi:
+
+\begin{itemize}
+  \item \term{Arrange}: assicurarsi che le precondizioni richieste siano
+        soddisfatte;
+  \item \term{Act}: eseguire una o più azioni;
+  \item \term{Assert}: verificare che il SUT si sia comportato come previsto.
+\end{itemize}
+
+\subsection{I livelli di testing}
+
+\begin{center}
+\renewcommand{\arraystretch}{1.4}
+\begin{tabular}{@{}l@{\hspace{1.2cm}}>{\raggedright\arraybackslash}p{8.6cm}@{}}
+  \textbf{Livello} & \textbf{Bersaglio} \\
+  \term{Unit testing}        & una singola unità (una classe, un metodo) \\
+  \term{Integration testing} & la collaborazione fra unità diverse \\
+  \term{System testing}      & il sistema nel suo complesso, rispetto alla
+                               specifica \\
+  \term{End-to-End testing}  & il sistema dal punto di vista dei suoi utenti
+                               finali \\
+\end{tabular}
+\end{center}
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[font=\Lato\scriptsize,
+      lvl/.style={line width=0.8pt, align=center}]
+
+    \fill[red-gradient-1!50!white, draw=red-gradient-6, line width=0.8pt]
+      (-1.0,3.2) -- (1.0,3.2) -- (0.7,2.4) -- (-0.7,2.4) -- cycle;
+    \node[align=center, font=\Lato\tiny] at (0,2.8) {test manuali\\esplorativi};
+
+    \fill[orange-gradient-1!50!white, draw=orange-gradient-6, line width=0.8pt]
+      (-1.6,2.35) -- (1.6,2.35) -- (1.3,1.55) -- (-1.3,1.55) -- cycle;
+    \node at (0,1.98) {E2E};
+
+    \fill[yellow-gradient-2!50!white, draw=yellow-gradient-6, line width=0.8pt]
+      (-2.4,1.5) -- (2.4,1.5) -- (2.1,0.7) -- (-2.1,0.7) -- cycle;
+    \node at (0,1.13) {Test di sistema};
+
+    \fill[azure-gradient-1!60!white, draw=azure-gradient-6, line width=0.8pt]
+      (-3.3,0.65) -- (3.3,0.65) -- (3.0,-0.15) -- (-3.0,-0.15) -- cycle;
+    \node at (0,0.28) {Test di integrazione};
+
+    \fill[green-gradient-1!60!white, draw=green-gradient-6, line width=0.8pt]
+      (-4.3,-0.2) -- (4.3,-0.2) -- (4.0,-1.1) -- (-4.0,-1.1) -- cycle;
+    \node at (0,-0.62) {Test di unità};
+
+    \draw[-{Stealth[length=6pt]}, line width=0.9pt, draw=neutral!45!black]
+      (-5.2,-1.1) -- (-5.2,3.2);
+    \node[font=\Lato\scriptsize, text=neutral!35!black, rotate=90, anchor=south]
+      at (-5.4,1.0) {più lenti e costosi, più vicini all'utente};
+
+    \draw[-{Stealth[length=6pt]}, line width=0.9pt, draw=neutral!45!black]
+      (5.2,3.2) -- (5.2,-1.1);
+    \node[font=\Lato\scriptsize, text=neutral!35!black, rotate=-90, anchor=south]
+      at (5.4,1.0) {più numerosi, più veloci ed economici};
+  \end{tikzpicture}
+  \caption{La piramide del testing.}
+  \label{fig:testing-pyramid}
+\end{figure}
+
+Nel Web ci sono difficoltà in più: negli unit test il codice
+\textbf{asincrono} e le dipendenze da \textbf{servizi esterni}; nei test
+end-to-end la \textbf{fragilità} e la \textbf{flakiness}.
+
+\section{Unit testing con Angular}
+
+\begin{itemize}
+  \item Angular usa il framework di test \term{Jasmine};
+  \item i test stanno in file \textbf{spec}, nella stessa cartella del
+        componente o servizio che testano, con \code{.spec} aggiunto al nome;
+        la CLI ne genera lo scheletro;
+  \item \code{ng test} compila l'applicazione e lancia il test runner
+        \term{Karma}, che esegue tutti gli spec e produce un rapporto.
+\end{itemize}
+
+\begin{affianco}[0.46][c]
+\codicepiccolo
+\begin{lstlisting}[style=ts, name=calculator.service.spec.ts]
+import { TestBed } from '@angular/core/testing';
+import { CalculatorService } from './calculator.service';
+
+describe('CalculatorService', () => {
+  let service: CalculatorService;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({});
+    service = TestBed.inject(CalculatorService);
+  });
+
+  it('should be created', () => {
+    expect(service).toBeTruthy();
+  });
+
+  it('should sum two positive numbers correctly', () => {
+    expect(service.sum(42, 58)).toEqual(100);
+  });
+});
+\end{lstlisting}
+\risultato
+\begin{browser}[Karma]
+  {\wtuifont
+  \colorbox{green-gradient-6}{\makebox[\dimexpr\linewidth-2\fboxsep][l]{%
+    \color{white}\bfseries 2 specs, 0 failures}}\par\vspace{6pt}
+  {\color{neutral!25!black}CalculatorService}\par\vspace{2pt}
+  \hspace*{10pt}{\color{mok}$\bullet$ should be created}\par
+  \hspace*{10pt}{\color{mok}$\bullet$ should sum two positive numbers correctly}\par}
+\end{browser}
+\wtnota{Il rapporto di Jasmine nel browser aperto da \code{ng test}:\\
+        una suite (\code{describe}) con due specifiche (\code{it}).}
+\end{affianco}
+
+\begin{center}
+\renewcommand{\arraystretch}{1.4}
+\begin{tabular}{@{}l@{\hspace{1.2cm}}>{\raggedright\arraybackslash}p{8.6cm}@{}}
+  \textbf{Elemento} & \textbf{Ruolo} \\
+  \code{describe()} & crea una \textbf{suite} di specifiche, raggruppando test
+                      correlati. È l'equivalente di una classe di test JUnit. \\
+  \code{it()}       & definisce una singola specifica: l'equivalente di un
+                      metodo annotato \code{@Test}. \\
+  \code{TestBed}    & la principale utilità di testing di Angular: fornisce i
+                      metodi per creare componenti e servizi nei test di
+                      unità. \\
+\end{tabular}
+\end{center}
+
+\begin{infobox}{{Angular 21: Vitest al posto di Karma}}
+  Dalla versione 21, nei progetti nuovi \code{ng test} usa un altro test runner,
+  \term{Vitest}, che esegue i test in Node.js simulando il DOM (con
+  \textit{jsdom}) invece di aprire un browser. \code{describe}, \code{it},
+  \code{beforeEach} ed \code{expect} si scrivono allo stesso modo: lo spec della
+  calcolatrice gira senza modifiche.
+
+\begin{console}[Terminale]
+$ ng test --watch=false
+...
+ RUN  v4.1.12 .../angular-app
+ Test Files  1 passed (1)
+      Tests  2 passed (2)
+\end{console}
+
+  Cambiano invece gli spy che vedremo fra poco: \code{jasmine.createSpyObj}
+  non esiste (\code{ReferenceError: jasmine is not defined}) e si usa
+  \code{vi.fn()} di Vitest. I progetti creati con versioni precedenti
+  continuano a usare Karma e Jasmine, come nelle slide.
+\end{infobox}
+
+\subsection{Testare i servizi}
+
+Un servizio senza dipendenze si ottiene con \code{TestBed.inject} e se ne
+verificano i metodi. Qui \code{verifyToken} dell'\code{AuthService}
+(capitolo 23), che controlla un token JWT:
+
+\begin{lstlisting}[style=ts, name=auth.service.spec.ts]
+import { TestBed } from '@angular/core/testing';
+import { AuthService } from './auth.service';
+
+describe('AuthService', () => {
+  let service: AuthService;
+  beforeEach(() => { service = TestBed.inject(AuthService); });
+
+  it('should detect malformed tokens', () => {
+    let malformed = "malformed";
+    expect(service.verifyToken(malformed)).toBe(false);
+  });
+
+  it('should detect expired tokens', () => {
+    let expired = "eyJhbGciO...c9-p0";   // scaduto il 2000/01/01
+    expect(service.verifyToken(expired)).toBe(false);
+  });
+  // altri test omessi
+});
+\end{lstlisting}
+
+\code{toBe} confronta con \code{===}; \code{toEqual} confronta il
+\textbf{contenuto}, e serve per oggetti e array.
+
+\section{Dipendenze e test double}
+
+Il componente \code{TodoPage} dipende dal servizio \code{RestBackend}, che
+dipende da \code{HttpClient}. Se la pagina non mostra gli elementi attesi, il
+bug è nel componente, nel servizio o nel backend REST? E spesso non si
+\textbf{vuole} usare il codice reale: come si testa un
+\code{TemperatureService}, che legge la temperatura di Napoli da un'API
+esterna, nel caso in cui scenda sotto zero?
+
+\dfn{Test double}{
+  Un buon test di unità dovrebbe testare l'unità \textbf{in isolamento}: il suo
+  esito non dovrebbe dipendere da altre unità. I \term{test double} sono
+  sostituti degli oggetti di produzione, usati nei test al posto di questi.}
+
+Un double del \code{TemperatureService} restituisce sempre $-42$\,°C.
+
+\subsection{Iniezione delle dipendenze e spy}
+
+\begin{itemize}
+  \item con la dependency injection si configura l'iniettore perché fornisca i
+        double al posto degli oggetti reali (per questo un componente non deve
+        costruire da sé i propri servizi);
+  \item scrivere i double a mano è ripetitivo: Jasmine offre gli
+        \term{spy}, double che simulano qualunque funzione.
+\end{itemize}
+
+\begin{affianco}[0.58][c]
+\codicepiccolo
+\begin{lstlisting}[style=ts, name=spy.ts]
+let todos = [{ id: 1, todo: "foo" }, { id: 2, todo: "bar" }];
+
+restBackendSpy = jasmine.createSpyObj('RestBackendService', ['getTodos']);
+restBackendSpy.getTodos.and.returnValue(of(todos));
+\end{lstlisting}
+\risultato
+\begin{immagine}[Il componente riceve lo spy:\\
+                 servizio reale e API restano fuori dal test.]
+\begin{tikzpicture}[
+    a/.style={-{Stealth[length=4pt,width=3.5pt]}, line width=0.75pt,
+      draw=neutral!45!black}]
+  \node[wtnodeplain, font=\FiraCodeNL\scriptsize] (c) at (1.9,0) {TodoPageComponent};
+  \node[wtnodeplain, font=\FiraCodeNL\scriptsize, text=neutral!55!white,
+        draw=neutral!35!white, dashed] (r) at (0,-1.3) {RestBackendService};
+  \node[wtnodeplain, font=\Lato\scriptsize, text=neutral!55!white,
+        draw=neutral!35!white, dashed] (api) at (0,-2.4) {API REST};
+  \node[wtnodeacc, font=\FiraCodeNL\scriptsize, inner sep=3pt] (s) at (3.8,-1.3)
+    {restBackendSpy};
+  \node[mcod, text=accent!75!black] (v) at (3.8,-2.4) {of([foo, bar])};
+  \draw[a, draw=neutral!35!white, dashed] (c) -- (r);
+  \draw[a, draw=neutral!35!white, dashed] (r) -- (api);
+  \node[text=merr] at ($(c)!0.5!(r)$) {$\times$};
+  \draw[a, draw=accent!70!black] (c) -- (s);
+  \draw[a, draw=accent!70!black] (s) -- node[mcod, right]{getTodos()} (v);
+\end{tikzpicture}
+\end{immagine}
+\end{affianco}
+
+Lo spy simula \code{getTodos()} e restituisce sempre un Observable con due
+elementi: il test non dipende più dal servizio né dall'API esterna. Si
+consegna al componente tramite l'iniettore:
+
+\begin{lstlisting}[style=ts]
+TestBed.configureTestingModule({
+  providers: [{ provide: RestBackendService, useValue: restBackendSpy }]
+});
+\end{lstlisting}
+
+Con Vitest (Angular 21) lo stesso double si scrive
+\codel{restBackendSpy = \{ getTodos: vi.fn().mockReturnValue(of(todos)) \}}.
+
+\begin{esempio}{Testare un componente}
+\begin{affianco}[0.6][c]
+\codicepiccolo
+\begin{lstlisting}[style=ts, name=todo-page.component.spec.ts]
+it('should properly fetch to-do items', () => {
+  let todos = [{ id: 1, todo: "foo" }, { id: 2, todo: "bar" }];
+
+  restBackendSpy = jasmine.createSpyObj('RestBackendService', ['getTodos']);
+  restBackendSpy.getTodos.and.returnValue(of(todos));
+  component.restService = restBackendSpy;
+
+  component.fetchTodos();
+  fixture.detectChanges();
+
+  expect(component.todos.length).toEqual(2);
+
+  const element: DebugElement = fixture.debugElement;
+  const list = element.query(By.css('ul'));
+  const content = list.nativeElement.textContent;
+
+  expect(content).toContain('foo');
+  expect(content).toContain('bar');
+});
+\end{lstlisting}
+\risultato
+\begin{immagine}
+\begin{tikzpicture}[
+    fase/.style={rounded corners=3pt, line width=0.7pt, inner sep=4pt,
+      text width=4.6cm, align=left, font=\Lato\scriptsize},
+    a/.style={-{Stealth[length=4pt,width=3.5pt]}, line width=0.75pt,
+      draw=neutral!45!black}]
+  \node[fase, draw=primary!60!black, fill=primary!7!white] (ar) at (0,0)
+    {\textbf{Arrange}\\ uno spy che restituisce due elementi};
+  \node[fase, draw=accent!60!black, fill=accent!7!white] (ac) at (0,-1.25)
+    {\textbf{Act}\\ \code{fetchTodos()} e \code{detectChanges()}};
+  \node[fase, draw=green-gradient-6, fill=green-gradient-1!35!white] (as) at (0,-2.5)
+    {\textbf{Assert}\\ due elementi, e la \code{<ul>} contiene \guillemotleft foo\guillemotright\ e \guillemotleft bar\guillemotright};
+  \draw[a] (ar) -- (ac); \draw[a] (ac) -- (as);
+  \node[mdom] (u) at (-0.9,-3.75) {<ul>};
+  \node[mtesto] (l1) at (-1.6,-4.6) {foo};
+  \node[mtesto] (l2) at (-0.2,-4.6) {bar};
+  \draw[mramo] (u.south) -- (l1.north); \draw[mramo] (u.south) -- (l2.north);
+  \node[mnota, anchor=west] at (0.4,-4.15) {\mok\ \code{toContain}};
+\end{tikzpicture}
+\end{immagine}
+\end{affianco}
+
+Si noti \code{fixture.detectChanges()}: forza il ciclo di change detection
+descritto nel capitolo 23, senza il quale il template non sarebbe ancora
+aggiornato al momento delle asserzioni. Qui lo spy viene assegnato
+direttamente alla proprietà \code{restService} del componente; se, come nella
+versione del capitolo 23, la lista è un signal, la prima asserzione diventa
+\code{expect(component.todos().length).toEqual(2)}.
+\end{esempio}
+
+\subsection{Copertura del codice}
+
+\begin{lstlisting}[style=shell]
+ng test --no-watch --code-coverage
+\end{lstlisting}
+
+\begin{console}[Terminale]
+Chrome 121.0.0.0 (Windows 10): Executed 18 of 18 SUCCESS
+TOTAL: 18 SUCCESS
+
+=========================== Coverage summary ===========================
+Statements   : 45.45% ( 75/165 )
+Branches     : 21.21% ( 7/33 )
+Functions    : 43.39% ( 23/53 )
+Lines        : 42.58% ( 66/155 )
+========================================================================
+\end{console}
+
+Nella directory \code{/coverage} c'è anche un rapporto HTML, con le righe
+coperte di ciascun file.
+
+\warning{La copertura non è la qualità}{
+  La copertura è un \textbf{possibile indicatore} di quanto bene si è testata
+  un'applicazione, non una misura della qualità dei test. Il 100\% di copertura
+  si può ottenere anche con test che non verificano nulla: eseguono il codice
+  senza mai controllarne il risultato. È utile soprattutto al contrario, per
+  individuare le parti \textbf{mai} eseguite.}
+
+\section{Testing end-to-end}
+
+\dfn{Testing end-to-end}{
+  Il \term{testing end-to-end} (E2E) mira a testare il sistema nel suo
+  complesso, dal punto di vista dei suoi utenti finali. Ogni test replica un
+  flusso d'uso realistico, interagendo con le interfacce \textbf{esterne} del
+  sistema, come farebbero gli utenti.}
+
+\subsection{E2E per una API REST}
+
+L'interfaccia esterna sono gli \textbf{endpoint}, gli utenti sono \textbf{altri
+programmi}: i test inviano richieste HTTP e controllano le risposte rispetto
+alla specifica. Per l'API della lista di cose da fare (capitolo 17):
+
+\begin{center}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{}l@{\hspace{0.8cm}}l@{\hspace{0.8cm}}l@{}}
+  \textbf{URL} & \textbf{Metodo} & \textbf{Descrizione} \\
+  \code{/todos}     & \code{GET}    & tutti gli elementi \\
+  \code{/todos/:id} & \code{GET}    & l'elemento con quell'id \\
+  \code{/todos}     & \code{POST}   & salva un elemento \\
+  \code{/todos/:id} & \code{PUT}    & aggiorna l'elemento con quell'id \\
+  \code{/todos/:id} & \code{DELETE} & elimina l'elemento con quell'id \\
+  \code{/auth}      & \code{POST}   & login \\
+  \code{/signup}    & \code{POST}   & crea un nuovo utente \\
+\end{tabular}
+\end{center}
+
+\begin{center}
+\renewcommand{\arraystretch}{1.4}
+\begin{tabular}{@{}c@{\hspace{0.6cm}}>{\raggedright\arraybackslash}p{10.4cm}@{}}
+  \multicolumn{2}{@{}l}{\color{primary!80!black}\textbf{Scenario: login riuscito}} \\
+  1 & inviare una \code{POST} a \code{/auth} con corpo
+      \code{\{usr: "gerry", pwd: "sussman"\}} \\
+  2 & verificare che la risposta abbia stato \code{200 OK} \\
+  3 & verificare che il valore restituito sia un JSON di tipo
+      \code{\{token: string\}} \\
+  4 & verificare che \code{response.token} sia un token JWT valido \\
+\end{tabular}
+\end{center}
+
+\begin{center}
+\renewcommand{\arraystretch}{1.4}
+\begin{tabular}{@{}c@{\hspace{0.6cm}}>{\raggedright\arraybackslash}p{10.4cm}@{}}
+  \multicolumn{2}{@{}l}{\color{primary!80!black}\textbf{Scenario: inserimento di
+    un nuovo elemento}} \\
+  1 & inviare una \code{POST} a \code{/auth} con le credenziali \\
+  2 & verificare lo stato \code{200 OK}, estrarre e salvare il token \\
+  3 & inviare una \code{POST} a \code{/todos} con corpo
+      \code{\{todo: "foobar", done: false\}} e header
+      \code{Authorization: Bearer <TOKEN>} \\
+  4 & verificare che la risposta abbia stato \code{200 OK} \\
+  5 & verificare che il corpo contenga
+      \code{\{todo: "foobar", done: false\}} \\
+\end{tabular}
+\end{center}
+
+I passi seguono la specifica dell'API da testare: quella del capitolo 17
+risponde alla creazione con \code{201 Created} e restituisce il token come
+semplice stringa JSON, quindi lì i passi andrebbero adattati.
+
+\subsection{E2E per un'applicazione web}
+
+L'interfaccia sono le \textbf{pagine}, gli utenti sono \textbf{persone} con un
+browser: i test interagiscono con le pagine e verificano che cambino come
+previsto.
+
+\begin{center}
+\renewcommand{\arraystretch}{1.4}
+\begin{tabular}{@{}c@{\hspace{0.6cm}}>{\raggedright\arraybackslash}p{10.4cm}@{}}
+  \multicolumn{2}{@{}l}{\color{primary!80!black}\textbf{Scenario: login riuscito}} \\
+  1 & visitare la pagina di login \\
+  2 & inserire \guillemotleft gerry\guillemotright\ nel campo del nome utente \\
+  3 & inserire \guillemotleft sussman\guillemotright\ nel campo della password \\
+  4 & fare clic sul pulsante \guillemotleft Login\guillemotright \\
+  5 & verificare che l'utente venga reindirizzato alla homepage \\
+  6 & verificare che la barra di navigazione contenga \guillemotleft Hi, Gerry\guillemotright \\
+\end{tabular}
+\end{center}
+
+\begin{center}
+\renewcommand{\arraystretch}{1.4}
+\begin{tabular}{@{}c@{\hspace{0.6cm}}>{\raggedright\arraybackslash}p{10.4cm}@{}}
+  \multicolumn{2}{@{}l}{\color{primary!80!black}\textbf{Scenario: inserimento di
+    un nuovo elemento}} \\
+  1 & visitare la pagina della lista \\
+  2 & inserire \guillemotleft example\guillemotright\ nel campo del nuovo elemento \\
+  3 & fare clic sul pulsante \guillemotleft Save to-do\guillemotright \\
+  4 & verificare che l'elemento \guillemotleft example\guillemotright\ sia stato
+      aggiunto alla lista \\
+\end{tabular}
+\end{center}
+
+Manuale o automatizzato, lo schema è sempre lo stesso:
+
+\begin{lstlisting}[style=plain, name=pseudocodice]
+esegui(suite di test):
+  per ogni scenario nella suite:
+    per ogni passo dello scenario:
+      seleziona l'elemento con cui interagire (pulsante, campo, ...)
+      interagisci con esso (clic, riempi, verifica una proprieta', ...)
+\end{lstlisting}
+
+\subsection{Manuale o automatizzato}
+
+\begin{center}
+\renewcommand{\arraystretch}{1.4}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{6.3cm}@{\hspace{1.0cm}}>{\raggedright\arraybackslash}p{6.3cm}@{}}
+  \textbf{Manuale} & \textbf{Automatizzato} \\
+  A persone viene dato un copione con l'elenco dettagliato dei passi; lo
+  seguono e replicano segnalando ogni problema.
+  & Si sviluppa software di test che simula automaticamente gli scenari
+    d'uso. \\
+  Non richiede competenze di programmazione.
+  & Richiede competenze di programmazione e di testing. \\
+  Attività lenta, noiosa e soggetta a errori. Non scala: va ripetuta a ogni
+  nuova versione, su tutti i browser principali, su dispositivi diversi.
+  & Costi iniziali più alti, ma le suite si possono rieseguire molte volte con
+    sforzo aggiuntivo minimo. \\
+  & Il codice di test va \textbf{mantenuto} man mano che l'applicazione evolve, e
+    i test possono essere fragili o \textit{flaky}. \\
+\end{tabular}
+\end{center}
+
+I test E2E automatizzati usano librerie che \textbf{controllano da remoto un
+browser}: navigano verso un URL, individuano gli elementi e interagiscono con
+essi, simulando un utente. Le stesse librerie servono anche per lo
+\textit{scraping} e il \textit{crawling}.
+
+\section{Individuare gli elementi}
+
+\begin{center}
+\renewcommand{\arraystretch}{1.45}
+\begin{tabular}{@{}l@{\hspace{0.9cm}}>{\raggedright\arraybackslash}p{8.8cm}@{}}
+  \textbf{Strategia} & \textbf{Come funziona} \\
+  \textbf{Coordinate assolute}
+    & identifica gli elementi in base alla posizione sullo schermo:
+      \code{click(200, 300)} \\
+  \textbf{Localizzatori visuali}
+    & identifica gli elementi in base al loro \textbf{aspetto}, con algoritmi di
+      confronto fra immagini \\
+  \textbf{Localizzatori di layout}
+    & identifica gli elementi in base a proprietà strutturali, per esempio con i
+      \textbf{selettori CSS}: \code{click(".item button.buy")} \\
+\end{tabular}
+\end{center}
+
+I selettori CSS del capitolo 3 sono di gran lunga la strategia più usata.
+
+\section{Fragilità e flakiness}
+
+\dfn{Fragilità}{
+  I test E2E sono spesso \term{fragili} rispetto all'evoluzione
+  dell'applicazione: anche modifiche minime possono rompere i localizzatori,
+  rendendo i test incapaci di interagire con gli elementi corretti e richiedendo
+  una manutenzione onerosa.}
+
+\begin{center}
+\renewcommand{\arraystretch}{1.45}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{7.7cm}@{\hspace{0.8cm}}>{\raggedright\arraybackslash}p{8.4cm}@{}}
+  \textbf{Localizzatore} & \textbf{Perché si rompe} \\
+  \code{click(100, 200)}
+    & basta spostare il pulsante di qualche pixel e le coordinate non
+      corrispondono più. \\
+  Immagine del pulsante
+    & basta cambiare il colore o il carattere e l'immagine non corrisponde
+      più. \\
+  \code{click(".form button:first-of-type")}
+    & se si aggiunge un pulsante \guillemotleft Sign up\guillemotright\ \textbf{prima} di quello di
+      login, il test farà clic su quello sbagliato --- e fallirà in modo
+      silenzioso e fuorviante. \\
+\end{tabular}
+\end{center}
+
+\info{Come si scrivono buoni localizzatori}{
+  Un buon localizzatore non deve essere né troppo generico né troppo specifico:
+  se è troppo generico rischia di selezionare un elemento diverso da quello
+  voluto, se è troppo specifico anche modifiche minime lo rompono.
+
+  I localizzatori a coordinate sono i più fragili in assoluto. Quelli visuali
+  sono robusti rispetto ai cambiamenti di disposizione ma fragili rispetto
+  all'aspetto; quelli di layout sono robusti rispetto ai cambiamenti puramente
+  visivi ma più fragili rispetto ai cambiamenti di struttura. Nella pratica
+  l'esperienza conta molto.}
+
+\dfn{Flakiness}{
+  I test E2E tendono a essere \term{flaky}, cioè a comportarsi in modo
+  incoerente: lo stesso test può passare o fallire in modo intermittente
+  \textbf{a parità di condizioni}, senza alcuna modifica all'applicazione o al
+  test.}
+
+\begin{itemize}
+  \item la causa tipica è il \textbf{non determinismo} dei tempi di
+        caricamento: il test cerca un elemento non ancora disegnato e fallisce
+        con \guillemotleft elemento non trovato\guillemotright;
+  \item si mitiga con \textbf{strategie di attesa}: non attese a tempo fisso,
+        ma attese su una condizione (\guillemotleft finché l'elemento non è
+        visibile\guillemotright).
+\end{itemize}
+
+\subsection{Isolamento}
+
+\begin{itemize}
+  \item nessuna propagazione dei fallimenti: un test che fallisce non deve
+        influenzare quelli successivi;
+  \item l'ordine di esecuzione non deve contare, così che i test possano girare
+        in parallelo;
+  \item ogni test deve poter essere eseguito da solo, il che rende molto più
+        facile il debug.
+\end{itemize}
+
+Si ottiene \textbf{ripartendo da zero} (un ambiente nuovo per ogni test)
+oppure facendo \textbf{pulizia} fra un test e l'altro.
+
+\section{Playwright}
+
+\begin{center}
+\renewcommand{\arraystretch}{1.4}
+\begin{tabular}{@{}l@{\hspace{1.0cm}}l@{\hspace{1.0cm}}>{\raggedright\arraybackslash}p{5.2cm}@{}}
+  \textbf{Strumento} & \textbf{Dal} & \textbf{Note} \\
+  \term{Selenium}   & 2009 & multi-browser \\
+  \term{Cypress}    & 2014 & multi-browser \\
+  \term{Puppeteer}  & 2017 & di Google, orientato a Chrome \\
+  \term{Playwright} & 2020 & di Microsoft, multi-browser \\
+\end{tabular}
+\end{center}
+
+\term{Playwright} è open source, sviluppato da Microsoft (dal 2020),
+multi-browser e multi-piattaforma, con un approccio asincrono; è scritto in
+TypeScript e ha API in TypeScript, JavaScript, C\#, Java e Python. Il modo più
+comune per cominciare:
+
+\begin{console}[Terminale]
+$ npm init playwright@latest
+Need to install the following packages:
+create-playwright@1.17.131
+Ok to proceed? (y) y
+Getting started with writing end-to-end tests with Playwright:
+Initializing project in '.'
+? Do you want to use TypeScript or JavaScript? · TypeScript
+? Where to put your end-to-end tests? · tests
+? Add a GitHub Actions workflow? (y/N) · false
+? Install Playwright browsers? (Y/n) · true
+Initializing NPM project (npm init -y)...
+...
+Happy hacking!
+\end{console}
+
+Si sceglie il linguaggio dei test, la cartella che li contiene, un flusso di
+integrazione continua per GitHub Actions e il download dei browser.
+
+\subsection{Il primo test}
+
+Un test si definisce con \code{test()}: un titolo e una funzione asincrona.
+
+\begin{affianco}[0.53][c]
+\codicepiccolo
+\begin{lstlisting}[style=ts, name=example.spec.ts]
+import { test, expect } from '@playwright/test';
+
+test('has title', async ({ page }) => {
+  await page.goto('https://playwright.dev/');
+  await expect(page).toHaveTitle(/Playwright/);
+});
+
+test('get started link', async ({ page }) => {
+  await page.goto('https://playwright.dev/');
+
+  await page.getByRole('link', { name: 'Get started' }).click();
+
+  await expect(page.getByRole('heading', { name: 'Installation' }))
+    .toBeVisible();
+});
+\end{lstlisting}
+\risultato
+\begin{browser}[playwright.dev]
+  {\wtuifont\color{neutral!45!black}titolo: \textit{Fast and reliable end-to-end testing
+   for modern web apps | Playwright}\par}\vspace{4pt}
+  \colorbox{green-gradient-6!85!black}{\color{white}\Lato\footnotesize Get started}
+  \wtpuntatore
+\end{browser}
+\begin{browser}[playwright.dev/docs/intro]
+  {\Lora\bfseries\Large Installation\par}
+\end{browser}
+\wtnota{\mok\ titolo con \guillemotleft Playwright\guillemotright\quad
+        \mok\ intestazione \guillemotleft Installation\guillemotright\ visibile}
+\end{affianco}
+
+\begin{affianco}[0.48][c]
+\begin{console}[Terminale]
+$ npx playwright test
+Running 6 tests using 6 workers
+  6 passed (7.1s)
+
+$ npx playwright show-report
+Serving HTML report at http://localhost:9323.
+\end{console}
+\risultato
+\begin{immagine}[2 test $\times$ 3 browser = 6 esecuzioni.]
+\begin{tikzpicture}
+  \matrix[matrix of nodes, nodes={font=\FiraCodeNL\scriptsize, minimum height=0.5cm,
+          minimum width=1.5cm, draw=neutral!40!white, line width=0.5pt},
+          column 1/.style={nodes={minimum width=2.6cm, font=\Lato\scriptsize}},
+          row 1/.style={nodes={fill=neutral!10!white}},
+          column sep=-0.5pt, row sep=-0.5pt] {
+    {} & chromium & firefox & webkit \\
+    has title        & \textcolor{mok}{\itick} & \textcolor{mok}{\itick} & \textcolor{mok}{\itick} \\
+    get started link & \textcolor{mok}{\itick} & \textcolor{mok}{\itick} & \textcolor{mok}{\itick} \\
+  };
+\end{tikzpicture}
+\end{immagine}
+\end{affianco}
+
+\begin{itemize}
+  \item per impostazione predefinita ogni test gira su \code{chromium},
+        \code{firefox} e \code{webkit} (il motore di Safari): 2 test per 3
+        browser fanno 6 esecuzioni; le piattaforme (anche tablet e telefoni
+        emulati) si configurano in \code{playwright.config.ts};
+  \item \textbf{isolamento}: ogni test riparte da zero in un nuovo
+        \code{BrowserContext} (come un profilo in incognito), con
+        \code{localStorage}, \code{sessionStorage} e cookie propri;
+  \item \textbf{fixture}: l'argomento \code{\{page\}} chiede a Playwright di
+        preparare la fixture \code{Page}, una scheda in un browser nuovo di
+        zecca.
+\end{itemize}
+
+\subsection{Individuare, agire, verificare}
+
+\begin{affianco}[0.44][c]
+\codicepiccolo
+\begin{lstlisting}[style=ts, name=localizzatori.ts]
+page.getByText();         // contenuto testuale
+page.getByLabel();        // etichetta di un campo
+page.getByPlaceholder();  // placeholder di un input
+page.getByAltText();      // testo alternativo (alt)
+page.getByTitle();        // attributo title
+page.getByTestId();       // attributo data-testid
+
+// si possono usare anche selettori CSS e XPath
+page.locator("#foo ul [data-foo]");
+page.locator("//*[@id='foo']//ul//*[@data-foo]");
+\end{lstlisting}
+\risultato
+\begin{immagine}
+\begin{tikzpicture}[
+    el/.style={inner sep=2pt, font=\Lato\scriptsize, anchor=west},
+    loc/.style={font=\FiraCodeNL\scriptsize, text=accent!75!black, anchor=west},
+    l/.style={wtdash, draw=accent!50!white}]
+  \draw[rounded corners=3pt, draw=neutral!35!white, line width=0.8pt, fill=white]
+    (0,0.55) rectangle (4.1,-3.9);
+  \node[el, fill=primary!12!white, minimum width=0.9cm, minimum height=0.45cm,
+        font=\Lato\tiny] (img) at (0.2,0.15) {logo};
+  \node[el, font=\Lora\bfseries\normalsize] (h) at (0.2,-0.45) {Accedi};
+  \node[el] (lab) at (0.2,-1.0) {Email};
+  \node[el] (in1) at (0.2,-1.45) {\wtcampo[3.2cm]{}};
+  \node[el] (in2) at (0.2,-2.25)
+    {\wtcampo[3.2cm]{\color{neutral!50!white}name@example.com}};
+  \node[el] (b) at (0.2,-3.25) {\wtbottone{Sign in}};
+  \node[loc] (L2) at (4.5,0.15) {getByAltText('logo')};
+  \node[loc] (L1) at (4.5,-0.45) {getByText('Accedi')};
+  \node[loc] (L3) at (4.5,-1.25) {getByLabel('Email')};
+  \node[loc] (L4) at (4.5,-2.25) {getByPlaceholder(\ldots)};
+  \node[loc] (L5) at (4.5,-3.25) {getByTestId('submit')};
+  \draw[l] (L1.west) -- (h.east);
+  \draw[l] (L2.west) -- (img.east);
+  \draw[l] (L3.west) -- (in1.east);
+  \draw[l] (L4.west) -- (in2.east);
+  \draw[l] (L5.west) -- (b.east);
+\end{tikzpicture}
+\end{immagine}
+\end{affianco}
+
+\begin{affianco}[0.52][c]
+\codicepiccolo
+\begin{lstlisting}[style=ts, name=azioni.ts]
+page.locator("#input").clear();
+page.locator("#input").fill("Foo");
+page.locator("#input").press("Tab");
+page.locator("#checkbox").check();
+page.locator("#select-course").selectOption("web technologies");
+page.locator("#button").click();
+page.locator("#button").dblclick();
+\end{lstlisting}
+\risultato
+\begin{browser}[dopo le azioni]
+  \wtcampo[3.2cm]{Foo}\par\vspace{5pt}
+  \wtcasella{1}\ {\wtuifont Accetto le condizioni}\par\vspace{5pt}
+  \wttendina[3.2cm]{web technologies}\par\vspace{5pt}
+  \wtbottone{Invia}
+\end{browser}
+\end{affianco}
+
+Nelle slide l'XPath è scritto \code{//[@id='foo']}: manca il nome
+dell'elemento (\code{*}), e Playwright lo rifiuta come selettore non valido.
+Le asserzioni si scrivono con \code{expect} seguito da un \textit{matcher}:
+
+\begin{lstlisting}[style=ts, name=asserzioni.ts]
+expect(page.locator("#foo")).toBeDefined();
+expect(page.locator("#foo")).toBeDisabled();
+expect(page.locator("#foo")).toBeEmpty();
+expect(page.locator("#foo")).toContainText("foo");
+expect(page.locator("#foo")).toHaveClass("bar");
+expect(page.locator("#foo")).toBeVisible();
+expect(page.locator("#foo")).toBeInViewport();
+\end{lstlisting}
+
+\warning{Manca l'await, e attenzione a toBeDefined}{
+  Azioni e asserzioni di Playwright sono \textbf{asincrone}: in un test vero
+  ogni riga dei due elenchi va preceduta da \code{await}, come
+  \code{page.goto} nel primo test, altrimenti il test può finire prima che
+  l'azione o la verifica siano concluse. Le asserzioni come
+  \code{toBeVisible()} o \code{toContainText()} riprovano da sole finché la
+  condizione non è vera o non scade il tempo massimo: è anche così che
+  Playwright attenua la flakiness. \code{toBeDefined()}, invece, controlla solo
+  che il valore non sia \code{undefined}, e un locator non lo è mai, anche se
+  l'elemento non esiste: per verificare che l'elemento ci sia si usa
+  \code{toBeAttached()} o \code{toBeVisible()}.}
+
+\info{Perché i localizzatori \guillemotleft semantici\guillemotright\ sono preferibili}{
+  \code{getByRole}, \code{getByLabel} e \code{getByPlaceholder} individuano gli
+  elementi per il loro \textbf{ruolo} nell'interfaccia, non per la loro
+  posizione nell'albero. Sono quindi molto meno fragili di un selettore CSS
+  legato alla struttura, e hanno un effetto collaterale utile: un test che non
+  riesce a trovare un pulsante \guillemotleft per ruolo\guillemotright\ segnala spesso un problema
+  reale di accessibilità.}
+
+\section{Capture and Replay}
+
+\begin{itemize}
+  \item il \term{Capture and Replay} (C\&R) genera il codice dei test
+        \guillemotleft registrando\guillemotright\ le interazioni dell'utente con
+        l'applicazione;
+  \item il codice generato può essere subottimale rispetto a fragilità e
+        flakiness, ma è un buon punto di partenza;
+  \item in Playwright c'è il \textit{Test Generator}: con l'estensione per VS
+        Code, scheda \textit{Testing}, \guillemotleft Record new\guillemotright, si
+        usa il browser che compare e Playwright scrive il test.
+\end{itemize}
+
+\begin{lstlisting}[style=ts, name=login.spec.ts (generato)]
+test('should login with correct credentials', async ({ page }) => {
+  await page.goto('http://localhost:4200/home');
+  await page.getByRole('link', { name: 'Login' }).click();
+  await page.getByPlaceholder('Your username').fill('luigi');
+  await page.getByPlaceholder('••••••••').fill('luigi');
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page.locator('#navbar-default')).toContainText('Welcome, luigi');
+});
+\end{lstlisting}
