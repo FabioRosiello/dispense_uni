@@ -10,7 +10,7 @@ su un elemento assente, toBe e toEqual, e le sei esecuzioni (due test per
 tre browser) di un progetto appena creato con npm init playwright.
 """
 
-from generatore import aperta, chiusa, L
+from generatore import FONTE_FAC2, L, aperta, chiusa
 
 CAP = 25
 R = "cap. 25, «%s»"
@@ -409,3 +409,21 @@ d(aperta("c25-a-playwright", CAP, "Playwright",
           "`npx playwright test` (Chromium, Firefox, WebKit), `npx playwright show-report`; "
           "*Test Generator* per registrare i test."],
          rif=R % "Playwright"))
+
+# ----------------------------------------------------------------------
+# Dal facsimile della seconda prova intercorso
+d(aperta("c25-prova-fragilita", CAP, "localizzatori e fragilità",
+         "Che cosa si intende per fragilità in Test Web End-to-End?",
+         ["I test E2E sono fragili rispetto all'evoluzione dell'applicazione: anche modifiche "
+          "minime rompono i **localizzatori**, e il test non riesce più a interagire con gli "
+          "elementi giusti; la manutenzione delle suite diventa onerosa.",
+          "Esempi: `click(100, 200)` si rompe se il pulsante si sposta; un localizzatore "
+          "visuale se cambiano colore o carattere; `.form button:first-of-type` fa clic sul "
+          "pulsante sbagliato se se ne aggiunge uno prima, e il test fallisce in modo "
+          "fuorviante.",
+          "Le coordinate sono le più fragili; i localizzatori visuali resistono ai cambi di "
+          "disposizione ma non di aspetto, quelli di layout (selettori CSS) il contrario.",
+          "Mitigazione: localizzatori né troppo generici né troppo specifici, meglio se "
+          "semantici (`getByRole`, `getByLabel`, `getByTestId`). Da non confondere con la "
+          "flakiness (esito intermittente a parità di condizioni)."],
+         rif=R % "Fragilità", fonte=FONTE_FAC2))

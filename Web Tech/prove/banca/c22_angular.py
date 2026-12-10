@@ -6,7 +6,7 @@ NG5002, NG8109, TS2774) sono stati riprodotti con Angular CLI 21.2: la
 verifica automatica della banca non compila progetti Angular.
 """
 
-from generatore import chiusa, aperta, famiglia, L
+from generatore import FONTE_FAC2, L, aperta, chiusa, famiglia
 
 CAP = 22
 R = "cap. 22, «%s»"
@@ -378,3 +378,18 @@ d(aperta("c22-a-router", CAP, "Router",
           "`routerLinkActive` aggiunge una classe ai collegamenti attivi; `exact: true` per la "
           "radice."],
          rif=R % "Il Router"))
+
+# ----------------------------------------------------------------------
+# Dal facsimile della seconda prova intercorso
+d(chiusa("c22-prova-component", CAP, "componenti",
+         "Quale decoratore viene utilizzato per definire un componente in Angular?",
+         "`@Component`",
+         ["`@Input` oppure `@Output`", "`@Directive`", "`@Class`"],
+         fisse=True,
+         spiegazione="Un componente è una classe TypeScript a cui il decoratore `@Component` "
+                     "associa i metadati: `selector`, template, stili, `imports`. `@Input()` e "
+                     "`@Output()` decorano le proprietà con cui un componente riceve dati e "
+                     "invia eventi (oggi si usano le funzioni `input()` e `output()`); "
+                     "`@Directive` definisce una direttiva, che aggiunge comportamento a un "
+                     "elemento senza avere un template proprio; `@Class` non esiste.",
+         rif=R % "Anatomia di un componente", fonte=FONTE_FAC2))

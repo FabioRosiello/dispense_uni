@@ -6,7 +6,7 @@ Le domande sulle applicazioni Express sono verificate avviando davvero il
 server; quella su jsonwebtoken eseguendo il codice con il pacchetto vero.
 """
 
-from generatore import aperta, chiusa, famiglia, risposte_server, uscita_js
+from generatore import FONTE_FAC2, aperta, chiusa, famiglia, risposte_server, uscita_js
 
 CAP = 17
 R = "cap. 17, «%s»"
@@ -487,3 +487,34 @@ d(aperta("c17-a-openapi", CAP, "OpenAPI",
           "generazione di codice (SDK, scheletri di server, test), documentazione interattiva "
           "(Swagger UI)."],
          rif=R % "OpenAPI"))
+
+# ----------------------------------------------------------------------
+# Dal facsimile della seconda prova intercorso
+d(chiusa("c17-prova-protocollo", CAP, "risorse, verbi e URI",
+         "Quale protocollo è utilizzato in API RESTful?",
+         "HTTP/HTTPS",
+         ["REST", "HTTP/HTTPS oppure REST", "JSON"],
+         fisse=True,
+         spiegazione="REST non è uno standard né un protocollo: è uno **stile architetturale**, "
+                     "cioè un insieme di principi su come usare HTTP nelle API (risorse "
+                     "identificate da URI, verbi HTTP, nessuna sessione sul server). Le API "
+                     "RESTful comunicano quindi con HTTP, o con HTTPS se la comunicazione è "
+                     "cifrata. JSON è un formato di interscambio per le rappresentazioni delle "
+                     "risorse, non un protocollo.",
+         rif=R % "REST", fonte=FONTE_FAC2))
+
+d(chiusa("c17-prova-stateless", CAP, "risorse, verbi e URI",
+         "Quale delle seguenti è una caratteristica fondamentale di un'architettura RESTful?",
+         "Comunicazione stateless (assenza di sessioni server-side)",
+         ["Presenza di meccanismi di caching",
+          "Uso di protocolli binari",
+          "Comunicazione stateful (sessioni server-side)"],
+         fisse=True,
+         spiegazione="Fra i fondamenti di REST c'è la **statelessness**: il server non conserva "
+                     "sessioni, ogni richiesta porta con sé tutto ciò che serve (per esempio il "
+                     "token), e per questo un'API si scala aggiungendo macchine. REST non "
+                     "prescrive protocolli binari: si appoggia a HTTP. Quanto al caching, "
+                     "Fielding, che ha definito REST, chiede che le risposte dichiarino se si "
+                     "possono mettere in cache; ma la presenza di una cache non è obbligatoria e "
+                     "non è ciò che caratterizza un'architettura RESTful.",
+         rif=R % "I fondamenti", fonte=FONTE_FAC2))

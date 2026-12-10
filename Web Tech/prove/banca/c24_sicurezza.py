@@ -7,7 +7,7 @@ injection eseguendo le query con il database SQLite integrato in Node
 (node:sqlite).
 """
 
-from generatore import Err, aperta, chiusa, famiglia, uscita_browser, uscita_js
+from generatore import Err, FONTE_FAC2, aperta, chiusa, famiglia, uscita_browser, uscita_js
 
 CAP = 24
 R = "cap. 24, «%s»"
@@ -421,3 +421,19 @@ d(aperta("c24-a-sop", CAP, "same-origin policy e CORS",
           "bloccata.",
           "È il browser a bloccare: CORS non protegge il server da `curl` o da altri server."],
          rif=R % "I meccanismi di sicurezza del browser"))
+
+# ----------------------------------------------------------------------
+# Dal facsimile della seconda prova intercorso
+d(aperta("c24-prova-sqli", CAP, "SQL injection",
+         "Come è possibile prevenire vulnerabilità di tipo SQL Injection?",
+         ["Causa: un input non fidato concatenato nel testo della query ne cambia la struttura "
+          "(con l'e-mail `luigi@...'--` il resto della condizione diventa un commento).",
+          "Rimedio principale: query parametriche (*prepared statement*): la query contiene dei "
+          "segnaposto (`?`, `$1`) e i valori arrivano al database separati, quindi restano dati "
+          "e non possono alterarla.",
+          "Anche le stored procedure parametrizzate; gli ORM (Sequelize: `findOne`, `findAll` "
+          "con `where`) parametrizzano da soli, mentre le query scritte a mano concatenando "
+          "stringhe restano a rischio.",
+          "Difese in più: validazione degli input lato server, utente del database con i "
+          "minimi privilegi necessari."],
+         rif=R % "SQL injection", fonte=FONTE_FAC2))

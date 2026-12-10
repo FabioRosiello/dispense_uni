@@ -2,7 +2,8 @@
 parametri e router, risposte e template, middleware, gestione degli errori,
 middleware utili, sessioni, cookie e messaggi flash)."""
 
-from generatore import FONTE_2026, aperta, chiusa, combina_errori, famiglia, risposte_server
+from generatore import (FONTE_2026, FONTE_FAC2, aperta, chiusa, combina_errori, famiglia,
+                        risposte_server)
 
 CAP = 15
 R = "cap. 15, «%s»"
@@ -608,3 +609,19 @@ app.listen(3000);""",
                               "L'errore arriva così al gestore predefinito, che in sviluppo "
                               "risponde `500` con il messaggio e la traccia dell'errore.",
                   rif=R % "Gestori di errore personalizzati", trabocchetto=True))
+
+# ----------------------------------------------------------------------
+# Dal facsimile della seconda prova intercorso
+d(chiusa("c15-prova-framework", CAP, "framework",
+         "Quale delle seguenti **non** è una funzionalità tipicamente inclusa in framework web "
+         "back-end?",
+         "Gestione dei fogli di stile",
+         ["Routing", "ORM", "Template Rendering"],
+         fisse=True,
+         spiegazione="Un web framework offre funzionalità di base (routing, analisi delle "
+                     "richieste, validazione degli input, cookie e sessioni), un motore di "
+                     "template per generare il contenuto dinamico e spesso un ORM, per lavorare "
+                     "con il database tramite oggetti invece che con interrogazioni SQL. I fogli "
+                     "di stile riguardano la presentazione nel browser: se ne occupano gli "
+                     "strumenti di front-end, come Sass e i framework CSS (capitolo 20).",
+         rif=R % "Che cosa contiene un web framework", fonte=FONTE_FAC2))

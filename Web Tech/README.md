@@ -79,16 +79,19 @@ escluse: restano sulle slide e sul sito del docente, dove vengono aggiornate.
 La cartella `prove/` contiene un generatore di prove nello stile della prova
 intercorso (8 domande chiuse da 2 punti e 3 aperte da 5, 45 minuti), con il
 programma dei capitoli 1–25 (o una parte: `--capitoli 1-16` per fermarsi a
-Express). Ogni prova ha il suo PDF di soluzioni, con le spiegazioni e il rimando
-alla sezione della dispensa. Le domande con codice sono verificate eseguendolo
-davvero (Node.js, Chromium, Pug, Express, TypeScript, Sass, esbuild, SQLite,
-RxJS). In
-`prove/generate/` ci sono già dieci prove con le soluzioni e la raccolta di
-tutte le domande; per generarne altre:
+Express, `--capitoli 17-25` per la seconda prova intercorso). Ogni prova ha il
+suo PDF di soluzioni, con le spiegazioni e il rimando alla sezione della
+dispensa. Le domande con codice sono verificate eseguendolo davvero (Node.js,
+Chromium, Pug, Express, TypeScript, Sass, esbuild, SQLite, RxJS); la banca
+comprende anche le domande delle prove del corso e dei facsimile, compreso
+quello della seconda prova intercorso. In `prove/generate/` ci sono già
+quindici prove con le soluzioni (le prove 1–10 sull'intero programma, le prove
+11–15 sui capitoli 17–25, dalle API REST al testing) e la raccolta di tutte le
+domande; per generarne altre:
 
 ```bash
 cd prove
-python3 genera_prova.py --id 11 --quante 10
+python3 genera_prova.py --id 16 --quante 5 --capitoli 17-25   # altre cinque sulla seconda parte
 python3 genera_prova.py --capitoli 21-25 --trabocchetti   # SPA, Angular, sicurezza e testing, domande insidiose
 ```
 

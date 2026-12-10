@@ -4,7 +4,8 @@ Genera **simulazioni della prova intercorso** di Tecnologie Web, con lo stesso
 aspetto delle prove del corso: intestazione con l'ID della prova, riquadro
 delle istruzioni, **8 domande chiuse da 2 punti** con le opzioni A–F su due
 colonne, **3 domande aperte da 5 punti** con le righe per la risposta, codice
-con i numeri di riga, 45 minuti (come nel facsimile mostrato in aula).
+con i numeri di riga, 45 minuti (come nel facsimile mostrato in aula e in quello
+della seconda prova intercorso).
 
 Il programma è **l'intero corso**: dal Web al testing, cioè i capitoli 1–25
 della dispensa (REST, TypeScript, gli strumenti di front-end, le SPA e Angular,
@@ -66,6 +67,7 @@ MiKTeX). Dalla cartella `prove`:
 python3 genera_prova.py                      # una prova a caso, con le soluzioni
 python3 genera_prova.py --id 7               # la prova 00007 (è sempre la stessa)
 python3 genera_prova.py --id 1 --quante 10   # le prove da 00001 a 00010
+python3 genera_prova.py --id 11 --quante 5 --capitoli 17-25   # le prove da 00011 a 00015
 python3 genera_prova.py --capitoli 1-16      # il programma della prima intercorso
 python3 genera_prova.py --capitoli 5-8       # solo JavaScript
 python3 genera_prova.py --capitoli 21-25     # SPA, Angular, sicurezza e testing
@@ -93,8 +95,12 @@ Per ogni prova escono due file: `prova-00007.pdf` e `prova-00007-soluzioni.pdf`.
 Senza pdfLaTeX il programma scrive i `.tex`, che si compilano anche su
 **Overleaf** (compilatore pdfLaTeX).
 
-In `generate/` ci sono già le prove **da 00001 a 00010**, con le soluzioni, e
-la **raccolta** di tutte le domande (`raccolta-domande.pdf`).
+In `generate/` ci sono già, con le soluzioni, le prove **da 00001 a 00010**
+sull'intero programma e quelle **da 00011 a 00015** sul programma della seconda
+prova intercorso (capitoli 17–25, generate con `--id 11 --quante 5 --capitoli
+17-25`), più la **raccolta** di tutte le domande (`raccolta-domande.pdf`). Le
+prove da 00001 a 00010 risalgono a prima che entrassero nella banca le domande
+del facsimile della seconda intercorso: rigenerate oggi, cambierebbero in parte.
 
 ### I capitoli 16–25
 
@@ -138,7 +144,7 @@ Sequelize); per ripassare soltanto Angular, `--capitoli 22-23`.
 
 ## La banca delle domande
 
-651 voci: **492 domande chiuse, 51 famiglie parametriche, 108 aperte**; 163
+662 voci: **500 domande chiuse, 51 famiglie parametriche, 111 aperte**; 164
 domande chiuse sono marcate come *trabocchetto*.
 
 | Cap. | Argomento | Chiuse | Famiglie | Aperte | Trabocchetti |
@@ -157,17 +163,17 @@ domande chiuse sono marcate come *trabocchetto*.
 | 12 | Web app con Node.js: routing, template Pug, corpo delle richieste, Post/Redirect/Get | 11 | 5 | 3 | 2 |
 | 13 | Sessioni: lo stato nei cookie, sessioni lato server | 10 | 0 | 3 | 1 |
 | 14 | CSS moderno: `:is()`/`:where()`/`:has()`, custom property, `calc()` e `clamp()`, container query | 12 | 7 | 5 | 3 |
-| 15 | Express: routing, risposte, middleware, errori, `express.static`, sessioni e cookie | 14 | 4 | 5 | 3 |
+| 15 | Express: routing, risposte, middleware, errori, `express.static`, sessioni e cookie | 15 | 4 | 5 | 3 |
 | 16 | Una web app con Express: ORM e Sequelize, configurazione, organizzazione, autenticazione | 10 | 1 | 3 | 0 |
-| 17 | REST: risorse e verbi, archetipi, filtri e paginazione, token e JWT, hash, API con Express 5, OpenAPI | 20 | 1 | 5 | 11 |
+| 17 | REST: risorse e verbi, archetipi, filtri e paginazione, token e JWT, hash, API con Express 5, OpenAPI | 22 | 1 | 5 | 11 |
 | 18 | API in produzione: breaking change e versioni, deprecazione, OWASP API Top 10, rate limiting, SSRF, errori, osservabilità | 24 | 0 | 6 | 11 |
-| 19 | TypeScript: `tsc` e type stripping, `any`/`unknown`, inferenza, tipizzazione strutturale, unioni, enum, generici, severità | 23 | 0 | 6 | 13 |
-| 20 | Strumenti di front-end: PostCSS e Autoprefixer, Sass, Bootstrap, bundling, tree shaking, minificazione, Vite | 36 | 0 | 6 | 18 |
-| 21 | Single Page Application: MPA e SPA, routing lato client con la History API, delegazione degli eventi, Web Components, la lista come SPA | 18 | 0 | 3 | 8 |
-| 22 | Angular: la CLI, componenti e template, interpolazione e binding, `@if`/`@for`, eventi, `input()` e `output()`, Router | 18 | 1 | 3 | 8 |
+| 19 | TypeScript: `tsc` e type stripping, `any`/`unknown`, inferenza, tipizzazione strutturale, unioni, enum, generici, severità | 25 | 0 | 6 | 14 |
+| 20 | Strumenti di front-end: PostCSS e Autoprefixer, Sass, Bootstrap, bundling, tree shaking, minificazione, Vite | 37 | 0 | 7 | 18 |
+| 21 | Single Page Application: MPA e SPA, routing lato client con la History API, delegazione degli eventi, Web Components, la lista come SPA | 19 | 0 | 3 | 8 |
+| 22 | Angular: la CLI, componenti e template, interpolazione e binding, `@if`/`@for`, eventi, `input()` e `output()`, Router | 19 | 1 | 3 | 8 |
 | 23 | Angular avanzato: form, servizi e iniezione delle dipendenze, guardie, `HttpClient` e Observable, interceptor, change detection e signal | 22 | 0 | 4 | 10 |
-| 24 | Sicurezza: OWASP Top 10, XSS ed escaping, CSRF e token, SQL injection e prepared statement, sessioni e validazione, same-origin policy e CORS | 18 | 1 | 4 | 7 |
-| 25 | Testing: verifica e livelli, Jasmine e Vitest, `TestBed`, test double e spy, copertura, E2E, localizzatori, fragilità e flakiness, Playwright | 22 | 0 | 4 | 7 |
+| 24 | Sicurezza: OWASP Top 10, XSS ed escaping, CSRF e token, SQL injection e prepared statement, sessioni e validazione, same-origin policy e CORS | 18 | 1 | 5 | 7 |
+| 25 | Testing: verifica e livelli, Jasmine e Vitest, `TestBed`, test double e spy, copertura, E2E, localizzatori, fragilità e flakiness, Playwright | 22 | 0 | 5 | 7 |
 
 Con `python3 genera_prova.py --elenco` si vedono anche gli argomenti di ogni
 capitolo.
@@ -192,7 +198,14 @@ Ci sono **tutte le domande** delle prove fornite:
   condividono il prototipo, la arrow function restituita da un metodo,
   `Object.setPrototypeOf` sul costruttore invece che su `F.prototype`, `await`
   in una funzione non `async`, e le aperte su `node_modules`, sui middleware e
-  sulle container query. Escono con le stesse quattro opzioni della prova.
+  sulle container query. Escono con le stesse quattro opzioni della prova;
+- le 11 del **facsimile della seconda prova intercorso** (PDF): le funzionalità
+  tipiche di un framework back-end, il protocollo delle API RESTful, la
+  statelessness, un frammento TypeScript che riassegna a `x` una funzione di
+  tipo diverso, che cos'è TypeScript, la minificazione, le SPA, il decoratore
+  `@Component`, e le aperte sulla prevenzione della SQL injection, sulla
+  minificazione in fase di build e sulla fragilità dei test end-to-end. Anche
+  queste escono con le quattro opzioni originali.
 
 Alcune sono riprese così come sono, altre sono diventate famiglie che ne
 generano varianti (i codici di stato, il selettore della lista: la variante
@@ -205,12 +218,19 @@ della prova è scritta `<meta charset="UTF-8"/>`, ma il browser stampa
 `<meta charset="UTF-8">` (`outerHTML` ricostruisce il codice dal DOM e la barra
 finale non c'è più); la banca usa l'output reale.
 
+Una precisazione sul facsimile della seconda intercorso: nella domanda
+TypeScript un'opzione dice che il JavaScript ottenuto compilando stampa
+«Hello, 42». `tsc` segnala l'errore `TS2322` alla riga 3 ma genera comunque il
+JavaScript, che stampa `Hello 42`, **senza virgola** (verificato con TypeScript
+7.0.2 e Node): la banca riporta l'opzione così com'è, la considera falsa e lo
+spiega nella soluzione.
+
 ### Domande a trabocchetto
 
 Le domande della prova del 2026 non chiedono definizioni: sono costruite
 attorno a un dettaglio che sfugge a una lettura veloce (la specificità di
 `:is()` che conta anche l'argomento assente, due costruttori che condividono lo
-stesso prototipo). La banca contiene **163 domande di questo tipo**, marcate
+stesso prototipo). La banca contiene **164 domande di questo tipo**, marcate
 con `trabocchetto=True`, tutte risolvibili ragionando su quanto spiega la
 dispensa.
 Qualche esempio:
@@ -293,8 +313,8 @@ con l'opzione marcata come giusta.
 | SQL injection | la query vulnerabile (o il *prepared statement*) eseguita davvero su un database **SQLite** (`node:sqlite`, integrato in Node 22) |
 
 Per le famiglie vengono provate più varianti. L'ultima esecuzione completa:
-**678 casi, 0 problemi** (browser 106, CSS 83, DOM 134, Express 89, Node 199,
-Pug 38, Sass 10, TypeScript 18, bundle 1).
+**679 casi, 0 problemi** (browser 106, CSS 83, DOM 134, Express 89, Node 199,
+Pug 38, Sass 10, TypeScript 19, bundle 1).
 
 Le domande sugli errori di compilazione e sul comportamento di Angular 21
 (NG8001, NG5002, NG8002, TS2774, la change detection *zoneless*, Vitest al
@@ -403,7 +423,7 @@ Dopo aver modificato la banca si rigenera la pagina di allenamento con
 | `generatore/allenamento.html` | il modello della pagina di allenamento (HTML, CSS e JavaScript, senza dipendenze) |
 | `banca/` | le domande, un file per capitolo |
 | `verifica/` | gli script di controllo: `verifica.py` esegue il codice delle domande (Node, Chromium, Pug, Express, TypeScript, Sass, esbuild), `composizione.py` prova famiglie e prove in gran numero |
-| `generate/` | prove d'esempio (00001–00010), soluzioni e raccolta |
+| `generate/` | prove d'esempio (00001–00015), soluzioni e raccolta |
 
 Pacchetti LaTeX usati: `fontenc`, `inputenc`, `babel` (italiano), `lmodern`,
 `libertine`, `textcomp`, `geometry`, `fancyhdr`, `enumitem`, `multicol`,

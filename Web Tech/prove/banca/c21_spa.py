@@ -5,7 +5,7 @@ componenti con le Web Components API, la lista di cose da fare come SPA).
 Le domande sul comportamento della pagina sono verificate in Chromium.
 """
 
-from generatore import Err, aperta, chiusa, uscita_browser, uscita_js
+from generatore import Err, FONTE_FAC2, aperta, chiusa, uscita_browser, uscita_js
 
 CAP = 21
 R = "cap. 21, «%s»"
@@ -394,3 +394,21 @@ d(aperta("c21-a-todolist", CAP, "la lista come SPA",
           "`updateTodoList` dovrebbe usare `textContent` per il testo degli elementi (difesa "
           "contro l'XSS)."],
          rif=R % "Il costruttore"))
+
+# ----------------------------------------------------------------------
+# Dal facsimile della seconda prova intercorso
+d(chiusa("c21-prova-spa", CAP, "multi-pagina e single page",
+         "Quale delle seguenti affermazioni su una Single Page Application è vera?",
+         "Carica una singola pagina e ne aggiorna il contenuto",
+         ["Funziona solo su dispositivi mobili",
+          "Carica nuove pagine web ogni volta che l'utente naviga",
+          "Semplifica il supporto per browser meno recenti"],
+         fisse=True,
+         spiegazione="Una SPA viene caricata con la richiesta iniziale e poi reagisce all'input "
+                     "dell'utente **aggiornando il contenuto della pagina corrente**, senza "
+                     "ricaricarla. Caricare una pagina nuova a ogni navigazione è il "
+                     "comportamento delle applicazioni multi-pagina. Una SPA funziona su "
+                     "qualunque dispositivo dotato di browser; e poiché le viste sono costruite "
+                     "dal JavaScript lato client, i browser datati sono un problema in più, non "
+                     "uno in meno.",
+         rif=R % "Single Page Application", fonte=FONTE_FAC2))
