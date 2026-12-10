@@ -8,6 +8,14 @@ Copre **l'intero corso**: tutte le lezioni, più la lezione bonus su CMS e
 GraphQL (inclusa come capitolo finale e segnalata come fuori programma).
 26 capitoli, 510 pagine.
 
+C'è anche una **versione light** (`DispensaWebTechLight.pdf`, 308 pagine),
+pensata per il ripasso: stessi capitoli e stesse sezioni, con i concetti in
+forma di elenco, gli esempi di codice delle slide accompagnati da ciò che
+producono e poche righe di spiegazione dove la slide è troppo sintetica. Le
+verifiche aggiuntive, gli approfondimenti e le discussioni sulle sviste delle
+slide restano nella dispensa completa (nella light le sviste sono solo
+segnalate in breve).
+
 Il codice è quasi sempre accompagnato, **accanto**, da ciò che produce: il
 rendering nel browser, l'output in console o nel terminale, oppure uno schema
 (variabili e riferimenti in memoria, scope, alberi DOM, sequenze di richieste
@@ -28,6 +36,9 @@ escluse: restano sulle slide e sul sito del docente, dove vengono aggiornate.
 | Percorso | Descrizione |
 |---|---|
 | `main.tex` | Documento principale: copertina, estratto, indice, inclusione dei capitoli |
+| `main-light.tex` | Documento principale della versione light: stessa classe e stesso preambolo, include i capitoli di `light/` |
+| `light/impostazioni.tex` | L'unica differenza di impaginazione della versione light: un titolo chiede solo lo spazio per qualche riga, invece di portare l'intera sezione alla pagina successiva |
+| `light/N. ….tex` | I 26 capitoli della versione light, con gli stessi nomi dei file di `chapters/` |
 | `preamble/webtech-preamble.tex` | Font, linguaggi per i listati, riquadro "browser", stili TikZ, correzioni alla classe |
 | `chapters/1. Introduzione al Web.tex` | Internet e Web, ipertesti, HTTP, URL, messaggi, status code, statelessness |
 | `chapters/2. HTML.tex` | Server HTTP, tag ed elementi, head e favicon, testo, link, tabelle, liste, riferimenti a caratteri, immagini, form, divisioni e `span`, tag semantici, DOM, DevTools (ispezione, scheda Rete, cache HTTP) |
@@ -58,8 +69,9 @@ escluse: restano sulle slide e sul sito del docente, dove vengono aggiornate.
 | `unina_doc_class.cls` | Classe di documento (ripresa dalle *Dispense APA*, non modificata) |
 | `fonts/` | Font usati dalla classe (Lato, Gobold, FiraCode, Lora, IcoMoon, …) |
 | `sources/` | Logo dell'ateneo, risorse della copertina, immagine di Fu-Tzu (`fu-tzu.jpg`, dalle slide), schermate di Chromium del capitolo 20 (`frontend-*.png`) |
-| `build.ps1` | Script di compilazione |
+| `build.ps1` | Script di compilazione (`build.ps1 main-light` per la versione light) |
 | `DispensaWebTech.pdf` | PDF già compilato |
+| `DispensaWebTechLight.pdf` | PDF già compilato della versione light |
 | `prove/` | Generatore di simulazioni della prova intercorso (capitoli 1–25) nello stile delle prove del corso, con le soluzioni; prove d'esempio in `prove/generate/`; pagina `prove/allenamento.html` per allenarsi capitolo per capitolo. Vedi `prove/README.md` |
 
 ## Simulazioni della prova intercorso
@@ -92,7 +104,8 @@ Serve **LuaLaTeX** (la classe usa `fontspec` e `luacode`, quindi `pdflatex` non
 funziona). Da PowerShell, nella cartella del progetto:
 
 ```bash
-powershell -ExecutionPolicy Bypass -File build.ps1
+powershell -ExecutionPolicy Bypass -File build.ps1              # dispensa completa -> main.pdf
+powershell -ExecutionPolicy Bypass -File build.ps1 main-light   # versione light -> main-light.pdf
 ```
 
 Lo script esegue tre passate (contenuto → indice → riferimenti incrociati) e
@@ -108,12 +121,14 @@ In alternativa, manualmente:
 
 ```bash
 lualatex main.tex && lualatex main.tex && lualatex main.tex
+lualatex main-light.tex && lualatex main-light.tex && lualatex main-light.tex
 ```
 
 ### Su Overleaf
 
 Caricare l'intero contenuto della cartella, poi in *Menu → Compiler*
-selezionare **LuaLaTeX**. Nessuna altra configurazione è necessaria.
+selezionare **LuaLaTeX**. Nessuna altra configurazione è necessaria. Per la
+versione light, in *Menu → Main document* scegliere `main-light.tex`.
 
 ## Convenzioni tipografiche
 
