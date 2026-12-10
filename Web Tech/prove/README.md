@@ -6,10 +6,11 @@ delle istruzioni, **8 domande chiuse da 2 punti** con le opzioni A–F su due
 colonne, **3 domande aperte da 5 punti** con le righe per la risposta, codice
 con i numeri di riga, 45 minuti (come nel facsimile mostrato in aula).
 
-Il programma è quello svolto finora: **dal Web agli strumenti di front-end**,
-cioè i capitoli 1–20 della dispensa (REST, API in produzione, TypeScript, Sass
-e Vite compresi). Per una prova sul programma della prima intercorso, fino a
-Express, basta `--capitoli 1-16`. Ogni prova ha il suo PDF di **soluzioni**:
+Il programma è **l'intero corso**: dal Web al testing, cioè i capitoli 1–25
+della dispensa (REST, TypeScript, gli strumenti di front-end, le SPA e Angular,
+la sicurezza e il testing compresi; il capitolo extra su CMS e GraphQL resta
+fuori). Per una prova sul programma della prima intercorso, fino a Express,
+basta `--capitoli 1-16`; per la sola seconda parte del corso, `--capitoli 17-25`. Ogni prova ha il suo PDF di **soluzioni**:
 per le domande chiuse la lettera giusta, la spiegazione (anche del perché le
 altre opzioni sono sbagliate) e la sezione della dispensa da ripassare; per le
 aperte, la traccia di una risposta completa.
@@ -67,6 +68,7 @@ python3 genera_prova.py --id 7               # la prova 00007 (è sempre la stes
 python3 genera_prova.py --id 1 --quante 10   # le prove da 00001 a 00010
 python3 genera_prova.py --capitoli 1-16      # il programma della prima intercorso
 python3 genera_prova.py --capitoli 5-8       # solo JavaScript
+python3 genera_prova.py --capitoli 21-25     # SPA, Angular, sicurezza e testing
 python3 genera_prova.py --trabocchetti       # domande chiuse solo a trabocchetto
 python3 genera_prova.py --raccolta           # tutte le domande in un PDF, con le soluzioni
 python3 genera_prova.py --elenco             # che cosa contiene la banca
@@ -76,7 +78,7 @@ python3 genera_prova.py --elenco             # che cosa contiene la banca
 |---|---|
 | `--id N` | numero della prova (da 1); senza, un numero a caso |
 | `--quante K` | genera K prove con ID consecutivi |
-| `--capitoli 1-16` | capitoli della dispensa da cui pescare (anche `3,5-8`); predefinito `1-20` |
+| `--capitoli 1-16` | capitoli della dispensa da cui pescare (anche `3,5-8`); predefinito `1-25` |
 | `--trabocchetti` | fra le domande chiuse, solo quelle a trabocchetto (le aperte restano tutte) |
 | `--chiuse 8`, `--aperte 3` | quante domande di ciascun tipo |
 | `--minuti 45` | il tempo scritto nelle istruzioni |
@@ -94,13 +96,14 @@ Senza pdfLaTeX il programma scrive i `.tex`, che si compilano anche su
 In `generate/` ci sono già le prove **da 00001 a 00010**, con le soluzioni, e
 la **raccolta** di tutte le domande (`raccolta-domande.pdf`).
 
-### I capitoli 16–20
+### I capitoli 16–25
 
 Il capitolo 16 (Sequelize, organizzazione dell'applicazione, autenticazione) e
 il 18 (API in produzione: versioni, sicurezza, rate limiting, osservabilità)
-hanno il peso più basso; REST, TypeScript e gli strumenti di front-end (17, 19,
-20) il peso normale. Per restare sul programma della prima intercorso basta
-`--capitoli 1-16` (o `1-15`, senza Sequelize).
+hanno il peso più basso; REST, TypeScript, gli strumenti di front-end, le SPA,
+Angular, la sicurezza e il testing (17 e 19–25) il peso normale. Per restare sul
+programma della prima intercorso basta `--capitoli 1-16` (o `1-15`, senza
+Sequelize); per ripassare soltanto Angular, `--capitoli 22-23`.
 
 ## Come viene composta una prova
 
@@ -112,8 +115,8 @@ hanno il peso più basso; REST, TypeScript e gli strumenti di front-end (17, 19,
   prove consecutive non ripetono una domanda finché la banca lo consente.
 - **Più argomenti possibili.** I capitoli ruotano: ogni prova pesca da capitoli
   diversi prima di tornare su uno già usato, e le domande aperte preferiscono i
-  capitoli non toccati dalle chiuse. Risultato: in 99 prove su 100 le 11
-  domande vengono da 11 capitoli diversi. Dentro un capitolo si alternano gli
+  capitoli non toccati dalle chiuse. Risultato: le 11 domande vengono da 11
+  capitoli diversi (in 1000 prove su 1000 provate). Dentro un capitolo si alternano gli
   argomenti (per esempio, in JavaScript: hoisting, closure, `this`, ...), e una
   domanda non compare mai due volte nella stessa prova.
 - **Pesi.** CSS, JavaScript (base, avanzato, nel browser), asincronismo ed
@@ -121,7 +124,8 @@ hanno il peso più basso; REST, TypeScript e gli strumenti di front-end (17, 19,
   altri capitoli hanno peso 2. Per le aperte tutti i capitoli pesano uguale.
 - **Domande parametriche** (*famiglie*): codici di stato, URL, specificità,
   `:nth-child`, selettori, unità di misura, metodi degli array, timer e Promise,
-  rotte di Express, template Pug, ... Ogni variante ha dati diversi e la
+  rotte di Express, template Pug, gli eventi emessi con `output()` in Angular,
+  le SQL injection, ... Ogni variante ha dati diversi e la
   risposta calcolata, e le prove di una stessa serie non ricevono gli stessi
   dati.
 - **Opzioni mescolate**, a volte con *Nessuna delle altre* (che può anche
@@ -134,7 +138,7 @@ hanno il peso più basso; REST, TypeScript e gli strumenti di front-end (17, 19,
 
 ## La banca delle domande
 
-533 voci: **394 domande chiuse, 49 famiglie parametriche, 90 aperte**; 123
+651 voci: **492 domande chiuse, 51 famiglie parametriche, 108 aperte**; 163
 domande chiuse sono marcate come *trabocchetto*.
 
 | Cap. | Argomento | Chiuse | Famiglie | Aperte | Trabocchetti |
@@ -159,6 +163,11 @@ domande chiuse sono marcate come *trabocchetto*.
 | 18 | API in produzione: breaking change e versioni, deprecazione, OWASP API Top 10, rate limiting, SSRF, errori, osservabilità | 24 | 0 | 6 | 11 |
 | 19 | TypeScript: `tsc` e type stripping, `any`/`unknown`, inferenza, tipizzazione strutturale, unioni, enum, generici, severità | 23 | 0 | 6 | 13 |
 | 20 | Strumenti di front-end: PostCSS e Autoprefixer, Sass, Bootstrap, bundling, tree shaking, minificazione, Vite | 36 | 0 | 6 | 18 |
+| 21 | Single Page Application: MPA e SPA, routing lato client con la History API, delegazione degli eventi, Web Components, la lista come SPA | 18 | 0 | 3 | 8 |
+| 22 | Angular: la CLI, componenti e template, interpolazione e binding, `@if`/`@for`, eventi, `input()` e `output()`, Router | 18 | 1 | 3 | 8 |
+| 23 | Angular avanzato: form, servizi e iniezione delle dipendenze, guardie, `HttpClient` e Observable, interceptor, change detection e signal | 22 | 0 | 4 | 10 |
+| 24 | Sicurezza: OWASP Top 10, XSS ed escaping, CSRF e token, SQL injection e prepared statement, sessioni e validazione, same-origin policy e CORS | 18 | 1 | 4 | 7 |
+| 25 | Testing: verifica e livelli, Jasmine e Vitest, `TestBed`, test double e spy, copertura, E2E, localizzatori, fragilità e flakiness, Playwright | 22 | 0 | 4 | 7 |
 
 Con `python3 genera_prova.py --elenco` si vedono anche gli argomenti di ogni
 capitolo.
@@ -201,7 +210,7 @@ finale non c'è più); la banca usa l'output reale.
 Le domande della prova del 2026 non chiedono definizioni: sono costruite
 attorno a un dettaglio che sfugge a una lettura veloce (la specificità di
 `:is()` che conta anche l'argomento assente, due costruttori che condividono lo
-stesso prototipo). La banca contiene **123 domande di questo tipo**, marcate
+stesso prototipo). La banca contiene **163 domande di questo tipo**, marcate
 con `trabocchetto=True`, tutte risolvibili ragionando su quanto spiega la
 dispensa.
 Qualche esempio:
@@ -239,6 +248,26 @@ Qualche esempio:
   dopo l'`@import`, il tree shaking che conserva il `console.log` di un modulo,
   `type="javascript"` che non esegue lo script, l'impronta di Vite che cambia
   anche per un JavaScript identico.
+- **SPA e Angular**: `pushState` che non genera `popstate`; un custom element
+  senza trattino nel nome (`SyntaxError`); la pagina ricaricata su `/about` da
+  un server che conosce solo `index.html`; `@for` senza `track`; un signal
+  scritto senza `()` in `@if`; `[alt]="CLICK HERE"` letto come espressione;
+  il collegamento a `/` che con `routerLinkActive` resta attivo anche su
+  `/counter`; `ngModel` senza `FormsModule`;
+  `inject()` fuori da un contesto di iniezione; una richiesta di `HttpClient`
+  che non parte senza `subscribe`; un campo normale che con Angular 21
+  (zoneless) non aggiorna la vista.
+- **Sicurezza**: il filtro che toglie `<script>` aggirato da
+  `<img src=x onerror=...>`; `SameSite=Lax` che allega il cookie fra
+  `localhost:3000` e `localhost:3001` (stesso sito: la porta non conta); il
+  punteggio «da 1 a 5» che il server non controlla; `:80` e l'host in maiuscolo
+  che non cambiano l'origine; un'API senza header CORS che `curl` legge lo
+  stesso.
+- **Testing**: `toBeDefined()` che passa anche se l'elemento non esiste;
+  l'XPath `//[@id='foo']` non valido; `jasmine.createSpyObj` in un progetto
+  Angular 21, che usa Vitest; `toBe` fra due array uguali; il 100% di copertura
+  che non dice nulla sulle asserzioni; un pulsante aggiunto prima di quello
+  selezionato con `:first-of-type`; due test che diventano sei esecuzioni.
 
 Nella pagina di allenamento c'è il filtro *solo domande a trabocchetto*; con il
 generatore di PDF, `--trabocchetti`.
@@ -260,16 +289,24 @@ con l'opzione marcata come giusta.
 | frammenti TypeScript | compilati con **`tsc`** (TypeScript 7.0.2, impostazioni predefinite): righe e codici degli errori segnalati, poi il JavaScript prodotto e/o il file `.ts` eseguiti con Node |
 | fogli di stile Sass | compilati con **Sass** 1.108.2: il CSS prodotto (a meno degli spazi) o il messaggio d'errore |
 | tree shaking | moduli impacchettati con **esbuild** 0.28.2: le funzioni rimaste nel bundle e il suo output |
-| frammenti con pacchetti npm | eseguiti con Node accanto ai pacchetti veri (per esempio `jsonwebtoken` 9.0.3) |
+| frammenti con pacchetti npm | eseguiti con Node accanto ai pacchetti veri (per esempio `jsonwebtoken` 9.0.3, RxJS 7.8.2 e i signal di `@angular/core` 21.2.27) |
+| SQL injection | la query vulnerabile (o il *prepared statement*) eseguita davvero su un database **SQLite** (`node:sqlite`, integrato in Node 22) |
 
 Per le famiglie vengono provate più varianti. L'ultima esecuzione completa:
-**651 casi, 0 problemi** (browser 99, CSS 83, DOM 134, Express 89, Node 180,
-Pug 38, Sass 10, TypeScript 17, bundle 1). Per ripeterla servono Node.js e
+**678 casi, 0 problemi** (browser 106, CSS 83, DOM 134, Express 89, Node 199,
+Pug 38, Sass 10, TypeScript 18, bundle 1).
+
+Le domande sugli errori di compilazione e sul comportamento di Angular 21
+(NG8001, NG5002, NG8002, TS2774, la change detection *zoneless*, Vitest al
+posto di Karma) non si possono eseguire con questo script: sono state
+riprodotte a mano su un progetto Angular 21 vero (CLI 21.2), e quelle su
+Playwright con Playwright 1.63 (l'XPath non valido, `toBeDefined`, le sei
+esecuzioni di un progetto nuovo). Per ripeterla servono Node.js e
 Chromium per Playwright:
 
 ```bash
 cd verifica
-npm install                       # Express, Pug, TypeScript, Sass, esbuild, jsonwebtoken, ...
+npm install                       # Express, Pug, TypeScript, Sass, esbuild, RxJS, Angular, ...
 npm install --no-save playwright  # se Playwright non è già installato
 npx playwright install chromium
 cd ..
