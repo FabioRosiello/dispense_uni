@@ -1,0 +1,219 @@
+% ============================================================
+% Cheat sheet, argomento: refactoring prima e dopo, con il comportamento controllato (dispensa, capitolo 21)
+% ============================================================
+\argomento{Refactoring, prima e dopo}{Dispensa: capitolo 21. Tre esempi completi: il programma si esegue prima e dopo,
+e l'output deve restare identico}[Refactoring, prima e dopo]
+
+\begin{programma}{rf-extract}{Extract Method (l'esempio delle slide)}
+\begin{lstlisting}[style=javacs, name=Debitore.java]
+public class Debitore {
+    private final String name = "Rossi";
+    private final double[] orders = {120.0, 230.0};
+
+    void printBanner() {
+        System.out.println("** Customer Owes **");
+    }
+    double getOutstanding() {
+        double result = 0;
+        for (double o : orders) result += o;
+        return result;
+    }
+    // PRIMA del refactoring
+    void printOwingPrima() {
+        printBanner();
+        //print details
+        System.out.println("name:   " + name);
+        System.out.println("amount  "
+                + getOutstanding());
+    }
+    // DOPO: Extract Method
+    void printOwing() {
+        printBanner();
+        printDetails(getOutstanding());
+    }
+    void printDetails(double outstanding) {
+        System.out.println("name:   " + name);
+        System.out.println("amount  "
+                + outstanding);
+    }
+    public static void main(String[] args) {
+        Debitore d = new Debitore();
+        if (args[0].equals("prima"))
+            d.printOwingPrima();
+        else
+            d.printOwing();
+    }
+}
+\end{lstlisting}
+\tcblower
+\begin{lstlisting}[style=shellcs, name=Terminale]
+$ javac Debitore.java
+$ java Debitore prima
+** Customer Owes **
+name:   Rossi
+amount  350.0
+$ java Debitore dopo
+** Customer Owes **
+name:   Rossi
+amount  350.0
+\end{lstlisting}
+\regola{Le due uscite sono \textbf{identiche}: è un refactoring. Il commento \code{//print details} è diventato il
+nome del metodo, e \code{printDetails} riceve come parametro l'unico valore locale che gli serve.
+
+\textbf{Attenzione}: nelle slide il metodo estratto stampa \code{"name: "} e \code{"amount "}, con meno spazi
+dell'originale. L'output cambia, quindi a rigore non è un refactoring. Le istruzioni si spostano \textbf{così come
+sono}; a controllarlo sono i test (o un \code{diff} dell'output prima e dopo).}
+\end{programma}
+
+\begin{programma}{rf-esempio-poli}{Replace Conditional with Polymorphism (Type Tests)}
+\begin{lstlisting}[style=javacs, name=Dipendente.java]
+public class Dipendente {              // PRIMA
+    static final int ENGINEER = 0, SALESMAN = 1,
+                     MANAGER = 2;
+    private final int type;
+    private final double salary, commission, bonus;
+    Dipendente(int type, double salary,
+               double commission, double bonus) {
+        this.type = type;
+        this.salary = salary;
+        this.commission = commission;
+        this.bonus = bonus;
+    }
+    double payAmount() {
+        switch (type) {
+        case ENGINEER: return salary;
+        case SALESMAN: return salary + commission;
+        case MANAGER:  return salary + bonus;
+        default: throw new IllegalStateException();
+        }
+    }
+    public static void main(String[] args) {
+        Dipendente[] prima = {
+            new Dipendente(ENGINEER, 2500, 0, 0),
+            new Dipendente(SALESMAN, 2000, 700, 0),
+            new Dipendente(MANAGER, 3000, 0, 1000)};
+        Employee[] dopo = {new Engineer(2500),
+            new Salesman(2000, 700),
+            new Manager(3000, 1000)};
+        System.out.print("prima:");
+        for (Dipendente d : prima)
+            System.out.print(" " + d.payAmount());
+        System.out.print("\ndopo: ");
+        for (Employee e : dopo)
+            System.out.print(" " + e.payAmount());
+        System.out.println();
+    }
+}
+abstract class Employee {              // DOPO
+    protected final double salary;
+    Employee(double s) { salary = s; }
+    abstract double payAmount();
+}
+class Engineer extends Employee {
+    Engineer(double s) { super(s); }
+    double payAmount() { return salary; }
+}
+class Salesman extends Employee {
+    private final double commission;
+    Salesman(double s, double c) {
+        super(s);
+        commission = c;
+    }
+    double payAmount() {
+        return salary + commission;
+    }
+}
+class Manager extends Employee {
+    private final double bonus;
+    Manager(double s, double b) {
+        super(s);
+        bonus = b;
+    }
+    double payAmount() { return salary + bonus; }
+}
+\end{lstlisting}
+\tcblower
+\begin{tikzpicture}
+  \umlclass[3.4cm]{e}{(2.75,0)}{\textit{Employee}}{\# salary: double}{+ \textit{payAmount(): double}}
+  \begin{scope}[every node/.append style={anchor=north}]
+    \umlclass[2.4cm]{g}{(0,-1.4)}{Engineer}{}{+ payAmount()}
+    \umlclass[2.4cm]{s}{(2.75,-1.4)}{Salesman}{- commission}{+ payAmount()}
+    \umlclass[2.4cm]{m}{(5.5,-1.4)}{Manager}{- bonus}{+ payAmount()}
+  \end{scope}
+  \foreach \x in {g, s, m}{ \draw[gen] (\x.north) |- ($(e.south)+(0,-0.4)$) -- (e.south); }
+\end{tikzpicture}
+
+\medskip
+\begin{lstlisting}[style=shellcs, name=Terminale]
+$ javac Dipendente.java
+$ java Dipendente
+prima: 2500.0 2700.0 4000.0
+dopo:  2500.0 2700.0 4000.0
+\end{lstlisting}
+\regola{Ogni ramo dello \code{switch} è diventato il metodo di una sottoclasse: il ciclo chiama \code{payAmount()}
+senza chiedere il tipo. Un tipo nuovo di dipendente è una classe nuova, e nessuno \code{switch} da aggiornare; i campi
+\code{commission} e \code{bonus} esistono solo dove servono. Per tenere le due versioni nello stesso file, la classe
+di prima qui si chiama \code{Dipendente}.}
+\end{programma}
+
+\begin{programma}{rf-esempio-delega}{Hide Delegate contro Message Chains \oltre}
+\begin{lstlisting}[style=javacs, name=Azienda.java]
+public class Azienda {
+    public static void main(String[] args) {
+        Person ada = new Person("Ada");
+        Department rd = new Department(ada);
+        Person john = new Person("John");
+        john.setDepartment(rd);
+        // Message Chains: il client conosce la
+        // struttura (persona -> reparto -> capo)
+        System.out.println(john.getDepartment()
+                .getManager().getName());
+        // dopo Hide Delegate: chiede solo a Person
+        System.out.println(
+                john.getManager().getName());
+    }
+}
+class Department {
+    private final Person manager;
+    Department(Person manager) {
+        this.manager = manager;
+    }
+    Person getManager() { return manager; }
+}
+class Person {
+    private final String name;
+    private Department department;
+    Person(String name) { this.name = name; }
+    String getName() { return name; }
+    Department getDepartment() {
+        return department;
+    }
+    void setDepartment(Department d) {
+        department = d;
+    }
+    Person getManager() {     // Hide Delegate
+        return department.getManager();
+    }
+}
+\end{lstlisting}
+\tcblower
+\begin{tikzpicture}
+  \node[classe1=1.6cm] (c) at (0,1.75) {Azienda};
+  \umlclass[2.6cm]{p}{(0,0)}{Person}{- name\\- department}{+ getDepartment()\\+ getManager()}
+  \umlclass[2.4cm]{d}{(3.6,0)}{Department}{- manager}{+ getManager()}
+  \draw[dep] (c) -- (p);
+  \draw[navig] (p.east) -- node[molt, above]{1} (d.west);
+\end{tikzpicture}
+
+\medskip
+\begin{lstlisting}[style=shellcs, name=Terminale]
+$ javac Azienda.java
+$ java Azienda
+Ada
+Ada
+\end{lstlisting}
+\regola{Con \code{getManager()} il client non sa più che il capo sta nel reparto: se un giorno il capo dipendesse
+d'altro, cambierebbe solo \code{Person} (Legge di Demetra, dispensa capitolo 10). Ma se \code{Person} si riempie di
+metodi che delegano e basta, diventa un \textbf{Middle Man}, e allora si fa il contrario: \textit{Remove Middle Man}
+(\vv{rf-middleman}), e il client torna a chiedere il reparto.}
+\end{programma}

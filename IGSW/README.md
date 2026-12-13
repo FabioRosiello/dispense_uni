@@ -34,13 +34,14 @@ Questa cartella contiene i sorgenti LaTeX di `DispensaIGSW.pdf` e del cheat shee
 - `Images/` — immagini tratte dalle slide del corso (fra cui la schermata di SonarQube del capitolo 21) e schermate dei resoconti di JaCoCo generati dagli esempi del capitolo 20
 
 ### Il cheat sheet (`CheatSheetIGSW.pdf`)
-Un riassunto da consultare, come il formulario di MSPI: la notazione UML e i design pattern del corso, presi dalle slide
-attraverso i capitoli 6, 7, 8, 9 e 15 della dispensa. Le voci aggiunte per essere pronti ai casi che le slide non
-mostrano sono marcate «oltre le slide».
+Un riassunto da consultare, come il formulario di MSPI: la notazione UML, i design pattern, il refactoring e i processi
+di sviluppo del corso, presi dalle slide attraverso i capitoli 2, 3, 6, 7, 8, 9, 15, 21 e 22 della dispensa. Le voci
+aggiunte per essere pronti ai casi che le slide non mostrano sono marcate «oltre le slide».
 - `cheatsheet.tex` — copertina, indice e inclusione degli argomenti
 - `cheatsheet/stile.tex` — stile: argomenti numerati, voci di notazione (`\voce`), casi «dal codice al diagramma» (ambiente
   `caso`: codice Java a sinistra, diagramma e regola a destra), esempi completi dei pattern (ambiente `programma`), carta
-  d'identità dei pattern (`\scheda`), riquadri `guida` e `attenzione`, rimandi cliccabili (`\vv`)
+  d'identità dei pattern (`\scheda`), riquadri `guida` (numerabili con `\guidanum`) e `attenzione`, rimandi
+  cliccabili (`\vv`)
 - `cheatsheet/introduzione.tex` — come è fatto il cheat sheet
 - Parte I, i diagrammi UML: `classi_elementi.tex` (classi, attributi, operazioni, visibilità, molteplicità, ordered e
   nonunique, statici, astratti, interfacce, enumerazioni), `classi_relazioni.tex` (le frecce in un colpo d'occhio,
@@ -59,9 +60,19 @@ mostrano sono marcate «oltre le slide».
   la carta d'identità (intento, indizi nel testo, nel codice e nel diagramma, varianti, con che cosa non confonderlo),
   la struttura e un esempio completo, compilato ed eseguito, con il suo diagramma delle classi; infine
   `pattern_confronti.tex` (i pattern che si somigliano e gli altri pattern della GoF nominati nelle slide)
-- `cheatsheet/verifica_listati.py` — compila tutti i casi con Java 21, compila ed esegue gli esempi dei pattern e
-  confronta l'output con quello stampato; controlla anche che le righe di codice non superino i 52 caratteri (la
-  larghezza della colonna del codice)
+- Parte III, refactoring e bad smell: `refactoring_regole.tex` (che cos'è e che cosa non è refactoring, il debito
+  tecnico), `refactoring_smell.tex` (le cinque famiglie di bad smell e, per ogni smell, come si riconosce e quali
+  refactoring lo curano), `refactoring_catalogo.tex` (i refactoring del corso, una voce per riga con il prima e il dopo
+  disegnati), `refactoring_esempi.tex` (Extract Method, Replace Conditional with Polymorphism e Hide Delegate: programmi
+  completi che stampano lo stesso output prima e dopo il refactoring)
+- Parte IV, processi e Scrum: `processi_modelli.tex` (processo e modello di processo, gli otto criteri di valutazione,
+  la cascata, Edit-Compile-Test, il confronto ragionato fra i tre modelli), `scrum.tex` (metodi agili e Manifesto,
+  il quadro di Scrum, lo sprint, ruoli, cerimonie, artefatti, la Scrum Guide 2020), `scrum_storie.tex` (storie utente,
+  criteri di accettazione e Given/When/Then, story point e ore, come leggere un burndown, le trappole più comuni)
+- `cheatsheet/verifica_listati.py` — compila tutti i casi con Java 21, compila ed esegue gli esempi dei pattern e dei
+  refactoring e confronta l'output con quello stampato (ignorando gli avvisi «Picked up …» che la JVM scrive quando
+  trova opzioni nell'ambiente); controlla anche che le righe di codice non superino i 52 caratteri (la larghezza della
+  colonna del codice)
 
 ## Come ricompilare
 Serve una distribuzione LaTeX con **LuaLaTeX** (il template usa `fontspec` e `luacode`)

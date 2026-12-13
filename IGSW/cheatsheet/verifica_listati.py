@@ -21,6 +21,8 @@ import tempfile
 
 QUI = os.path.dirname(os.path.abspath(__file__))
 IMPORT = 'import java.util.*;\nimport java.time.*;\n'
+# la JVM annuncia su stderr le opzioni prese dall'ambiente: non fanno parte dell'output
+RUMORE = ('Picked up JAVA_TOOL_OPTIONS', 'Picked up _JAVA_OPTIONS', 'Picked up JDK_JAVA_OPTIONS')
 LISTATO = re.compile(r'\\begin\{lstlisting\}\[([^\]]*)\]\n(.*?)\\end\{lstlisting\}', re.S)
 AMBIENTE = re.compile(r'\\begin\{(caso|struttura|programma)\}(?:\[[^\]]*\])?\{([^}]*)\}(.*?)\\end\{\1\}', re.S)
 MAX_RIGA = 52
@@ -40,7 +42,7 @@ def file_di(codice, nome_predefinito):
 def compila(cartella, nomi_file):
     esito = subprocess.run(['javac', '-encoding', 'UTF-8', '-Xlint:none', '-nowarn', '-d', cartella] + nomi_file,
                            cwd=cartella, capture_output=True, text=True)
-    errori = [r for r in esito.stderr.split('\n') if not r.startswith('Picked up JAVA_TOOL_OPTIONS')]
+    errori = [r for r in esito.stderr.split('\n') if not r.startswith(RUMORE)]
     return esito.returncode == 0, '\n'.join(errori)
 
 
@@ -80,9 +82,8 @@ def esegui_terminale(cartella, terminale):
         if comando.startswith('javac'):
             continue                      # già compilato
         esito = subprocess.run(comando, shell=True, cwd=cartella, capture_output=True, text=True)
-        # la JVM può annunciare su stderr le opzioni prese da JAVA_TOOL_OPTIONS: non fa parte dell'output
         ottenuto = [r for r in (esito.stdout + esito.stderr).rstrip('\n').split('\n')
-                    if not r.startswith('Picked up JAVA_TOOL_OPTIONS')]
+                    if not r.startswith(RUMORE)]
         if not confronta(atteso, ottenuto):
             differenze.append(f'«{comando}»:\n  atteso:   {atteso}\n  ottenuto: {ottenuto}')
     return differenze
