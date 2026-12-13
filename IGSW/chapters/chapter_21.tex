@@ -1,0 +1,1058 @@
+\chapter{Refactoring e bad smell}
+\label{cap:refactoring}
+\emergencystretch=2.5em
+
+Il software non si scrive una volta sola. Dopo la consegna arrivano correzioni, nuove funzionalità, scadenze strette,
+e il codice che all'inizio era ordinato si riempie di metodi troppo lunghi, copie, classi che fanno di tutto. Il
+\textbf{refactoring} è la tecnica per rimettere ordine \textbf{senza cambiare ciò che il programma fa}: piccole
+trasformazioni, una alla volta, ciascuna sicura. I \textbf{bad smell} (\guillemotleft cattivi odori\guillemotright\ del
+codice) sono i sintomi che dicono dove intervenire. Il capitolo segue la lezione \textit{Refactoring (and Bad Smells)}:
+la definizione e il libro di Fowler, le famiglie di bad smell e il \textbf{debito tecnico}, il ciclo del refactoring e
+il ruolo dei test, i refactoring più comuni e un catalogo di bad smell con la cura per ciascuno.
+
+Gli esempi di codice sono stati compilati ed eseguiti con Java~21: gli output riportati sono quelli reali. Per
+controllare che un refactoring non abbia cambiato il comportamento si confronta l'output del programma prima e dopo,
+con \texttt{diff}.
+
+% Nomi dei bad smell e dei refactoring, come nelle slide: due caratteri e due colori diversi
+\newcommand{\badsmell}[1]{\textcolor{swred!85!black}{\textbf{#1}}}
+\newcommand{\rfct}[1]{\textcolor{swblue!85!black}{\textit{#1}}}
+
+% ============================================================
+\section{Dove siamo nel processo}
+
+\waterfallbar{6}
+
+Nel Capitolo~2 si è visto che la \textbf{manutenzione} è la voce di costo principale del software, circa due terzi del
+totale, e che conviene progettare pensando al cambiamento. Il refactoring è lo strumento con cui il codice resta
+modificabile mentre cambia: nella cascata appartiene alla manutenzione, ma nella pratica (e nei processi agili del
+prossimo capitolo) si fa di continuo, un poco alla volta, mentre si sviluppa. Si appoggia su molto di quanto visto
+finora: i principi di progettazione del Capitolo~10 (coesione, accoppiamento, Legge di Demetra), i design pattern del
+Capitolo~15, e soprattutto i test di unità del Capitolo~20, senza i quali non si potrebbe sapere se il comportamento è
+rimasto lo stesso.
+
+% ============================================================
+\section{Che cos'è il refactoring}
+
+\dfn{Refactoring}{
+  \textbf{Refactoring} (sostantivo): una modifica alla \textbf{struttura interna} del software, fatta per renderlo più
+  facile da capire e meno costoso da modificare, \textbf{senza cambiarne il comportamento osservabile}.
+
+  \smallskip
+  \textbf{Fare refactoring} (verbo, \textit{to refactor}): ristrutturare il software applicando una serie di
+  refactoring, senza cambiarne il comportamento osservabile. \hfill --- Martin Fowler}
+
+Il comportamento osservabile è ciò che vede chi usa il programma: gli output, i valori restituiti, gli effetti sui
+file e sui database. Tutto il resto (nomi, metodi, classi, il modo in cui il lavoro è diviso) può cambiare.
+
+\subsection{Un primo esempio: rinominare}
+
+Il refactoring più semplice, e forse il più utile, è dare alle variabili, ai metodi e alle classi un nome che dica che
+cosa contengono o che cosa fanno. Ecco l'esempio delle slide, dentro un programma completo:
+
+\begin{lstlisting}[style=java, name=Noleggi.java]
+public class Noleggi {
+    static int numberOfRentals() { return 7; }
+    static int numberOfDaysSinceStart() { return 2; }
+
+    public static void main(String[] args) {
+        // prima del refactoring
+        int n = numberOfRentals();
+        int n2 = numberOfDaysSinceStart();
+        double number = n / n2;
+
+        // dopo: stessi calcoli, nomi che dicono che cosa contengono
+        int numberOfRentals = numberOfRentals();
+        int numberOfDays = numberOfDaysSinceStart();
+        double averageRentalsPerDay = numberOfRentals / numberOfDays;
+
+        System.out.println("prima: " + number);
+        System.out.println("dopo:  " + averageRentalsPerDay);
+    }
+}
+\end{lstlisting}
+
+\begin{lstlisting}[style=shell, name=Terminale]
+$ javac Noleggi.java && java Noleggi
+prima: 3.0
+dopo:  3.0
+\end{lstlisting}
+
+\begin{itemize}
+  \item \code{n}, \code{n2} e \code{number} non dicono nulla; \code{numberOfRentals}, \code{numberOfDays} e
+        \code{averageRentalsPerDay} si leggono da soli. Il risultato è lo stesso: il comportamento è preservato.
+  \item Una variabile locale può avere lo stesso nome di un metodo (\code{int numberOfRentals = numberOfRentals();}):
+        in Java variabili e metodi stanno in spazi dei nomi diversi.
+  \item Nelle slide l'ultima riga è scritta \code{numberOfRentals / numberOfDays()}, con le parentesi: così è la
+        chiamata a un metodo che non esiste, e \texttt{javac} si ferma con \texttt{error: cannot find symbol \ldots{}
+        method numberOfDays()}. Va usata la variabile, senza parentesi.
+  \item Entrambe le versioni stampano \texttt{3.0}, non \texttt{3.5}: \code{7 / 2} è una divisione fra due
+        \code{int}, quindi intera, e il risultato viene convertito in \code{double} solo dopo. Il refactoring ha
+        conservato anche questo difetto, ed è giusto così: correggerlo (per esempio con
+        \code{(double) numberOfRentals / numberOfDays}) \textbf{cambia il comportamento}, quindi è una correzione da
+        fare a parte, con il suo test, non un refactoring.
+\end{itemize}
+
+\subsection{Il libro di Fowler}
+
+Il riferimento è \textit{Refactoring: Improving the Design of Existing Code} di Martin Fowler (con Kent Beck e altri),
+Addison-Wesley, 1999: uno dei libri che fanno parte della formazione di base di un informatico. È soprattutto un
+\textbf{catalogo di piccole trasformazioni} che si possono applicare al codice, ciascuna con motivazione, spiegazione,
+varianti ed esempi: per esempio \rfct{Extract Interface}, \rfct{Move Method}, \rfct{Pull Up Constructor Body}. Spesso i
+refactoring vanno \textbf{a coppie}, uno il contrario dell'altro: \rfct{Replace Inheritance with Delegation} e
+\rfct{Replace Delegation with Inheritance}.
+
+Il libro contiene:
+
+\begin{itemize}
+  \item \textbf{22 bad smell}, cioè le cose a cui fare attenzione, una specie di \guillemotleft anti-pattern\guillemotright;
+  \item \textbf{72 refactoring}, cioè che cosa fare quando li si trova.
+\end{itemize}
+
+Come nelle slide, in questo capitolo i nomi dei bad smell sono scritti così: \badsmell{Long Method}; quelli dei
+refactoring così: \rfct{Extract Method}. Come per il catalogo dei design pattern della GoF (Capitolo~15), le voci si
+sovrappongono in parte e i confini fra un'idea e l'altra a volte sfumano.
+
+\info{La seconda edizione (oltre le slide)}{
+  Nel 2018 Fowler ha pubblicato una seconda edizione, con gli esempi in JavaScript. Alcuni nomi sono cambiati: il
+  bad smell \badsmell{Long Method} è diventato \badsmell{Long Function}, \badsmell{Switch Statements} è diventato
+  \badsmell{Repeated Switches}, il refactoring \rfct{Replace Parameter with Method} è diventato \rfct{Replace Parameter
+  with Query}. Il catalogo aggiornato è su \url{https://refactoring.com/catalog/}.}
+
+% ============================================================
+\section{I bad smell}
+
+I \textbf{code smell} sono indizi di problemi di progettazione nel sistema; le tecniche di refactoring li eliminano.
+La maggior parte dei refactoring è piuttosto semplice, e oggi gli IDE li sanno applicare in modo automatico. Sia di
+smell sia di refactoring se ne \guillemotleft scoprono\guillemotright\ di continuo, quindi l'elenco dei nomi è lungo: se
+ne vedrà un sottoinsieme. Due buoni siti di consultazione sono \url{https://refactoring.com/} (di Fowler) e
+\url{https://refactoring.guru/}.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+  \node[card=swred, text width=3.4cm, align=center, font=\small] (sporco) at (0,0)
+    {\textbf{Codice sporco}\\con bad smell};
+  \node[card=swteal, text width=3.4cm, align=center, font=\small] (pulito) at (8,0)
+    {\textbf{Codice pulito}};
+  \draw[flow, draw=swblue] (sporco.east) -- node[above, font=\small\bfseries, text=swblue]{refactoring}
+    node[below, font=\scriptsize, text=black!70]{comportamento invariato} (pulito.west);
+  \draw[feedback, draw=swgray] (pulito.south) -- ++(0,-0.9) -| node[pos=0.25, below, font=\scriptsize, text=black!70]
+    {nuove funzionalità, correzioni, scadenze: gli odori tornano} (sporco.south);
+\end{tikzpicture}
+\caption{Il ciclo di lavoro tipico (l'immagine delle slide viene da refactoring.guru).}
+\end{figure}
+
+\subsection{Le cinque famiglie}
+
+Seguendo refactoring.guru, le slide raggruppano i bad smell in cinque famiglie.
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.0cm}>{\raggedright\arraybackslash}p{6.6cm}
+                >{\raggedright\arraybackslash}p{5.2cm}@{}}
+  \toprule
+  \textbf{Famiglia} & \textbf{Che cosa li accomuna} & \textbf{Bad smell} \\ \midrule
+  \textbf{Bloaters}\newline (che gonfiano) & codice, metodi e classi cresciuti tanto da essere difficili da usare;
+    non compaiono subito, si \textbf{accumulano nel tempo}, soprattutto se nessuno si impegna a eliminarli &
+    \badsmell{Long Method}, \badsmell{Large Class}, \badsmell{Primitive Obsession}, \badsmell{Long Parameter List},
+    \badsmell{Data Clumps} \\
+  \textbf{Object-Orientation Abusers} & applicazioni \textbf{incomplete o scorrette} dei principi della
+    programmazione a oggetti & \badsmell{Alternative Classes with Different Interfaces}, \badsmell{Refused Bequest},
+    \badsmell{Switch Statements}, \badsmell{Temporary Field} \\
+  \textbf{Change Preventers} (che ostacolano il cambiamento) & per cambiare una cosa in un punto bisogna cambiarne
+    molte altre altrove: lo sviluppo diventa complicato e costoso & \badsmell{Divergent Change},
+    \badsmell{Parallel Inheritance Hierarchies}, \badsmell{Shotgun Surgery} \\
+  \textbf{Dispensables} (superflui) & qualcosa di inutile, la cui assenza renderebbe il codice più pulito,
+    efficiente e facile da capire & \badsmell{Comments}, \badsmell{Duplicate Code}, \badsmell{Data Class},
+    \badsmell{Dead Code}, \badsmell{Lazy Class}, \badsmell{Speculative Generality} \\
+  \textbf{Couplers} (che accoppiano) & accoppiamento eccessivo fra classi, oppure ciò che succede quando lo si
+    sostituisce con una delega eccessiva & \badsmell{Feature Envy}, \badsmell{Incomplete Library Class},
+    \badsmell{Message Chains}, \badsmell{Middle Man} \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+Più avanti (Sezione~\ref{sec:catalogo-smell}) i bad smell che le slide descrivono uno per uno, con la cura per
+ciascuno. Quelli che le slide elencano soltanto si possono riassumere così:
+
+\begin{itemize}
+  \item \badsmell{Alternative Classes with Different Interfaces}: due classi fanno la stessa cosa ma con metodi dai
+        nomi diversi; si rinominano e si spostano i metodi finché le interfacce coincidono (ed eventualmente si estrae
+        una superclasse comune).
+  \item \badsmell{Refused Bequest} (eredità rifiutata): una sottoclasse usa solo una piccola parte di ciò che eredita,
+        o lo ridefinisce per disattivarlo; spesso l'ereditarietà è sbagliata e va sostituita con la delega.
+  \item \badsmell{Comments}: commenti fitti usati come \guillemotleft deodorante\guillemotright\ per codice poco
+        chiaro; spesso basta estrarre un metodo con un buon nome, e il commento non serve più.
+  \item \badsmell{Data Class}: una classe con soli campi, getter e setter, e nessun comportamento; il comportamento che
+        lavora su quei dati sta altrove e va spostato lì.
+  \item \badsmell{Dead Code}: codice che non viene più eseguito (una variabile, un parametro, un metodo, un ramo mai
+        raggiunto); si cancella, tanto il controllo delle versioni lo conserva.
+  \item \badsmell{Incomplete Library Class}: una libreria non offre ciò che serve e non la si può modificare; si
+        aggiungono i metodi mancanti in una classe propria che la estende o la avvolge.
+\end{itemize}
+
+% ============================================================
+\section{Bad smell e debito tecnico}
+
+\dfn{Debito tecnico}{
+  Si accumula \textbf{debito tecnico} ogni volta che il codice soddisfa i requisiti funzionali ma è
+  \textbf{subottimale}, scritto in fretta e \guillemotleft alla buona\guillemotright: codice con bad smell, algoritmi
+  inefficienti, progettazione approssimativa.}
+
+Il debito si può individuare durante la revisione del codice (\textit{code review}) e si annota come \texttt{TODO} o
+come nuova segnalazione nell'\textit{issue tracker}. Capirlo, misurarlo e comunicarlo è un tema centrale
+nell'industria del software.
+
+\subsection{L'analogia con il debito}
+
+Il debito è sempre un male? Nella realtà si deve consegnare codice che funziona, e il termine viene proprio da qui.
+
+\begin{quote}
+\itshape
+Consegnare codice scritto per la prima volta è come indebitarsi. Un po' di debito accelera lo sviluppo, purché venga
+ripagato presto con una riscrittura: il pericolo è quando il debito non viene ripagato. Ogni minuto passato su codice
+non del tutto giusto conta come interesse su quel debito.
+\par\upshape\hfill --- Ward Cunningham
+\end{quote}
+
+Come con un prestito, le domande da farsi sono tre: ci si può permettere di fare a meno del debito? Ci si possono
+permettere gli interessi? Si riesce a tenere debito e interessi sotto controllo?
+
+\subsection{Debito strategico e debito involontario}
+
+La definizione originale di Cunningham considerava solo il debito \textbf{intenzionale}; ma il debito può essere
+\guillemotleft pianificato\guillemotright\ oppure \guillemotleft trovato per strada\guillemotright, e in entrambi i
+casi la scelta di tenerlo può essere strategica (\guillemotleft consegniamo ora, ai problemi penseremo
+dopo\guillemotright).
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{7.3cm}>{\raggedright\arraybackslash}p{7.3cm}@{}}
+  \toprule
+  \textbf{Intenzionale, strategico} & \textbf{Non intenzionale, non strategico} \\ \midrule
+  progettazione non modulare & bad smell \\
+  implementazione volutamente troppo semplice o troppo complessa & \textit{memory leak} \\
+  indifferenza alle prestazioni & copertura dei test insufficiente \\
+  mancanza di generalità o di estendibilità & implementazione complessa senza volerlo \\
+  mancanza di scalabilità & architettura rigida e fragile \\
+  & colli di bottiglia di prestazioni o scalabilità \\
+  & codice approssimativo o difficile da mantenere \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+Il debito si accumula anche senza volerlo, perché nessun processo di sviluppo è perfetto. Le conseguenze di un debito
+eccessivo sono:
+
+\begin{itemize}
+  \item troppo tempo speso a \guillemotleft pagare gli interessi\guillemotright;
+  \item imprevedibilità nella pianificazione, e quindi più rischio per chi investe nel progetto;
+  \item lavoro futuro più lento;
+  \item più difetti, e più costosi da correggere;
+  \item sviluppatori frustrati e scontenti.
+\end{itemize}
+
+\subsection{Misurare il debito tecnico}
+
+Alcuni strumenti per la qualità del codice, come \textbf{SonarQube}, analizzano un repository e stimano il debito
+tecnico accumulato, espresso nel \textbf{tempo} che servirebbe per ripagarlo.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.78\linewidth]{sonarqube_struts_debito}
+\caption{Il riepilogo di SonarQube per Apache Struts~2 (immagine delle slide). Le frecce indicano il debito
+tecnico: 164 giorni in tutto il progetto, con 6,9 mila code smell; il codice nuovo degli ultimi 30 giorni ha aggiunto
+30 minuti di debito e un solo code smell. Il \textit{quality gate} fallisce per un altro motivo: la copertura dei test
+sul codice nuovo è dello 0\% invece dell'80\% richiesto.}
+\end{figure}
+
+% ============================================================
+\section{Correggere i bad smell con il refactoring}
+
+La metafora di fondo è questa: si parte da un codice esistente e lo si migliora, cambiandone la struttura interna (nel
+piccolo e nel medio) ma \textbf{conservandone la semantica}. Si riorganizzano i \guillemotleft fattori\guillemotright\
+(da qui il nome) ma si ottiene lo stesso \guillemotleft prodotto\guillemotright. L'obiettivo è migliorare il codice in
+modo significativo, per esempio:
+
+\begin{itemize}
+  \item ridurre il codice quasi duplicato;
+  \item aumentare la coesione e ridurre l'accoppiamento (Capitolo~10);
+  \item migliorare la parametrizzazione, la comprensibilità, la manutenibilità, la flessibilità, l'astrazione,
+        l'efficienza.
+\end{itemize}
+
+\subsection{Il ciclo del refactoring}
+
+Con un programma funzionante, lo schema di base si ripete:
+
+\begin{enumerate}
+  \item scegliere il bad smell \textbf{peggiore};
+  \item scegliere un refactoring che lo elimini;
+  \item applicarlo.
+\end{enumerate}
+
+A ogni giro si sceglie un refactoring che migliora il codice; il comportamento del programma non cambia, quindi il
+programma resta sempre \textbf{funzionante}. La parte più difficile è riconoscere lo smell. All'inizio conviene partire
+dalle cose facili (spezzare i metodi lunghi, rinominare per chiarezza): così i problemi rimanenti diventano più facili
+da vedere e da risolvere.
+
+\subsection{Refactoring e test di unità}
+
+Il refactoring dipende fortemente da una buona \textbf{suite di test di unità} (Capitolo~20). Con i test si
+ristruttura, poi si eseguono i test automatici per verificare che il comportamento sia davvero rimasto lo stesso.
+Senza buoni test gli sviluppatori evitano di fare refactoring, per paura di rompere qualcosa.
+
+\begin{center}
+\begin{tikzpicture}
+  \node[card=swgreen, align=center, font=\small, minimum width=2.6cm] (verde) at (0,0) {test verdi};
+  \node[card=swblue, align=center, font=\small, minimum width=2.6cm] (passo) at (4.2,0) {un piccolo\\refactoring};
+  \node[card=swgreen, align=center, font=\small, minimum width=2.6cm] (ancora) at (8.4,0) {test ancora\\verdi?};
+  \draw[flow] (verde) -- (passo);
+  \draw[flow] (passo) -- (ancora);
+  \draw[flow, draw=swgreen] (ancora.north) -- ++(0,0.55) -| node[pos=0.25, above, font=\scriptsize]{sì: passo successivo}
+    (passo.north);
+  \draw[feedback] (ancora.south) -- ++(0,-0.55) -| node[pos=0.25, below, font=\scriptsize]{no: si annulla l'ultimo passo
+    (è piccolo) e si riprova} (passo.south);
+\end{tikzpicture}
+\end{center}
+
+Il passo è piccolo proprio perché, se un test fallisce, sia facile capire che cosa è andato storto e tornare indietro
+(con il controllo delle versioni del Capitolo~18, basta scartare l'ultima modifica).
+
+\subsection{Perché fare refactoring}
+
+La realtà è che è difficilissimo azzeccare il progetto \guillemotleft giusto\guillemotright\ al primo colpo: è difficile
+capire fino in fondo il dominio del problema e i requisiti degli utenti (anche quando li capiscono loro), è difficile
+sapere come evolverà il sistema fra qualche anno; il progetto originale spesso non basta, e col tempo il sistema
+diventa fragile e sempre più difficile da cambiare. Il refactoring aiuta a:
+
+\begin{itemize}
+  \item manipolare il codice in un ambiente sicuro, perché il comportamento è preservato;
+  \item ricreare una situazione in cui l'evoluzione è di nuovo possibile;
+  \item capire il codice esistente.
+\end{itemize}
+
+Inoltre:
+
+\begin{itemize}
+  \item \textbf{migliora il progetto del software}: senza refactoring il progetto si degrada, e il codice progettato
+        male di solito ha bisogno di più codice per fare le stesse cose, spesso perché fa la stessa cosa in punti
+        diversi;
+  \item \textbf{rende il software più facile da capire}: quasi sempre, prima o poi, qualcun altro dovrà leggere il
+        nostro codice;
+  \item \textbf{aiuta a trovare i difetti}, perché per ristrutturare il codice bisogna capirlo davvero;
+  \item \textbf{aiuta a programmare più in fretta}, perché si lavora su un codice che si lascia cambiare.
+\end{itemize}
+
+% ============================================================
+\section{Refactoring tipici}
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{4.4cm}>{\raggedright\arraybackslash}p{5.2cm}
+                >{\raggedright\arraybackslash}p{4.4cm}@{}}
+  \toprule
+  \textbf{Sulle classi} & \textbf{Sui metodi} & \textbf{Sugli attributi} \\ \midrule
+  aggiungere una (sotto)classe alla gerarchia & aggiungere un metodo a una classe & aggiungere una variabile a una
+    classe \\
+  rinominare una classe & rinominare un metodo & rinominare una variabile \\
+  eliminare una classe & eliminare un metodo & eliminare una variabile \\
+  estrarre una classe (\rfct{Extract Class}) & spostare un metodo verso le sottoclassi & spostare una variabile
+    verso le sottoclassi \\
+  & spostare un metodo verso la superclasse & spostare una variabile verso la superclasse \\
+  & aggiungere un parametro a un metodo & creare i metodi di accesso \\
+  & spostare un metodo in un'altra classe (\rfct{Move Method}) & rendere astratta una variabile \\
+  & estrarre del codice in un nuovo metodo (\rfct{Extract Method}) & \\
+  & sostituire un parametro con un metodo & \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+\info{Il refactoring negli IDE (oltre le slide)}{
+  Gli IDE applicano da soli i refactoring più comuni, aggiornando tutti i punti in cui un nome è usato. In IntelliJ
+  IDEA sono nel menu \textit{Refactor}: \textit{Rename} (\texttt{Maiusc+F6}), \textit{Extract Method}
+  (\texttt{Ctrl+Alt+M}), \textit{Extract Variable} (\texttt{Ctrl+Alt+V}), \textit{Inline} (\texttt{Ctrl+Alt+N}),
+  \textit{Move} (\texttt{F6}), \textit{Change Signature} (\texttt{Ctrl+F6}), \textit{Pull Members Up} e \textit{Push
+  Members Down}. In VS Code, \texttt{F2} rinomina e \texttt{Ctrl+Maiusc+R} mostra i refactoring disponibili.}
+
+\subsection{Extract Method}
+
+Un frammento di codice si può raggruppare? Lo si sposta in un \textbf{metodo nuovo}, con un nome che ne spieghi lo
+scopo, e al suo posto si mette la chiamata. È il refactoring più usato: è la cura per i metodi lunghi, e spesso
+sostituisce un commento (qui \code{//print details}) con un nome. L'esempio delle slide, in una classe completa:
+
+\begin{lstlisting}[style=java, name=Debitore.java (prima)]
+public class Debitore {
+    private final String _name;
+    private final double[] _orders;
+
+    public Debitore(String name, double[] orders) {
+        _name = name;
+        _orders = orders;
+    }
+
+    void printBanner() {
+        System.out.println("*************************");
+        System.out.println("***** Customer Owes *****");
+        System.out.println("*************************");
+    }
+
+    double getOutstanding() {
+        double result = 0;
+        for (double o : _orders) result += o;
+        return result;
+    }
+
+    void printOwing() {
+        printBanner();
+        //print details
+        System.out.println ("name:       " + _name);
+        System.out.println ("amount      " + getOutstanding());
+    }
+}
+\end{lstlisting}
+
+Dopo il refactoring delle slide, \code{printOwing} delega la stampa dei dettagli a \code{printDetails}, che riceve
+l'importo come parametro:
+
+\begin{lstlisting}[style=java, name=Debitore.java (dopo il refactoring delle slide)]
+    void printOwing() {
+        printBanner();
+        printDetails(getOutstanding());
+    }
+
+    void printDetails (double outstanding) {
+        System.out.println ("name: " + _name);
+        System.out.println ("amount " + outstanding);
+    }
+\end{lstlisting}
+
+Il comportamento è davvero lo stesso? Lo si controlla con lo stesso programma principale (un \code{Debitore} di nome
+Rossi con due ordini, da 120 e 230 euro), compilato una volta con ciascuna versione della classe, confrontando gli
+output con \texttt{diff}:
+
+\begin{lstlisting}[style=shell, name=Terminale]
+$ java -cp prima Main > prima.txt
+$ java -cp slide Main > slide.txt
+$ cat prima.txt
+*************************
+***** Customer Owes *****
+*************************
+name:       Rossi
+amount      350.0
+$ diff prima.txt slide.txt
+4,5c4,5
+< name:       Rossi
+< amount      350.0
+---
+> name: Rossi
+> amount 350.0
+\end{lstlisting}
+
+Le righe 4 e 5 sono diverse: nelle slide le stringhe del metodo estratto (\code{"name: "}, \code{"amount "}) hanno
+perso gli spazi di allineamento dell'originale. È una differenza piccola, ma l'output è cambiato, e quindi, a rigore,
+questo \textbf{non è un refactoring}. Un test che confrontasse l'output (o un programma che lo leggesse, colonna per
+colonna) se ne accorgerebbe. Basta copiare le istruzioni \textbf{così come sono}:
+
+\begin{lstlisting}[style=java, name=Debitore.java (dopo)]
+    void printOwing() {
+        printBanner();
+        printDetails(getOutstanding());
+    }
+
+    void printDetails(double outstanding) {
+        System.out.println("name:       " + _name);
+        System.out.println("amount      " + outstanding);
+    }
+\end{lstlisting}
+
+\begin{lstlisting}[style=shell, name=Terminale]
+$ java -cp dopo Main > dopo.txt
+$ diff prima.txt dopo.txt
+$ echo $?
+0
+\end{lstlisting}
+
+Ora \texttt{diff} non stampa nulla ed esce con codice~0: i due output sono identici. Confrontare l'output di un programma
+prima e dopo una modifica è la forma più rudimentale di test di regressione; in un progetto vero si scrivono test di
+unità come quelli del Capitolo~20, che controllano i valori restituiti e gli effetti dei metodi.
+
+\subsection{Push Down Method e Pull Up Method}
+
+\begin{itemize}
+  \item \textbf{Spostare un metodo verso il basso} (nelle slide \textit{Push method down}, nel catalogo
+        \rfct{Push Down Method}): un comportamento della superclasse interessa solo alcune sottoclassi; lo si sposta in
+        quelle sottoclassi.
+  \item \textbf{Spostare un metodo verso l'alto} (nelle slide \textit{Push method up}, nel catalogo
+        \rfct{Pull Up Method}): più sottoclassi hanno metodi che producono lo stesso risultato; li si sostituisce con un
+        unico metodo nella superclasse.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+  % Push Down Method
+  \node[font=\scriptsize\bfseries] at (2.0,1.5) {Push Down Method};
+  \umlclass[2.0cm]{e1}{(2.0,0.5)}{Employee}{}{getQuota}
+  \node[classe1=1.8cm] (s1) at (0.8,-1.2) {Salesman};
+  \node[classe1=1.8cm] (g1) at (3.2,-1.2) {Engineer};
+  \coordinate (k1) at ($(s1.north)+(0,0.35)$);
+  \draw[line width=0.7pt, draw=black!80] (s1.north) -- (k1) -| (g1.north);
+  \draw[gen] (k1 -| e1.south) -- (e1.south);
+  \node[font=\Large] at (4.8,-0.3) {$\Rightarrow$};
+  \node[classe1=2.0cm] (e2) at (7.6,0.5) {Employee};
+  \umlclass[1.8cm]{s2}{(6.4,-1.3)}{Salesman}{}{getQuota}
+  \node[classe1=1.8cm] (g2) at (8.8,-1.2) {Engineer};
+  \coordinate (k2) at ($(s2.north)+(0,0.3)$);
+  \draw[line width=0.7pt, draw=black!80] (s2.north) -- (k2) -| (g2.north);
+  \draw[gen] (k2 -| e2.south) -- (e2.south);
+
+  % Pull Up Method
+  \node[font=\scriptsize\bfseries] at (2.0,-3.0) {Pull Up Method};
+  \node[classe1=2.0cm] (e3) at (2.0,-3.9) {Employee};
+  \umlclass[1.8cm]{s3}{(0.8,-5.7)}{Salesman}{}{getName}
+  \umlclass[1.8cm]{g3}{(3.2,-5.7)}{Engineer}{}{getName}
+  \coordinate (k3) at ($(s3.north)+(0,0.3)$);
+  \draw[line width=0.7pt, draw=black!80] (s3.north) -- (k3) -| (g3.north);
+  \draw[gen] (k3 -| e3.south) -- (e3.south);
+  \node[font=\Large] at (4.8,-4.8) {$\Rightarrow$};
+  \umlclass[2.0cm]{e4}{(7.6,-4.0)}{Employee}{}{getName}
+  \node[classe1=1.8cm] (s4) at (6.4,-5.75) {Salesman};
+  \node[classe1=1.8cm] (g4) at (8.8,-5.75) {Engineer};
+  \coordinate (k4) at ($(s4.north)+(0,0.35)$);
+  \draw[line width=0.7pt, draw=black!80] (s4.north) -- (k4) -| (g4.north);
+  \draw[gen] (k4 -| e4.south) -- (e4.south);
+\end{tikzpicture}
+\caption{I due spostamenti lungo la gerarchia, come nelle slide: \code{getQuota} (la quota di vendita) interessa solo
+ai venditori e scende in \code{Salesman}; \code{getName}, identico nelle due sottoclassi, sale in \code{Employee}.}
+\end{figure}
+
+\subsection{Add Parameter}
+
+Un metodo ha bisogno di più informazioni da chi lo chiama: gli si aggiunge un \textbf{parametro} per un oggetto che
+possa passargliele (\rfct{Add Parameter}). Nell'esempio delle slide \code{getContact()} di un cliente diventa
+\code{getContact(Date)}, per esempio per ottenere il contatto valido a una certa data.
+
+\begin{center}
+\begin{tikzpicture}
+  \umlclass[2.6cm]{c1}{(0,0)}{Customer}{}{getContact()}
+  \node[font=\Large] at (2.6,0) {$\Rightarrow$};
+  \umlclass[2.6cm]{c2}{(5.2,0)}{Customer}{}{getContact(:Date)}
+\end{tikzpicture}
+\end{center}
+
+Il refactoring opposto, \rfct{Remove Parameter}, elimina un parametro che non serve più. Aggiungere un parametro
+cambia però la firma del metodo, e quindi tutte le chiamate: proprio il genere di modifica in cui l'IDE è prezioso.
+
+\subsection{Replace Parameter with Method}
+
+Un oggetto chiama un metodo e passa il risultato come parametro a un altro metodo; ma il destinatario potrebbe
+chiamare quel metodo da solo. Allora si elimina il parametro, e il destinatario lo calcola. Ecco il frammento delle
+slide in una classe completa:
+
+\begin{lstlisting}[style=java, name=Ordine.java (prima)]
+public class Ordine {
+    private final int _quantity;
+    private final int _itemPrice;
+
+    public Ordine(int quantity, int itemPrice) {
+        _quantity = quantity;
+        _itemPrice = itemPrice;
+    }
+
+    public double getPrice() {
+        int basePrice = _quantity * _itemPrice;
+        int discountLevel = getDiscountLevel();
+        double finalPrice = discountedPrice(basePrice, discountLevel);
+        return finalPrice;
+    }
+
+    private int getDiscountLevel() {
+        return (_quantity > 100) ? 2 : 1;
+    }
+
+    private double discountedPrice(int basePrice, int discountLevel) {
+        if (discountLevel == 2) return basePrice * 0.90;   // sconto del 10%
+        else return basePrice * 0.95;                      // sconto del 5%
+    }
+}
+\end{lstlisting}
+
+\code{discountedPrice} sta nella stessa classe di \code{getDiscountLevel}, quindi può chiamarlo da sé:
+
+\begin{lstlisting}[style=java, name=Ordine.java (dopo)]
+    public double getPrice() {
+        int basePrice = _quantity * _itemPrice;
+        double finalPrice = discountedPrice(basePrice);
+        return finalPrice;
+    }
+
+    private double discountedPrice(int basePrice) {
+        if (getDiscountLevel() == 2) return basePrice * 0.90;
+        else return basePrice * 0.95;
+    }
+\end{lstlisting}
+
+\begin{lstlisting}[style=shell, name=Terminale]
+$ java -cp prima Main > prima.txt      # ordini da 50 e da 150 pezzi a 20 euro
+$ java -cp dopo Main > dopo.txt
+$ cat prima.txt
+950.0
+2700.0
+$ diff prima.txt dopo.txt && echo "stesso output"
+stesso output
+\end{lstlisting}
+
+Meno parametri vuol dire chiamate più semplici, e meno occasioni di passare il valore sbagliato. Come si vedrà, è anche
+uno dei rimedi per le liste di parametri troppo lunghe.
+
+% ============================================================
+\section{Un catalogo di bad smell}
+\label{sec:catalogo-smell}
+
+Le slide descrivono una serie di bad smell, ripresi da refactoring.guru e dal libro di Fowler. Qui sono raggruppati
+per famiglia; per ciascuno, il sintomo e i refactoring che lo curano. Per esercitarsi a riconoscerli, le slide
+segnalano un piccolo progetto Java pieno di smell, preparato per un laboratorio:
+\url{https://github.com/nerdschoolbergen/code-smells}.
+
+% ------------------------------------------------------------
+\subsection{Bloaters}
+
+\Needspace{6\baselineskip}
+\noindent\badsmell{Long Method} (metodo lungo). Più una procedura è lunga, più è difficile da capire; i programmi a
+oggetti vivono meglio, e più a lungo, con metodi brevi. Quasi sempre, per accorciare un metodo basta
+\rfct{Extract Method}. Se estraendo un metodo ci si ritrova a passargli molti parametri, spesso conviene creare una
+nuova classe che li racchiuda.
+
+\Needspace{6\baselineskip}
+\noindent\badsmell{Large Class} (classe troppo grande). Quando una classe cerca di fare troppo, di solito lo si vede
+dalle troppe variabili d'istanza; e dove ci sono troppe variabili, il codice duplicato non è lontano. Anche una classe
+con troppo codice è terreno fertile per le duplicazioni. In entrambi i casi funzionano \rfct{Extract Class} e
+\rfct{Extract Subclass}. (È la God Class del Capitolo~10.)
+
+\Needspace{6\baselineskip}
+\noindent\badsmell{Long Parameter List} (lista di parametri lunga). Un tempo si passava tutto come parametro, ed era
+meglio dei dati globali. Con gli oggetti non serve passare tutto ciò di cui il metodo ha bisogno: basta passargli
+abbastanza perché possa procurarselo. Le liste lunghe sono difficili da capire, incoerenti, scomode da usare, e
+cambiano di continuo man mano che servono altri dati. I rimedi:
+
+\begin{itemize}
+  \item \rfct{Replace Parameter with Method}, quando il dato si può ottenere chiedendolo a un oggetto che si conosce
+        già (sezione precedente);
+  \item \rfct{Introduce Parameter Object}, quando un gruppo di parametri va naturalmente insieme: lo si trasforma in
+        un oggetto.
+\end{itemize}
+
+\begin{lstlisting}[style=java, name=Anagrafe.java]
+public class Anagrafe {
+    // prima: sei parametri, a coppie che vanno sempre insieme
+    public void marry(String name, int age, boolean gender,
+                      String name2, int age2, boolean gender2) {
+        System.out.println(name + " e " + name2 + " si sposano");
+    }
+
+    // dopo Introduce Parameter Object
+    public void marry(Person person1, Person person2) {
+        System.out.println(person1.name() + " e " + person2.name() + " si sposano");
+    }
+}
+
+record Person(String name, int age, boolean gender) { }
+\end{lstlisting}
+
+Qui \code{Person} è un \code{record} di Java~16 e successivi: una classe di soli dati, con costruttore, metodi di
+accesso (\code{name()}, \code{age()}, \code{gender()}), \code{equals} e \code{hashCode} generati dal compilatore. Il
+\code{boolean} per il genere, preso dalle slide, è a sua volta un piccolo smell (\badsmell{Primitive Obsession}, qui
+sotto): un \code{enum} sarebbe più chiaro di \code{true} e \code{false}.
+
+\Needspace{6\baselineskip}
+\noindent\badsmell{Data Clumps} (grumi di dati). Spesso si vedono gli stessi tre o quattro dati sempre insieme: come
+campi in un paio di classi, come parametri in molte firme di metodo. Gruppi di dati che girano sempre insieme meritano
+di diventare \textbf{un oggetto}: per esempio \code{x} e \code{y} diventano un \code{Point}. Il primo passo è cercare
+dove i grumi compaiono come campi e applicare \rfct{Extract Class}; per i parametri dei metodi si usano
+\rfct{Introduce Parameter Object} o \rfct{Preserve Whole Object} (passare l'oggetto intero invece di alcuni suoi
+valori). Una prova semplice: se si cancellasse uno dei dati, gli altri avrebbero ancora senso? Se no, è un grumo.
+
+\Needspace{6\baselineskip}
+\noindent\badsmell{Primitive Obsession} (ossessione per i tipi primitivi). Molti programmatori sono restii a creare
+\guillemotleft piccole\guillemotright\ classi per concetti che si possono rappresentare con i tipi primitivi: numeri di
+telefono, codici postali, importi di denaro, intervalli con un estremo inferiore e uno superiore. Se il dato ha bisogno
+di altri dati o di un comportamento suo, conviene trasformarlo in una classe: per esempio per formattarlo in un modo
+particolare, come i numeri di telefono e i codici postali americani delle slide, \texttt{(215)898-0587} e
+\texttt{19104-6389}. Una classe \code{Telefono} o \code{Importo} può anche controllare che il valore sia valido una volta
+per tutte, invece di ripetere il controllo ovunque.
+
+% ------------------------------------------------------------
+\subsection{Object-Orientation Abusers}
+
+\Needspace{6\baselineskip}
+\noindent\badsmell{Type Tests} (test sul tipo; nell'elenco delle famiglie \badsmell{Switch Statements}). Quasi sempre,
+quando si vede uno \code{switch} sul tipo di un oggetto, si dovrebbe pensare al \textbf{polimorfismo}:
+
+\begin{quote}
+\itshape
+L'essenza del polimorfismo è che, invece di chiedere a un oggetto di che tipo è e poi invocare un comportamento in base
+alla risposta, si invoca semplicemente il comportamento. L'oggetto, a seconda del suo tipo, fa la cosa giusta.
+\end{quote}
+
+Si usa \rfct{Extract Method} per isolare lo \code{switch} e \rfct{Move Method} per portarlo nella classe dove serve il
+polimorfismo; poi (oltre le slide) \rfct{Replace Conditional with Polymorphism} trasforma ogni ramo nel metodo di una
+sottoclasse. Un esempio, con le classi già incontrate sopra:
+
+\begin{lstlisting}[style=java, name=Employee.java (prima)]
+public class Employee {
+    static final int ENGINEER = 0;
+    static final int SALESMAN = 1;
+    static final int MANAGER = 2;
+
+    private final int type;
+    private final double monthlySalary;
+    private final double commission;
+    private final double bonus;
+
+    public Employee(int type, double monthlySalary, double commission, double bonus) {
+        this.type = type;
+        this.monthlySalary = monthlySalary;
+        this.commission = commission;
+        this.bonus = bonus;
+    }
+
+    public double payAmount() {
+        switch (type) {
+            case ENGINEER: return monthlySalary;
+            case SALESMAN: return monthlySalary + commission;
+            case MANAGER:  return monthlySalary + bonus;
+            default: throw new IllegalStateException("Tipo sconosciuto: " + type);
+        }
+    }
+}
+\end{lstlisting}
+
+Ogni nuovo tipo di dipendente costringerebbe a modificare questo \code{switch}, e tutti gli altri \code{switch} sul tipo
+sparsi nel programma. Dopo il refactoring ogni sottoclasse sa calcolare la propria paga:
+
+\begin{lstlisting}[style=java, name=Employee.java (dopo)]
+public abstract class Employee {
+    protected final double monthlySalary;
+
+    protected Employee(double monthlySalary) {
+        this.monthlySalary = monthlySalary;
+    }
+
+    public abstract double payAmount();
+}
+
+class Engineer extends Employee {
+    Engineer(double monthlySalary) { super(monthlySalary); }
+
+    @Override
+    public double payAmount() { return monthlySalary; }
+}
+
+class Salesman extends Employee {
+    private final double commission;
+
+    Salesman(double monthlySalary, double commission) {
+        super(monthlySalary);
+        this.commission = commission;
+    }
+
+    @Override
+    public double payAmount() { return monthlySalary + commission; }
+}
+
+class Manager extends Employee {
+    private final double bonus;
+
+    Manager(double monthlySalary, double bonus) {
+        super(monthlySalary);
+        this.bonus = bonus;
+    }
+
+    @Override
+    public double payAmount() { return monthlySalary + bonus; }
+}
+\end{lstlisting}
+
+\begin{lstlisting}[style=shell, name=Terminale]
+$ java -cp prima Main > prima.txt      # un ingegnere, un venditore, un manager
+$ java -cp dopo Main > dopo.txt
+$ cat prima.txt
+2500.0
+2700.0
+4000.0
+$ diff prima.txt dopo.txt && echo "stesso output"
+stesso output
+\end{lstlisting}
+
+Il programma principale cambia solo dove crea gli oggetti:
+
+\begin{lstlisting}[style=java]
+new Employee(Employee.SALESMAN, 2000, 700, 0)   // prima
+new Salesman(2000, 700)                          // dopo
+\end{lstlisting}
+
+\noindent Il ciclo che chiama \code{payAmount()} resta identico. Ora i
+campi \code{commission} e \code{bonus} esistono solo dove servono, e un nuovo tipo di dipendente è una nuova
+sottoclasse, senza toccare il codice esistente.
+
+\Needspace{6\baselineskip}
+\noindent\badsmell{Temporary Field} (campo temporaneo). A volte un oggetto ha una variabile d'istanza che viene
+valorizzata solo in certe circostanze. Il codice diventa difficile da capire, perché ci si aspetta che un oggetto usi
+tutte le sue variabili. Con \rfct{Extract Class} si dà una casa a queste variabili orfane, mettendo nella nuova classe
+tutto il codice che le usa.
+
+% ------------------------------------------------------------
+\subsection{Change Preventers}
+
+\Needspace{6\baselineskip}
+\noindent\badsmell{Divergent Change} (cambiamento divergente). Una classe viene modificata spesso, in modi diversi e
+per motivi diversi: per esempio la si tocca sia quando cambia il database sia quando cambia il calcolo delle tasse. Se
+succede, quasi certamente si stanno violando i principi di una sola astrazione chiave per classe e di separazione delle
+responsabilità (la coesione del Capitolo~10). Per rimediare si individua tutto ciò che cambia per una certa causa e lo
+si raccoglie con \rfct{Extract Class}.
+
+\Needspace{6\baselineskip}
+\noindent\badsmell{Shotgun Surgery} (chirurgia a pallettoni). È il caso opposto: ogni volta che si fa un certo tipo di
+modifica bisogna fare tanti piccoli cambiamenti in tante classi diverse. Una modifica concettualmente semplice richiede
+di toccare il codice in molti punti, spesso il risultato della programmazione \guillemotleft copia e
+incolla\guillemotright. Quando le modifiche sono sparse è difficile trovarle tutte, ed è facile dimenticarne una
+importante. Con \rfct{Move Method} e \rfct{Move Field} si portano tutte le modifiche in una sola classe; se nessuna
+classe esistente sembra adatta, se ne crea una.
+
+\begin{center}
+\begin{tikzpicture}
+  \node[font=\scriptsize\bfseries] at (1.8,1.0) {Divergent Change};
+  \node[classe1=1.6cm] (dc) at (1.8,0) {Classe};
+  \foreach \i/\t in {0/{motivo 1}, 1/{motivo 2}, 2/{motivo 3}}{
+    \node[font=\tiny, text=black!70] (m\i) at (0.3+\i*1.5,-1.3) {\t};
+    \draw[-{Stealth[length=1.6mm]}, line width=0.6pt, draw=swred] (m\i.north) -- (dc.south);
+  }
+  \node[font=\scriptsize\bfseries] at (8.0,1.0) {Shotgun Surgery};
+  \node[font=\tiny, text=black!70] (mm) at (8.0,0) {un motivo};
+  \foreach \i in {0,...,3}{
+    \node[classe1=1.0cm, font=\tiny\bfseries, minimum height=0.4cm] (c\i) at (5.9+\i*1.4,-1.3) {C\the\numexpr\i+1\relax};
+    \draw[-{Stealth[length=1.6mm]}, line width=0.6pt, draw=swred] (mm.south) -- (c\i.north);
+  }
+\end{tikzpicture}
+\end{center}
+
+\noindent In un caso una sola classe cambia per molti motivi, nell'altro un solo motivo fa cambiare molte classi.
+L'ideale è a metà: \textbf{una classe per ogni motivo di cambiamento}.
+
+\Needspace{6\baselineskip}
+\noindent\badsmell{Parallel Inheritance Hierarchies} (gerarchie di ereditarietà parallele). È un caso particolare di
+\badsmell{Shotgun Surgery}: ogni volta che si crea una sottoclasse di una classe, bisogna crearne una anche di
+un'altra. Come scrive Ward Cunningham, le strade sono due: per eliminare il parallelismo, si ristrutturano una o
+entrambe le gerarchie finché i loro membri non si corrispondono, e poi le si fonde a coppie; per eliminare la
+duplicazione fra le due, si definiscono responsabilità distinte, ciascuna raffinata da una gerarchia, e si spostano i
+metodi di conseguenza. Con \rfct{Move Method} e \rfct{Move Field} la gerarchia della classe che fa riferimento
+all'altra scompare.
+
+% ------------------------------------------------------------
+\subsection{Dispensables}
+
+\Needspace{6\baselineskip}
+\noindent\badsmell{Duplicated Code} (codice duplicato). Se si vede la stessa struttura di codice in più di un punto,
+si può star certi che il programma migliorerà trovando il modo di unificarle.
+
+\begin{itemize}
+  \item Il caso più semplice: la stessa espressione in due metodi della stessa classe. Si applica
+        \rfct{Extract Method} e si chiama il nuovo metodo da entrambi i punti.
+  \item Un caso frequente: la stessa espressione in due sottoclassi sorelle. Si applica \rfct{Extract Method} in
+        entrambe e poi si porta il metodo estratto nella superclasse. (Le slide scrivono \rfct{Pull Up Field}, ma a
+        salire è il metodo appena estratto: il refactoring giusto è \rfct{Pull Up Method}.)
+  \item Codice duplicato in due classi non collegate: si valuta \rfct{Extract Class} in una delle due, e poi si usa il
+        nuovo componente anche nell'altra.
+\end{itemize}
+
+\Needspace{6\baselineskip}
+\noindent\badsmell{Lazy Class} (classe pigra). Ogni classe creata costa tempo e denaro, per mantenerla e per capirla:
+una classe che non si guadagna da vivere va eliminata. Se ci sono sottoclassi che fanno troppo poco, si prova con
+\rfct{Collapse Hierarchy} (fondere sottoclasse e superclasse); i componenti quasi inutili si assorbono altrove con
+\rfct{Inline Class}.
+
+\Needspace{6\baselineskip}
+\noindent\badsmell{Speculative Generality} (generalità speculativa; nelle slide \textit{Speculative Generalization}).
+Lo si sente quando qualcuno dice \guillemotleft credo che un giorno ci servirà poter fare questo\guillemotright, e
+nel codice compaiono agganci e casi speciali per cose che non sono richieste. Si riconosce facilmente quando gli unici
+utilizzatori di una classe o di un metodo sono i casi di test. I rimedi:
+
+\begin{itemize}
+  \item classi astratte che fanno poco: \rfct{Collapse Hierarchy};
+  \item deleghe inutili: \rfct{Inline Class};
+  \item metodi con parametri inutilizzati: \rfct{Remove Parameter};
+  \item metodi con nomi stranamente astratti: \rfct{Rename Method}.
+\end{itemize}
+
+% ------------------------------------------------------------
+\subsection{Couplers}
+
+\Needspace{6\baselineskip}
+\noindent\badsmell{Feature Envy} (invidia delle funzionalità). \guillemotleft Un classico smell è un metodo che sembra
+più interessato a un'altra classe che a quella in cui si trova. L'oggetto più comune dell'invidia sono i
+dati.\guillemotright\ (Fowler). Un metodo usa molto i dati e i metodi di un'altra classe: con \rfct{Move Method} lo si
+sposta nella classe che desidera. A volte solo una parte del metodo usa molto le funzionalità dell'altra classe: allora
+si estrae quella parte con \rfct{Extract Method} e poi la si sposta.
+
+\Needspace{6\baselineskip}
+\noindent\badsmell{Message Chains} (catene di messaggi). Un client chiede a un oggetto un altro oggetto, al quale
+chiede un altro oggetto, al quale chiede un altro oggetto ancora, e così via. Le slide mostrano la catena
+\code{intermediate.getProvider().doSomething()} e una più lunga, scritta con la sintassi del C++; in Java sarebbe:
+
+\begin{lstlisting}[style=java]
+Chassis ch = vehicle.getChassis();
+Body carrozzeria = ch.getBody();
+Shell shell = carrozzeria.getShell();
+Material material = shell.getMaterial();
+Properties props = material.getProperties();
+Color color = props.getColor();
+\end{lstlisting}
+
+Navigare così significa che il client dipende dalla \textbf{struttura} della gerarchia di oggetti: se cambia un anello
+della catena, cambia anche il client. È la violazione della \textbf{Legge di Demetra} del Capitolo~10 (\guillemotleft
+parla solo con i tuoi amici più stretti\guillemotright). Il rimedio di Fowler (oltre le slide) è \rfct{Hide Delegate}:
+un oggetto della catena offre un metodo che fa da sé il resto del percorso.
+
+\begin{lstlisting}[style=java, name=Person.java]
+public class Person {
+    private final String name;
+    private Department department;
+
+    public Person(String name) { this.name = name; }
+
+    public String getName() { return name; }
+    public Department getDepartment() { return department; }
+    public void setDepartment(Department department) { this.department = department; }
+
+    // Hide Delegate: chi usa Person non deve sapere che il capo sta nel reparto
+    public Person getManager() { return department.getManager(); }
+}
+\end{lstlisting}
+
+\begin{lstlisting}[style=java, name=Main.java]
+public class Main {
+    public static void main(String[] args) {
+        Person ada = new Person("Ada");
+        Department ricerca = new Department("R&D", ada);
+        Person john = new Person("John");
+        john.setDepartment(ricerca);
+
+        // catena di messaggi: il client percorre la struttura degli oggetti
+        System.out.println(john.getDepartment().getManager().getName());
+        // dopo Hide Delegate: il client chiede a Person, che delega al reparto
+        System.out.println(john.getManager().getName());
+    }
+}
+\end{lstlisting}
+
+\begin{lstlisting}[style=shell, name=Terminale]
+$ javac *.java && java Main
+Ada
+Ada
+\end{lstlisting}
+
+(\code{Department} è una classe con un codice di addebito e il suo \code{manager}, restituito da
+\code{getManager()}.)
+
+\Needspace{6\baselineskip}
+\noindent\badsmell{Middle Man} (intermediario). Una delle caratteristiche principali degli oggetti è
+l'\textbf{incapsulamento}, che spesso porta con sé la \textbf{delega}. Ma a volte la delega si spinge troppo in là:
+se metà dei metodi di una classe si limita a delegare a un'altra, è il momento di applicare \rfct{Remove Middle Man} e
+parlare direttamente con l'oggetto che sa davvero che cosa succede. Se solo pochi metodi fanno poco, li si assorbe nel
+chiamante con \rfct{Inline Method}; se c'è anche del comportamento in più, con \rfct{Replace Delegation with
+Inheritance} l'intermediario diventa una sottoclasse dell'oggetto vero.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+  % prima
+  \node[classe1=2.0cm] (cl1) at (0,1.6) {Client Class};
+  \umlclass[2.0cm]{p1}{(0,0)}{Person}{}{getManager}
+  \node[classe1=2.0cm] (d1) at (0,-1.7) {Department};
+  \draw[dipend] (cl1.south) -- (p1.north);
+  \draw[dipend, {Straight Barb[length=2mm]}-{Straight Barb[length=2mm]}] (p1.south) -- (d1.north);
+  \node[font=\Large] at (2.3,0) {$\Rightarrow$};
+  % dopo
+  \node[classe1=2.0cm] (cl2) at (6.0,1.6) {Client Class};
+  \umlclass[2.0cm]{p2}{(4.4,-0.4)}{Person}{}{getDepartment}
+  \umlclass[2.0cm]{d2}{(7.6,-0.4)}{Department}{}{getManager}
+  \draw[dipend] ([xshift=-0.4cm]cl2.south) |- ++(-1.2,-0.45) -| (p2.north);
+  \draw[dipend] ([xshift=0.4cm]cl2.south) |- ++(1.2,-0.45) -| (d2.north);
+  \draw[dipend, {Straight Barb[length=2mm]}-{Straight Barb[length=2mm]}] (p2.east) -- (d2.west);
+\end{tikzpicture}
+\caption{Remove Middle Man, come nelle slide. Prima il client chiede il capo a \code{Person}, che lo chiede al reparto;
+dopo il client prende il reparto da \code{Person} e chiede il capo direttamente al \code{Department}.}
+\end{figure}
+
+\warning{Hide Delegate e Remove Middle Man: un equilibrio}{
+  I due refactoring sono uno l'opposto dell'altro, e i due smell si tirano in direzioni contrarie: nascondere troppo
+  la delega produce intermediari (\badsmell{Middle Man}), nasconderla troppo poco produce catene di messaggi
+  (\badsmell{Message Chains}). Non c'è una regola fissa: si nasconde la delega che i client usano spesso, e si toglie
+  l'intermediario quando non fa che rimbalzare chiamate. È lo stesso equilibrio fra incapsulamento e semplicità
+  discusso a proposito della Legge di Demetra.}
+
+% ============================================================
+\section{Refactoring o ristrutturazione?}
+
+Fowler insiste su un uso preciso della parola (\textit{Refactoring Malapropism}, il suo articolo sull'uso improprio
+del termine):
+
+\begin{quote}
+\itshape
+Il termine «refactoring» è spesso usato quando non è appropriato. Se qualcuno dice che un sistema è rimasto rotto per
+un paio di giorni mentre facevano refactoring, si può essere certi che non stavano facendo refactoring. Se qualcuno
+parla di fare il refactoring di un documento, non è refactoring. In entrambi i casi si tratta di ristrutturazione.
+
+Io vedo il refactoring come una tecnica molto specifica per svolgere l'attività più generale della ristrutturazione.
+Ristrutturare è qualunque riorganizzazione delle parti di un tutto: è un termine molto generale, che non implica un
+modo particolare di farla. Il refactoring è una tecnica molto specifica, fondata su piccole trasformazioni che
+preservano il comportamento (dette, a loro volta, refactoring). Se si sta facendo refactoring, il sistema non dovrebbe
+restare rotto per più di qualche minuto alla volta, e non vedo come lo si possa fare su qualcosa che non ha un
+comportamento ben definito.
+\par\upshape\hfill --- Martin Fowler
+\end{quote}
+
+In breve: \textbf{ogni refactoring è una ristrutturazione, ma non ogni ristrutturazione è un refactoring}. Perché lo
+sia servono passi piccoli, un comportamento ben definito (e test che lo controllino) e un programma che resta sempre
+funzionante.
+
+% ============================================================
+\section{Letture e riferimenti}
+
+\begin{enumerate}[label={[\arabic*]}, leftmargin=2.2em, itemsep=2pt]
+  \item M. Fowler (con K. Beck, J. Brant, W. Opdyke, D. Roberts), \textit{Refactoring: Improving the Design of Existing
+    Code}, Addison-Wesley, 1999; seconda edizione, 2018.
+  \item Il catalogo dei refactoring di Fowler. \url{https://refactoring.com/}
+  \item Refactoring.guru: bad smell e refactoring, con esempi in molti linguaggi. \url{https://refactoring.guru/}
+  \item M. Fowler, «Refactoring Malapropism». \url{https://martinfowler.com/bliki/RefactoringMalapropism.html}
+  \item W. Cunningham, «The WyCash Portfolio Management System», \textit{OOPSLA '92 Experience Report}, 1992: l'origine
+    della metafora del debito tecnico.
+  \item Esercitazione sui code smell in Java. \url{https://github.com/nerdschoolbergen/code-smells}
+\end{enumerate}
+
+\gbox{In sintesi}{azure-gradient-6!80!black}{
+  \begin{itemize}
+    \item Il \textbf{refactoring} cambia la struttura interna del software per renderlo più facile da capire e da
+          modificare, \textbf{senza cambiarne il comportamento osservabile}; il catalogo di riferimento è il libro di
+          Fowler (22 bad smell, 72 refactoring).
+    \item I \textbf{bad smell} sono sintomi di problemi di progetto, in cinque famiglie: \textit{bloaters},
+          \textit{object-orientation abusers}, \textit{change preventers}, \textit{dispensables}, \textit{couplers}.
+    \item Il \textbf{debito tecnico} è il codice che funziona ma è subottimale: può essere strategico o involontario,
+          va ripagato prima che gli interessi rallentino tutto; strumenti come SonarQube lo stimano.
+    \item Il ciclo: scegliere lo smell peggiore, scegliere il refactoring, applicarlo; a piccoli passi, con i
+          \textbf{test di unità} che confermano che il comportamento non è cambiato. Anche una stringa ricopiata male
+          (l'Extract Method delle slide) cambia l'output: \texttt{diff} e i test lo mostrano subito.
+    \item Refactoring tipici: \rfct{Rename}, \rfct{Extract Method}, \rfct{Push Down Method}, \rfct{Pull Up Method},
+          \rfct{Add Parameter}, \rfct{Replace Parameter with Method}, \rfct{Extract Class}, \rfct{Move Method}.
+    \item Cure ricorrenti: il codice duplicato si estrae, i metodi e le classi lunghi si spezzano, i gruppi di dati
+          diventano oggetti, gli \code{switch} sul tipo diventano polimorfismo, le catene di messaggi si nascondono
+          (senza creare intermediari inutili).
+    \item Refactoring non è sinonimo di ristrutturazione: è una ristrutturazione fatta a piccoli passi che preservano
+          il comportamento, con il sistema sempre funzionante.
+  \end{itemize}
+}
