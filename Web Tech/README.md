@@ -8,6 +8,14 @@ Copre **l'intero corso**: tutte le lezioni, più la lezione bonus su CMS e
 GraphQL (inclusa come capitolo finale e segnalata come fuori programma).
 26 capitoli, 510 pagine.
 
+C'è anche una **versione light** (`DispensaWebTechLight.pdf`, 308 pagine),
+pensata per il ripasso: stessi capitoli e stesse sezioni, con i concetti in
+forma di elenco, gli esempi di codice delle slide accompagnati da ciò che
+producono e poche righe di spiegazione dove la slide è troppo sintetica. Le
+verifiche aggiuntive, gli approfondimenti e le discussioni sulle sviste delle
+slide restano nella dispensa completa (nella light le sviste sono solo
+segnalate in breve).
+
 Il codice è quasi sempre accompagnato, **accanto**, da ciò che produce: il
 rendering nel browser, l'output in console o nel terminale, oppure uno schema
 (variabili e riferimenti in memoria, scope, alberi DOM, sequenze di richieste
@@ -28,6 +36,9 @@ escluse: restano sulle slide e sul sito del docente, dove vengono aggiornate.
 | Percorso | Descrizione |
 |---|---|
 | `main.tex` | Documento principale: copertina, estratto, indice, inclusione dei capitoli |
+| `main-light.tex` | Documento principale della versione light: stessa classe e stesso preambolo, include i capitoli di `light/` |
+| `light/impostazioni.tex` | L'unica differenza di impaginazione della versione light: un titolo chiede solo lo spazio per qualche riga, invece di portare l'intera sezione alla pagina successiva |
+| `light/N. ….tex` | I 26 capitoli della versione light, con gli stessi nomi dei file di `chapters/` |
 | `preamble/webtech-preamble.tex` | Font, linguaggi per i listati, riquadro "browser", stili TikZ, correzioni alla classe |
 | `chapters/1. Introduzione al Web.tex` | Internet e Web, ipertesti, HTTP, URL, messaggi, status code, statelessness |
 | `chapters/2. HTML.tex` | Server HTTP, tag ed elementi, head e favicon, testo, link, tabelle, liste, riferimenti a caratteri, immagini, form, divisioni e `span`, tag semantici, DOM, DevTools (ispezione, scheda Rete, cache HTTP) |
@@ -58,25 +69,30 @@ escluse: restano sulle slide e sul sito del docente, dove vengono aggiornate.
 | `unina_doc_class.cls` | Classe di documento (ripresa dalle *Dispense APA*, non modificata) |
 | `fonts/` | Font usati dalla classe (Lato, Gobold, FiraCode, Lora, IcoMoon, …) |
 | `sources/` | Logo dell'ateneo, risorse della copertina, immagine di Fu-Tzu (`fu-tzu.jpg`, dalle slide), schermate di Chromium del capitolo 20 (`frontend-*.png`) |
-| `build.ps1` | Script di compilazione |
+| `build.ps1` | Script di compilazione (`build.ps1 main-light` per la versione light) |
 | `DispensaWebTech.pdf` | PDF già compilato |
-| `prove/` | Generatore di simulazioni della prova intercorso (capitoli 1–20) nello stile delle prove del corso, con le soluzioni; prove d'esempio in `prove/generate/`; pagina `prove/allenamento.html` per allenarsi capitolo per capitolo. Vedi `prove/README.md` |
+| `DispensaWebTechLight.pdf` | PDF già compilato della versione light |
+| `prove/` | Generatore di simulazioni della prova intercorso (capitoli 1–25) nello stile delle prove del corso, con le soluzioni; prove d'esempio in `prove/generate/`; pagina `prove/allenamento.html` per allenarsi capitolo per capitolo. Vedi `prove/README.md` |
 
 ## Simulazioni della prova intercorso
 
 La cartella `prove/` contiene un generatore di prove nello stile della prova
 intercorso (8 domande chiuse da 2 punti e 3 aperte da 5, 45 minuti), con il
-programma dei capitoli 1–20 (o una parte: `--capitoli 1-16` per fermarsi a
-Express). Ogni prova ha il suo PDF di soluzioni, con le spiegazioni e il rimando
-alla sezione della dispensa. Le domande con codice sono verificate eseguendolo
-davvero (Node.js, Chromium, Pug, Express, TypeScript, Sass, esbuild). In
-`prove/generate/` ci sono già dieci prove con le soluzioni e la raccolta di
-tutte le domande; per generarne altre:
+programma dei capitoli 1–25 (o una parte: `--capitoli 1-16` per fermarsi a
+Express, `--capitoli 17-25` per la seconda prova intercorso). Ogni prova ha il
+suo PDF di soluzioni, con le spiegazioni e il rimando alla sezione della
+dispensa. Le domande con codice sono verificate eseguendolo davvero (Node.js,
+Chromium, Pug, Express, TypeScript, Sass, esbuild, SQLite, RxJS); la banca
+comprende anche le domande delle prove del corso e dei facsimile, compreso
+quello della seconda prova intercorso. In `prove/generate/` ci sono già
+quindici prove con le soluzioni (le prove 1–10 sull'intero programma, le prove
+11–15 sui capitoli 17–25, dalle API REST al testing) e la raccolta di tutte le
+domande; per generarne altre:
 
 ```bash
 cd prove
-python3 genera_prova.py --id 11 --quante 10
-python3 genera_prova.py --capitoli 19-20 --trabocchetti   # solo TypeScript e front-end, domande insidiose
+python3 genera_prova.py --id 16 --quante 5 --capitoli 17-25   # altre cinque sulla seconda parte
+python3 genera_prova.py --capitoli 21-25 --trabocchetti   # SPA, Angular, sicurezza e testing, domande insidiose
 ```
 
 Per allenarsi un argomento alla volta c'è `prove/allenamento.html`, una pagina
@@ -91,7 +107,8 @@ Serve **LuaLaTeX** (la classe usa `fontspec` e `luacode`, quindi `pdflatex` non
 funziona). Da PowerShell, nella cartella del progetto:
 
 ```bash
-powershell -ExecutionPolicy Bypass -File build.ps1
+powershell -ExecutionPolicy Bypass -File build.ps1              # dispensa completa -> main.pdf
+powershell -ExecutionPolicy Bypass -File build.ps1 main-light   # versione light -> main-light.pdf
 ```
 
 Lo script esegue tre passate (contenuto → indice → riferimenti incrociati) e
@@ -107,12 +124,14 @@ In alternativa, manualmente:
 
 ```bash
 lualatex main.tex && lualatex main.tex && lualatex main.tex
+lualatex main-light.tex && lualatex main-light.tex && lualatex main-light.tex
 ```
 
 ### Su Overleaf
 
 Caricare l'intero contenuto della cartella, poi in *Menu → Compiler*
-selezionare **LuaLaTeX**. Nessuna altra configurazione è necessaria.
+selezionare **LuaLaTeX**. Nessuna altra configurazione è necessaria. Per la
+versione light, in *Menu → Main document* scegliere `main-light.tex`.
 
 ## Convenzioni tipografiche
 

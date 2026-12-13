@@ -1,0 +1,975 @@
+\chapter{Express}
+
+La lista di cose da fare è stata scritta tre volte (CGI, PHP, Node.js puro),
+sempre con gli stessi problemi: tanto lavoro ripetitivo (cookie, corpo delle
+richieste), niente sessioni pronte, niente middleware, niente motore di
+template. Sono compiti \textbf{comuni a ogni progetto}: non serve reinventare
+la ruota.
+
+\section{Che cos'è un framework}
+
+\dfn{Framework}{
+  Un \term{framework} è un insieme predefinito di componenti software, strumenti
+  e buone pratiche che fa da fondamento per lo sviluppo di software. I
+  \term{web framework} sono progettati specificamente per semplificare e
+  snellire lo sviluppo di applicazioni web, fornendo un modo
+  \textbf{strutturato} di costruirle e organizzarle.}
+
+Framework e \textbf{librerie} sono cose diverse:
+
+\begin{center}
+\renewcommand{\arraystretch}{1.4}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{6.3cm}@{\hspace{1.0cm}}>{\raggedright\arraybackslash}p{6.3cm}@{}}
+  \textbf{Libreria} & \textbf{Framework} \\
+  È essenzialmente un insieme di funzioni che possiamo invocare per far
+  svolgere un compito.
+  & Incarna un progetto astratto, con molto più comportamento già
+    incorporato. \\
+  Ogni chiamata svolge il proprio lavoro e poi \textbf{restituisce il controllo}
+  a chi ha chiamato.
+  & Il codice scritto da noi viene \textbf{innestato} dentro il framework. \\
+  Il \textbf{nostro} codice controlla il flusso di esecuzione.
+  & È il \textbf{framework} a controllare il flusso di esecuzione, e invoca il
+    nostro codice quando serve. \\
+\end{tabular}
+\end{center}
+
+\subsection{Inversione del controllo}
+
+\dfn{Inversion of Control}{
+  L'\term{inversione del controllo} (IoC) è la caratteristica distintiva dei
+  framework: il flusso di controllo è \textbf{invertito} rispetto alla
+  programmazione imperativa tradizionale, e la responsabilità di gestirlo passa
+  dallo sviluppatore al framework.}
+
+È la «legge di Hollywood»: \textit{non chiamarci tu, ti chiamiamo noi}.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[font=\Lato\scriptsize,
+      b/.style={rounded corners=3pt, line width=0.8pt, align=center,
+                minimum height=0.7cm},
+      u/.style={b, draw=primary!65!black, fill=primary!10!white},
+      l/.style={b, draw=neutral!55!white, fill=neutral!8!white, minimum width=1.5cm},
+      f/.style={b, draw=orange-gradient-6, fill=orange-gradient-1!40!white},
+      a/.style={-{Stealth[length=5pt,width=4pt]}, line width=0.8pt,
+                draw=neutral!45!black},
+      num/.style={circle, fill=primary!80!black, text=white,
+                  font=\Lato\tiny\bfseries, inner sep=0pt, minimum size=10pt}]
+
+    % con le librerie
+    \node[font=\Lato\scriptsize\bfseries, text=neutral!25!black] at (2.0,2.55)
+      {con le librerie: il nostro codice chiama};
+    \node[u, minimum width=3.6cm] (uc) at (2.0,0) {codice utente};
+    \node[l] (la) at (1.1,1.6) {libreria A};
+    \node[l] (lb) at (2.9,1.6) {libreria B};
+    \draw[a] (0.85,0.35) -- node[num, left=2pt]{2} (0.85,1.3);
+    \draw[a, draw=accent!70!black] (1.35,1.3) -- node[num, right=2pt]{3} (1.35,0.35);
+    \draw[a] (2.65,0.35) -- node[num, left=2pt]{4} (2.65,1.3);
+    \draw[a, draw=accent!70!black] (3.15,1.3) -- node[num, right=2pt]{5} (3.15,0.35);
+    \draw[a] (-1.0,0) -- node[num, above=2pt]{1} node[below=2pt]{richiesta} (uc.west);
+    \draw[a] (uc.east) -- node[num, above=2pt]{6} node[below=2pt]{risposta} (5.0,0);
+
+    % con un framework
+    \node[font=\Lato\scriptsize\bfseries, text=neutral!25!black] at (9.5,2.55)
+      {con un framework: il framework chiama il nostro codice};
+    \node[f, minimum width=3.6cm] (fw) at (9.5,1.6) {\textbf{framework}};
+    \node[u, minimum width=1.5cm] (u1) at (8.6,0) {codice\\utente};
+    \node[u, minimum width=1.5cm] (u2) at (10.4,0) {codice\\utente};
+    \draw[a] (8.35,1.25) -- node[num, left=2pt]{2} (8.35,0.4);
+    \draw[a, draw=accent!70!black] (8.85,0.4) -- node[num, right=2pt]{3} (8.85,1.25);
+    \draw[a] (10.15,1.25) -- node[num, left=2pt]{4} (10.15,0.4);
+    \draw[a, draw=accent!70!black] (10.65,0.4) -- node[num, right=2pt]{5} (10.65,1.25);
+    \draw[a] (6.5,1.6) -- node[num, above=2pt]{1} node[below=2pt]{richiesta} (fw.west);
+    \draw[a] (fw.east) -- node[num, above=2pt]{6} node[below=2pt]{risposta} (12.5,1.6);
+  \end{tikzpicture}
+  \caption{A sinistra il nostro codice riceve la richiesta e usa le librerie,
+           che gli restituiscono il controllo; a destra è il framework a
+           ricevere la richiesta e a chiamare, quando serve, i pezzi di codice
+           scritti da noi.}
+  \label{fig:ioc}
+\end{figure}
+
+\subsection{Che cosa contiene un web framework}
+
+\begin{itemize}
+  \item \textbf{Funzionalità di base}: routing, analisi delle richieste,
+        validazione degli input, cookie, sessioni.
+  \item \textbf{Motore di template}, per separare logica e presentazione.
+  \item \textbf{ORM} (\textit{Object-Relational Mapping}), per lavorare con
+        oggetti invece che con query SQL.
+\end{itemize}
+
+\subsection{Framework opinionated}
+
+Un framework \textbf{opinionated} impone convenzioni e scelte dei suoi autori;
+uno \textbf{unopinionated} lascia libertà allo sviluppatore.
+
+\begin{center}
+\renewcommand{\arraystretch}{1.4}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{6.3cm}@{\hspace{1.0cm}}>{\raggedright\arraybackslash}p{6.3cm}@{}}
+  \textbf{Pro} & \textbf{Contro} \\
+  Garantiscono maggiore coerenza fra progetti diversi.
+  & Possono avere una curva di apprendimento più ripida. \\
+  Accelerano lo sviluppo, riducendo l'affaticamento decisionale.
+  & Possono non essere abbastanza flessibili per un certo progetto. \\
+\end{tabular}
+\end{center}
+
+Esempi di framework: Django e Flask (Python), Spring (Java), Laravel e
+Symfony (PHP), Ruby on Rails, ASP.NET Core (C\#); per Node.js Express, Koa,
+Hono, Fastify.
+
+\section{Express}
+
+\textbf{Express} è un «framework web veloce, unopinionated e minimalista per
+Node.js», il più diffuso. Si installa con \code{npm install express}; oggi la
+versione è \textbf{Express 5}.
+
+\begin{affianco}[0.55][c]
+\begin{lstlisting}[style=js, name=index.js]
+import express from "express";
+
+const app = express();     // crea un'applicazione express
+const PORT = 3000;
+
+app.get('/', (req, res) => {
+  res.send('Hello World!')
+});
+
+app.listen(PORT);
+\end{lstlisting}
+\risultato
+\begin{browser}[localhost:3000]
+  Hello World!
+\end{browser}
+\end{affianco}
+
+Otto righe al posto degli \code{switch} del capitolo 12. Express aggiunge da
+solo gli header (\code{Content-Type}, \code{Content-Length}, \code{ETag}) e
+risponde \code{404} ai percorsi che non conosce.
+
+\section{Routing}
+
+Il \textbf{routing} stabilisce come gestire le richieste verso un endpoint.
+Una rotta si definisce sull'oggetto \code{app}:
+
+\begin{center}
+  \code{app.<METODO>(<PERCORSO>, callback)}
+\end{center}
+
+\code{<METODO>} e \code{<PERCORSO>} identificano l'endpoint, la callback
+gestisce le richieste che vi arrivano.
+
+\begin{affianco}[0.5][c]
+\begin{lstlisting}[style=js, name=routing.js]
+app.get("/hello", (req, res) => {
+  res.send("Hello");
+});
+
+app.post("/hello", (req, res) => {
+  res.send("Hello Post");
+});
+\end{lstlisting}
+\risultato
+\begin{immagine}[Stesso percorso, metodi diversi, risposte diverse.]
+\begin{tikzpicture}[
+    rq/.style={mcod, anchor=east, draw=primary!55!black, fill=primary!8!white,
+      rounded corners=2pt, inner sep=3pt},
+    rs/.style={mcod, anchor=west},
+    a/.style={-{Stealth[length=4pt,width=3.5pt]}, line width=0.7pt, draw=neutral!45!black}]
+  \node[rq] (r1) at (2.2,0) {GET /hello};
+  \node[rs] (s1) at (3.0,0) {"Hello"};
+  \node[rq] (r2) at (2.2,-0.65) {POST /hello};
+  \node[rs] (s2) at (3.0,-0.65) {"Hello Post"};
+  \node[rq] (r3) at (2.2,-1.3) {DELETE /hello};
+  \node[rs] (s3) at (3.0,-1.3) {404};
+  \draw[a] (r1) -- (s1); \draw[a] (r2) -- (s2); \draw[a, draw=merr] (r3) -- (s3);
+\end{tikzpicture}
+\end{immagine}
+\end{affianco}
+
+\subsection{Percorsi delle rotte}
+
+I percorsi possono essere stringhe o espressioni regolari. Se più rotte
+corrispondono, si applica \textbf{la prima} dichiarata.
+
+\begin{affianco}[0.58][c]
+\begin{lstlisting}[style=js, name=paths.js]
+app.get("/webtech", (req, res) => {
+  res.send("Web Technologies!");
+});
+
+// corrisponde a /webtech, /wirelesstech,
+// /wtech, /whatever-tech, ...
+app.get(/^\/w.*tech$/, (req, res) => {
+  res.send("Web Technologies Regex!");
+});
+\end{lstlisting}
+\risultato
+\begin{console}[Terminale]
+$ curl localhost:3000/webtech
+Web Technologies!
+$ curl localhost:3000/wirelesstech
+Web Technologies Regex!
+$ curl localhost:3000/wtech
+Web Technologies Regex!
+$ curl localhost:3000/whatever-tech
+Web Technologies Regex!
+$ curl localhost:3000/webtechs
+...
+<pre>Cannot GET /webtechs</pre>
+...
+\end{console}
+\end{affianco}
+
+Le slide mostrano anche percorsi con \code{?}, \code{+}, \code{*} e
+parentesi (\code{"/web(-)?tech*"}), validi in Express 4. In
+\textbf{Express 5} non lo sono più (il programma non parte): si usano le
+espressioni regolari, oppure \code{\{...\}} per le parti facoltative e
+\code{*nome} per i jolly.
+
+\subsection{Parametri di rotta}
+
+I segmenti del percorso indicati con \code{:nome} sono \textbf{parametri}:
+Express li cattura in \code{req.params}.
+
+\begin{affianco}[0.6][c]
+\codicepiccolo
+\begin{lstlisting}[style=js, name=params.js]
+// per una richiesta a /student/42/exams/TecWeb
+app.get("/student/:student_id/exams/:exam_name", (req, res) => {
+  res.send(req.params);   // {"student_id":"42","exam_name":"TecWeb"}
+});
+\end{lstlisting}
+\risultato
+\begin{immagine}[I segmenti con i due punti diventano\\ proprietà di \code{req.params}.]
+\begin{tikzpicture}[
+    s/.style={mcod, anchor=base west, inner sep=1pt},
+    p/.style={s, fill=accent!14!white}]
+  \node[s] (a) at (0,0) {/student/};
+  \node[p] (b) at (a.base east) {42};
+  \node[s] (c) at (b.base east) {/exams/};
+  \node[p] (e) at (c.base east) {TecWeb};
+  \draw[wtbrace] ([yshift=-2pt]b.south west) -- ([yshift=-2pt]b.south east)
+    node[midway, below=4pt, mcod]{student\_id};
+  \draw[wtbrace] ([yshift=-2pt]e.south west) -- ([yshift=-2pt]e.south east)
+    node[midway, below=4pt, mcod]{exam\_name};
+  \mchiave{1.6cm}
+  \oggetto{rp}{(1.7,-1.5)}{3.2cm}{req.params}{student\_id/"42", exam\_name/"TecWeb"}
+\end{tikzpicture}
+\end{immagine}
+\end{affianco}
+
+I parametri sono sempre \textbf{stringhe}, e accettano qualunque segmento
+(anche \code{bob} come matricola). Passando un oggetto a \code{res.send}
+Express risponde in JSON. È il caso \code{GET /users/42/friends}, impossibile
+con lo \code{switch} del capitolo 12.
+
+\subsection{Più gestori per una rotta}
+
+Una rotta può avere più gestori: si comportano come middleware, e
+\code{next} chiama il successivo.
+
+\begin{affianco}[0.6][t]
+\codicepiccolo
+\begin{lstlisting}[style=js, name=handlers.js]
+let f1 = function (req, res, next) { console.log("f1"); next(); }
+let f2 = function (req, res, next) { console.log("f2"); next(); }
+let f3 = function (req, res, next) { console.log("f3"); next(); }
+
+app.get("/handlers", [f1, f2, f3], (req, res) => {
+  res.send("Done with all handlers");
+});
+\end{lstlisting}
+\begin{immagine}
+\begin{tikzpicture}[
+    f/.style={mfun},
+    a/.style={-{Stealth[length=4pt,width=3.5pt]}, line width=0.7pt, draw=accent!70!black}]
+  \node[f] (f1) at (0,0) {f1};
+  \node[f] (f2) at (1.6,0) {f2};
+  \node[f] (f3) at (3.2,0) {f3};
+  \node[f, fill=green-gradient-1!45!white, draw=green-gradient-6] (h) at (5.1,0) {gestore};
+  \draw[a] (f1) -- node[mcod, above, font=\FiraCodeNL\tiny]{next()} (f2);
+  \draw[a] (f2) -- node[mcod, above, font=\FiraCodeNL\tiny]{next()} (f3);
+  \draw[a] (f3) -- node[mcod, above, font=\FiraCodeNL\tiny]{next()} (h);
+\end{tikzpicture}
+\end{immagine}
+\risultato
+\begin{console}[Terminale]
+$ curl localhost:3000/handlers
+Done with all handlers
+\end{console}
+\begin{console}[Terminale del server]
+f1
+f2
+f3
+\end{console}
+\end{affianco}
+
+\subsection{Rotte concatenabili e router modulari}
+
+Con \code{app.route()} il percorso si scrive una volta e i gestori per metodo
+si concatenano:
+
+\begin{affianco}[0.5][c]
+\begin{lstlisting}[style=js, name=book.js]
+app.route('/book')
+  .get((req, res) => {
+    res.send('Get a random book')
+  })
+  .post((req, res) => {
+    res.send('Add a book')
+  })
+  .delete((req, res) => {
+    res.send('Delete a book')
+  });
+\end{lstlisting}
+\risultato
+\begin{console}[Terminale]
+$ curl localhost:3000/book
+Get a random book
+$ curl -X POST localhost:3000/book
+Add a book
+$ curl -X DELETE localhost:3000/book
+Delete a book
+$ curl -X PUT localhost:3000/book
+...
+<pre>Cannot PUT /book</pre>
+...
+\end{console}
+\end{affianco}
+
+Un \textbf{router modulare} raccoglie le rotte di un'area dell'applicazione e
+si monta con \code{app.use}, eventualmente sotto un prefisso:
+
+\begin{affianco}[0.45]
+\begin{lstlisting}[style=js, name=router.js]
+import express from "express";
+
+export const router = express.Router();
+
+router.get("/echo/:value", (req, res) => {
+  res.send(req.params.value);
+});
+\end{lstlisting}
+\begin{console}[Terminale]
+$ curl localhost:3000/custom/echo/ciao
+ciao
+$ curl localhost:3000/echo/ciao
+...
+<pre>Cannot GET /echo/ciao</pre>
+...
+\end{console}
+\risultato
+\begin{lstlisting}[style=js, name=index.js]
+import express from "express";
+import { router as echoRouter } from "./router.js";
+
+const app = express();
+
+// monta echoRouter, opzionalmente sotto un certo percorso
+app.use("/custom", echoRouter);
+// /custom/echo/:value è gestita dal router
+
+app.listen(3000);
+\end{lstlisting}
+\end{affianco}
+
+\section{Rispondere al client}
+
+Su \code{res} va sempre chiamato un metodo che invia la risposta,
+\textbf{altrimenti la richiesta resta appesa}:
+
+\begin{center}
+\renewcommand{\arraystretch}{1.35}
+\begin{tabular}{@{}l@{\hspace{1.0cm}}>{\raggedright\arraybackslash}p{8.4cm}@{}}
+  \textbf{Metodo} & \textbf{Descrizione} \\
+  \code{res.download()}   & propone il download di un file \\
+  \code{res.end()}        & termina il processo di risposta \\
+  \code{res.json()}       & invia una risposta JSON \\
+  \code{res.jsonp()}      & invia una risposta JSON con supporto JSONP \\
+  \code{res.redirect()}   & reindirizza una richiesta \\
+  \code{res.render()}     & genera un template di vista \\
+  \code{res.send()}       & invia una risposta di vario tipo \\
+  \code{res.sendFile()}   & invia un file come flusso di byte \\
+  \code{res.sendStatus()} & imposta il codice di stato e ne invia la
+                            rappresentazione testuale come corpo \\
+\end{tabular}
+\end{center}
+
+\subsection{Generare un template}
+
+Si indica a Express il motore di template; \code{res.render} cerca il
+template nella cartella \code{views}, lo trasforma in HTML e lo invia.
+
+\begin{lstlisting}[style=js, name=template.js]
+import express from "express";
+
+const app = express();
+
+app.set("view engine", "pug");
+
+app.get('/template', (req, res) => {
+  res.render("template");
+});
+\end{lstlisting}
+
+\begin{affianco}[0.55][c]
+\begin{lstlisting}[style=pug, name=views/template.pug]
+doctype html
+html
+  head
+    title Pug Template rendered in Express
+  body
+    h1 Rendering a Pug Template in Express
+    p Il procedimento è immediato.
+\end{lstlisting}
+\risultato
+\begin{browser}[Pug Template rendered in Express]
+  {\raggedright\Lora\bfseries\LARGE Rendering a Pug Template in Express\par}\vspace{6pt}
+  Il procedimento è immediato.
+\end{browser}
+\end{affianco}
+
+\subsection{Passare dati alla vista}
+
+I dati in \code{res.locals} sono disponibili a tutte le viste generate per
+quella risposta:
+
+\begin{lstlisting}[style=js, name=template.js, firstnumber=10]
+
+app.get("/example", (req, res) => {
+  res.locals.items = [
+    { name: "Web tech.", grade: "A+" },
+    { name: "Soft. Eng.", grade: "A" },
+    { name: "Calculus",  grade: "B" },
+  ];
+  res.render("example");
+});
+
+app.listen(3000);
+\end{lstlisting}
+
+\begin{affianco}[0.5][c]
+\begin{lstlisting}[style=pug, name=views/example.pug]
+doctype html
+html
+  head
+    title List of Exams
+  body
+    h1 List of Exams
+    each exam in items
+      li #{exam.name} grade #{exam.grade}
+\end{lstlisting}
+\risultato
+\begin{browser}[List of Exams]
+  {\Lora\bfseries\LARGE List of Exams}
+  \begin{itemize}[leftmargin=1.8em, itemsep=0pt, topsep=4pt, parsep=0pt]
+    \item Web tech. grade A+
+    \item Soft. Eng. grade A
+    \item Calculus grade B
+  \end{itemize}
+\end{browser}
+\end{affianco}
+
+\section{Il ciclo richiesta-risposta}
+
+Quando arriva una richiesta si creano gli oggetti richiesta e risposta, si
+esegue una \textbf{sequenza} di passi di elaborazione (analisi del corpo,
+dei cookie, sessione, \ldots) e si invia la risposta.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[font=\Lato\scriptsize,
+      m/.style={rounded corners=3pt, draw=primary!65!black, line width=0.8pt,
+                fill=primary!10!white, minimum width=2.3cm, minimum height=1.5cm,
+                align=center},
+      h/.style={m, draw=accent!60!black, fill=accent!12!white},
+      a/.style={-{Stealth[length=5pt,width=4pt]}, line width=0.85pt,
+                draw=neutral!45!black},
+      r/.style={-{Stealth[length=5pt,width=4pt]}, line width=0.85pt,
+                draw=accent!70!black}]
+
+    \node[font=\Lato\scriptsize, anchor=east, align=right, text=neutral!25!black]
+      (in) at (-0.5,0.4) {richiesta\\ HTTP};
+
+    \node[m] (m1) at (1.4,0.4) {Middleware\\[2pt]\scriptsize log della\\\scriptsize richiesta};
+    \node[m] (m2) at (4.2,0.4) {Middleware\\[2pt]\scriptsize analisi del\\\scriptsize corpo};
+    \node[m] (m3) at (7.0,0.4) {Middleware\\[2pt]\scriptsize controllo\\\scriptsize autenticazione};
+    \node[h] (rh) at (9.8,0.4) {Gestore\\ della rotta\\[2pt]\scriptsize \code{res.render()}};
+
+    \draw[a] (in.east) -- (m1.west);
+    \draw[a] (m1) -- node[wtlab, above]{\code{next()}} (m2);
+    \draw[a] (m2) -- node[wtlab, above]{\code{next()}} (m3);
+    \draw[a] (m3) -- node[wtlab, above]{\code{next()}} (rh);
+
+    \node[font=\Lato\scriptsize, anchor=west, align=left, text=accent!60!black]
+      (out) at (11.3,-1.5) {risposta\\ HTTP};
+    \foreach \n in {m1,m2,m3,rh} {
+      \draw[r] (\n.south) -- ++(0,-0.55);
+    }
+    \draw[r, draw=accent!70!black] (1.4,-0.9) -- (10.9,-0.9) -- (out.west);
+    \node[font=\Lato\scriptsize\itshape, text=accent!55!black] at (5.5,-1.2)
+      {ogni livello può rispondere e interrompere la catena};
+
+    \begin{scope}[on background layer]
+      \node[rounded corners=5pt, draw=primary!35!white, line width=0.9pt,
+            fit=(m1)(m2)(m3), inner sep=9pt,
+            label={[font=\Lato\scriptsize, text=primary!60!black]above:pila dei
+            middleware}] {};
+    \end{scope}
+  \end{tikzpicture}
+  \caption{Il ciclo richiesta-risposta di Express.}
+  \label{fig:express-cycle}
+\end{figure}
+
+\section{I middleware}
+
+\dfn{Middleware}{
+  In Express i \term{middleware} sono funzioni che possono manipolare gli
+  oggetti richiesta e risposta correnti, oppure eseguire codice arbitrario. Si
+  chiamano così perché sono eseguiti \textbf{nel mezzo}, fra la ricezione di una
+  richiesta e l'invio della relativa risposta.}
+
+I middleware vengono eseguiti \textbf{nell'ordine in cui sono dichiarati} e
+ricevono \code{req}, \code{res} e \code{next}, la callback che invoca il
+middleware successivo.
+
+\begin{esempio}{Il primo middleware}
+\begin{affianco}[0.45]
+\begin{lstlisting}[style=js, name=middleware.js]
+export function logger(req, res, next) {
+  console.log("LOGGER HAS BEEN CALLED!");
+  next();
+}
+\end{lstlisting}
+\begin{console}[Terminale]
+$ curl localhost:3000/
+Hello World!
+$ curl localhost:3000/ciao
+...
+<pre>Cannot GET /ciao</pre>
+...
+\end{console}
+\risultato
+\begin{lstlisting}[style=js, name=index.js]
+app.use(logger);   // monta logger sul percorso "/"
+
+app.get('/', (req, res) => {
+  res.send('Hello World!')
+});
+
+app.listen(PORT);
+\end{lstlisting}
+\begin{console}[Terminale del server]
+LOGGER HAS BEEN CALLED!
+LOGGER HAS BEEN CALLED!
+\end{console}
+\end{affianco}
+
+Montato con \code{app.use} sul percorso \code{/}, il middleware viene eseguito
+per \textbf{ogni} richiesta: anche per \code{/ciao}, che poi finisce in un
+\code{404}. Un middleware non sa nulla delle rotte che vengono dopo di lui.
+\end{esempio}
+
+\warning{Dimenticare next()}{
+  Se un middleware non chiama \code{next()} e non invia una risposta, la
+  richiesta resta \textbf{appesa} finché il client non va in timeout, senza
+  alcun messaggio d'errore.}
+
+Un middleware può \textbf{aggiungere proprietà} a \code{req}, che i
+middleware e i gestori successivi trovano già pronte:
+
+\begin{esempio}{Un middleware che arricchisce la richiesta}
+\begin{affianco}[0.52]
+\begin{lstlisting}[style=js, name=middleware.js, firstnumber=5]
+
+export function addTimestamp(req, res, next) {
+  req.timestamp = new Date();
+  next();
+}
+\end{lstlisting}
+\begin{lstlisting}[style=js, name=index.js]
+app.use(addTimestamp);
+app.use(logger);
+
+app.get('/', (req, res) => {
+  res.send(`Richiesta ricevuta il ${req.timestamp}`)
+});
+\end{lstlisting}
+\risultato
+\begin{immagine}[\code{addTimestamp} arricchisce \code{req}.]
+\begin{tikzpicture}
+  \mchiave{1.4cm}
+  \oggetto{r}{(0,0)}{3.4cm}{req}{method/"GET", url/"/", timestamp/Date \ldots}
+  \node[draw=accent!60!black, line width=1.1pt, fit=(r-3), inner sep=0pt] {};
+\end{tikzpicture}
+\end{immagine}
+\begin{console}[Terminale]
+$ curl localhost:3000/
+Richiesta ricevuta il Tue Nov 03 2026 12:32:56 GMT+0100 (Central European Standard Time)
+\end{console}
+\end{affianco}
+
+Qui si vede il punto centrale: un middleware può \textbf{aggiungere proprietà}
+all'oggetto richiesta, e tutti i middleware e i gestori successivi le trovano
+già pronte. È il meccanismo con cui l'oggetto \code{context} che avevamo
+passato a mano nel capitolo 13 diventa superfluo.
+\end{esempio}
+
+\section{Gestione degli errori}
+
+\subsection{Errori nel codice sincrono e asincrono}
+
+Un errore sollevato nel codice \textbf{sincrono} viene catturato da Express,
+che risponde \code{500} (con la traccia dello stack solo in sviluppo):
+
+\begin{affianco}[0.5][c]
+\begin{lstlisting}[style=js, name=errors.js]
+import express from "express";
+import fs from "fs";
+
+const app = express();
+
+app.get("/error", (req, res) => {
+  throw new Error("Si è verificato un errore");
+});
+\end{lstlisting}
+\risultato
+\begin{browser}[Error]
+  {\FiraCodeNL\scriptsize Error: Si è verificato un errore\\
+   \hspace*{1em}at file:///[cartella del progetto]/errors.js:7:9\\
+   \hspace*{1em}at Layer.handleRequest ([\ldots]/router/lib/layer.js:152:17)\\
+   \hspace*{1em}at next ([\ldots]/router/lib/route.js:157:13)\\
+   \hspace*{1em}\ldots}
+\end{browser}
+\wtnota{Stato 500; la traccia è quella reale, abbreviata.}
+\end{affianco}
+
+Gli errori nelle callback \textbf{asincrone}, invece, vanno passati a mano a
+\code{next(err)}: quando la callback viene eseguita il gestore è già
+terminato, ed Express non può catturarli.
+
+\begin{affianco}[0.5][c]
+\begin{lstlisting}[style=js, name=errors.js, firstnumber=9]
+
+app.get('/readfile', (req, res, next) => {
+  fs.readFile('/file-does-not-exist', (err, data) => {
+    if (err) {
+      next(err);       // passa l'errore a Express
+    } else {
+      res.send(data);
+    }
+  })
+});
+\end{lstlisting}
+\risultato
+\begin{immagine}[L'errore della callback va consegnato\\ a mano a \code{next}.]
+\begin{tikzpicture}[
+    st/.style={rounded corners=3pt, draw=primary!55!black, fill=primary!6!white,
+      line width=0.7pt, font=\FiraCodeNL\scriptsize, inner sep=3pt},
+    a/.style={-{Stealth[length=4pt,width=3.5pt]}, line width=0.7pt, draw=merr}]
+  \node[st] (r) at (0,0) {fs.readFile(\ldots)};
+  \node[st, draw=merr, fill=red-gradient-1!35!white] (n) at (0,-1.1) {next(err)};
+  \node[st] (h) at (0,-2.2) {gestore degli errori};
+  \draw[a] (r) -- node[mnota, right]{\code{err}} (n);
+  \draw[a] (n) -- (h);
+\end{tikzpicture}
+\end{immagine}
+\end{affianco}
+
+\subsection{Gestori di errore personalizzati}
+
+Sono middleware con \textbf{quattro} parametri: è l'arità a dire a Express che
+si tratta di un gestore di errori (con tre parametri sarebbe un middleware
+normale, e non verrebbe mai chiamato per gli errori).
+
+\begin{lstlisting}[style=js]
+app.use((err, req, res, next) => {
+  console.error(err.stack);
+  res.status(500).send('Something broke!');
+});
+\end{lstlisting}
+
+\subsection{Le Promise in Express 5}
+
+Da Express 5 i gestori che restituiscono una Promise (per esempio le
+funzioni \code{async}) chiamano da soli \code{next(err)} se la Promise viene
+rifiutata:
+
+\begin{lstlisting}[style=js, name=async5.js]
+import express from "express";
+
+const app = express();
+
+const users = new Map([["1", { id: 1, name: "Janet" }]]);
+
+// simula una lettura dal database, che richiede tempo
+function getUserById(id) {
+  return new Promise((resolve, reject) => {
+    setTimeout(() => {
+      if (users.has(id)) {
+        resolve(users.get(id));
+      } else {
+        reject(new Error(`Utente ${id} non trovato`));
+      }
+    }, 100);
+  });
+}
+
+app.get('/user/:id', async (req, res, next) => {
+  const user = await getUserById(req.params.id)
+  res.send(user)
+});
+
+app.use((err, req, res, next) => {
+  console.error(err.stack);
+  res.status(500).send('Something broke!');
+});
+
+app.listen(3000);
+\end{lstlisting}
+
+Con Express 4, invece, il rifiuto non è gestito da nessuno e Node.js termina
+il server: serve un \code{try/catch} con \code{next(err)} nel \code{catch}.
+
+\section{Middleware utili}
+
+\subsection{express.static}
+
+Serve i file statici di una directory, ricavando il \code{Content-Type}
+dall'estensione; si può montare su un percorso virtuale.
+
+\begin{affianco}[0.55][c]
+\begin{lstlisting}[style=js]
+// i file della directory public diventano statici
+app.use(express.static("public"));             // montato su "/"
+app.use("/static", express.static("public"));  // sul percorso virtuale "/static"
+\end{lstlisting}
+\risultato
+\begin{immagine}[Ogni file di \code{public} ha la sua URL.]
+\begin{tikzpicture}[
+    f/.style={mcod, anchor=west},
+    u/.style={mcod, anchor=west, text=primary!60!black},
+    a/.style={-{Stealth[length=4pt,width=3.5pt]}, line width=0.7pt, draw=neutral!45!black}]
+  \node[f] at (0,0) {public/};
+  \foreach \p/\u [count=\i] in {css\slash style.css/\slash css\slash style.css,
+      index.html/\slash{} oppure \slash index.html} {
+    \node[f] (p\i) at (0.4,-\i*0.5) {\p};
+    \node[u] (u\i) at (3.0,-\i*0.5) {\u};
+    \draw[a] (p\i.east -| 2.5,0) -- (u\i.west);
+  }
+\end{tikzpicture}
+\end{immagine}
+\end{affianco}
+
+\subsection{express.urlencoded ed express.json}
+
+\code{express.urlencoded} analizza il corpo dei form e ne mette i parametri
+in \code{req.body}:
+
+\begin{affianco}[0.55]
+\begin{lstlisting}[style=js]
+app.use(express.urlencoded({ extended: false }));
+
+app.get("/form", (req, res) => { res.render("form"); });
+
+app.post("/form", (req, res) => {
+  res.send(`msg=${req.body.msg}; num=${req.body.num}`);
+});
+\end{lstlisting}
+\risultato
+\begin{lstlisting}[style=pug, name=views/form.pug]
+h1 Form
+form(action="/form" method="POST")
+  input(type="text" name="msg")
+  input(type="number" name="num")
+  input(type="submit")
+\end{lstlisting}
+\begin{browser}[localhost:3000/form]
+  {\Lora\bfseries\LARGE Form}\\[4pt]
+  \wtcampo[2.0cm]{Hello}\ \wtcampo[1.0cm]{42}\ \wtbottone{Invia}
+\end{browser}
+\end{affianco}
+
+\code{express.json} fa lo stesso con i corpi JSON (servirà per le API REST):
+
+\begin{lstlisting}[style=js]
+app.use(express.json());
+
+app.post("/json", (req, res) => {
+  res.send(`exam=${req.body.exam}; grade=${req.body.grade}`);
+});
+\end{lstlisting}
+
+\begin{affianco}[0.5]
+\begin{lstlisting}[style=http, name=Richiesta]
+POST http://localhost:3000/json HTTP/1.1
+Content-Type: application/json
+
+{
+  "exam": "Web Technologies",
+  "grade": "A+"
+}
+\end{lstlisting}
+\risultato
+\begin{lstlisting}[style=http, name=Risposta]
+HTTP/1.1 200 OK
+X-Powered-By: Express
+Content-Type: text/html; charset=utf-8
+Content-Length: 31
+ETag: W/"1f-hq1l5pZKHQLA+ZKKA/JO5XfvqTE"
+Date: Tue, 03 Nov 2026 11:33:23 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+exam=Web Technologies; grade=A+
+\end{lstlisting}
+\end{affianco}
+
+È il \code{Content-Type} della richiesta a decidere quale dei due analizza il
+corpo.
+
+\subsection{express-session}
+
+Disponibile su npm (\code{npm install express-session}): i dati restano sul
+server, l'identificatore viaggia in un cookie \textbf{firmato} con il
+\code{secret}.
+
+\begin{affianco}[0.6][c]
+\codicepiccolo
+\begin{lstlisting}[style=js, name=session.js]
+import express from "express";
+import session from "express-session";
+
+const app = express();
+
+app.use(session({
+  secret: "s3cr37",
+  saveUninitialized: false,
+  resave: false
+}));
+
+app.get("/session-counter", (req, res) => {
+  if (!req.session?.count) {
+    req.session.count = 1;
+    res.send("È la prima volta che visiti questa pagina.");
+  } else {
+    req.session.count = req.session.count + 1;
+    res.send(`Hai visitato questa pagina ${req.session.count} volte.`);
+  }
+});
+\end{lstlisting}
+\risultato
+\begin{immagine}[Il contatore sta sul server; il browser\\ conserva solo il cookie \code{connect.sid}.]
+\begin{tikzpicture}
+  \mchiave{0.9cm}
+  \oggetto[fill=green-gradient-1!50!white]{s}{(0,0)}{2.4cm}{sessione sul server}{count/3}
+  \node[mcod, anchor=east] (c) at (-1.9,-0.25) {connect.sid=s\%3A\ldots};
+  \draw[-{Stealth[length=4pt,width=3.5pt]}, line width=0.7pt, draw=accent!70!black] (c.east) -- (s-box.west |- c);
+\end{tikzpicture}
+\end{immagine}
+\end{affianco}
+
+\code{saveUninitialized: false} non crea sessioni per chi non vi ha scritto
+nulla; \code{resave: false} non riscrive le sessioni non modificate.
+L'archivio predefinito è in memoria: in produzione si usa un archivio
+dedicato (Redis, memcached).
+
+\subsection{cookie-parser}
+
+Analizza l'header \code{Cookie} e popola \code{req.cookies};
+\code{res.cookie} imposta un cookie (\code{maxAge} in millisecondi).
+
+\begin{affianco}[0.6][c]
+\codicepiccolo
+\begin{lstlisting}[style=js, name=cookies.js]
+import express from "express";
+import cookieParser from "cookie-parser";
+
+const app = express();
+
+app.use(cookieParser());
+
+app.get("/cookie-counter", (req, res) => {
+  if (!req.cookies?.count) {
+    res.cookie("count", 1, { maxAge: 10 * 60 * 1000 });
+    res.send("È la prima volta che visiti questa pagina.");
+  } else {
+    let count = parseInt(req.cookies.count) + 1;
+    res.cookie("count", count, { maxAge: 10 * 60 * 1000 });
+    res.send(`Hai visitato questa pagina ${count} volte.`);
+  }
+});
+\end{lstlisting}
+\risultato
+\begin{immagine}[Qui invece il contatore viaggia nel cookie:\\
+                 il client può leggerlo e cambiarlo.]
+\begin{tikzpicture}
+  \mchiave{1.0cm}
+  \oggetto[fill=neutral!12!white]{c}{(0,0)}{3.0cm}{cookie nel browser}{count/"3"}
+\end{tikzpicture}
+\end{immagine}
+\end{affianco}
+
+Il valore sta nel client: inviando \code{count=41} si ottiene «42 volte».
+
+\section{Messaggi flash}
+
+Dopo un'azione l'utente viene spesso \textbf{reindirizzato}, e conviene
+mostrargli un riscontro. Ma il reindirizzamento apre un ciclo
+richiesta-risposta nuovo: il messaggio va conservato fra le due richieste.
+\textbf{connect-flash} lo salva nella sessione:
+
+\begin{lstlisting}[style=js, name=flash.js]
+import express from "express";
+import session from "express-session";
+import flash from "connect-flash";
+
+const app = express();
+app.set("view engine", "pug");
+
+app.use(session({ secret: "s3cr37", saveUninitialized: false, resave: false }));
+app.use(flash());
+
+app.get("/redirect", (req, res) => {
+  req.flash("info", "Sei stato reindirizzato.");
+  req.flash("info", "Questa è una dimostrazione dei messaggi flash.");
+  req.flash("success", "È andato tutto bene.");
+  req.flash("error", "Ma abbiamo anche un messaggio di errore.");
+  res.redirect("/showflash");
+});
+
+app.get("/showflash", (req, res) => {
+  let infos     = req.flash("info");      // consuma i messaggi con quella chiave
+  let successes = req.flash("success");
+  let errors    = req.flash("error");
+  res.render("flash", { infos: infos, successes: successes, errors: errors });
+});
+\end{lstlisting}
+
+\begin{affianco}[0.5][c]
+\begin{lstlisting}[style=pug, name=views/flash.pug]
+ul
+  each info in infos
+    li(style="color: blue") #{info}
+  each success in successes
+    li(style="color: green") #{success}
+  each error in errors
+    li(style="color: red") #{error}
+\end{lstlisting}
+\risultato
+\begin{browser}[localhost:3000/showflash]
+  \begin{itemize}[leftmargin=1.8em, itemsep=0pt, topsep=2pt, parsep=0pt]
+    \item {\color{css-blue}Sei stato reindirizzato.}
+    \item {\color{css-blue}Questa è una dimostrazione dei messaggi flash.}
+    \item {\color{css-green}È andato tutto bene.}
+    \item {\color{css-red}Ma abbiamo anche un messaggio di errore.}
+  \end{itemize}
+\end{browser}
+\wtnota{Ricaricando la pagina, la lista è vuota.}
+\end{affianco}
+
+Una volta letti, i messaggi flash vengono \textbf{cancellati}: ricaricando la
+pagina la lista è vuota.

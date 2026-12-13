@@ -6,7 +6,8 @@ quella sul tree shaking impacchettando con esbuild 0.28.2, quella sugli
 script e sul CSS scartato con Chromium.
 """
 
-from generatore import aperta, chiusa, domanda_bundle, domanda_sass, uscita_browser
+from generatore import (FONTE_FAC2, aperta, chiusa, domanda_bundle, domanda_sass,
+                        uscita_browser)
 
 CAP = 20
 R = "cap. 20, «%s»"
@@ -717,3 +718,34 @@ d(aperta("c20-a-framework", CAP, "framework CSS",
           "dell'importazione e ricompilare.",
           "Personalizzazione 2: regole proprie che sovrascrivono quelle del framework."],
          rif=R % "Framework CSS"))
+
+# ----------------------------------------------------------------------
+# Dal facsimile della seconda prova intercorso
+d(chiusa("c20-prova-minification", CAP, "bundling e minificazione",
+         "Cosa si intende per *minification* nello sviluppo front-end?",
+         "Riduzione delle dimensioni di codice CSS/JS a discapito della leggibilità",
+         ["Split di file in più file di dimensioni minori",
+          "La combinazione di più file in uno",
+          "Compressione dei file statici"],
+         fisse=True,
+         spiegazione="Minificare significa riscrivere il codice in una forma più breve con lo "
+                     "**stesso comportamento**: niente spazi superflui e commenti, nomi locali "
+                     "accorciati, espressioni semplificate. Il codice diventa illeggibile, ma ai "
+                     "browser non serve leggibile. Combinare più file in uno è il *bundling*; "
+                     "la compressione (gzip, Brotli) la applica il server ai byte trasferiti, e "
+                     "si somma alla minificazione invece di sostituirla.",
+         rif=R % "Minificazione", fonte=FONTE_FAC2))
+
+d(aperta("c20-prova-processo-minification", CAP, "bundling e minificazione",
+         "Descrivere brevemente il processo di minification di file JavaScript in fase di build "
+         "di un front-end, evidenziandone i vantaggi (se ve ne sono).",
+         ["In fase di build un minificatore (Terser, o esbuild nella build di Vite) riscrive il "
+          "JavaScript in una forma più breve con lo **stesso comportamento**.",
+          "Toglie spazi, a capo e commenti; accorcia i nomi locali (*mangling*); semplifica il "
+          "codice (*compress*: `true` diventa `!0`, un `if` diventa `&&`, le dichiarazioni si "
+          "fondono). I nomi di primo livello restano, salvo `--toplevel`.",
+          "Vantaggi: file più piccoli, quindi meno byte da scaricare e caricamento più rapido; "
+          "si somma alla compressione gzip/Brotli del server.",
+          "Svantaggio: il codice diventa illeggibile (per il debug si usano le *source map*). "
+          "Di solito si fa insieme al bundling e al tree shaking."],
+         rif=R % "Minificazione", fonte=FONTE_FAC2))

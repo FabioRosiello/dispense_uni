@@ -1,0 +1,582 @@
+\chapter{Gestione delle sessioni}
+
+La lista di cose da fare deve diventare multiutente: ognuno si registra, si
+autentica e gestisce la \textit{propria} lista.
+
+\section{Il problema}
+
+HTTP è \textbf{stateless}: come fa il server a sapere che un utente ha già
+fatto il login?
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}
+    % application server con le due rotte, e il database
+    \draw[wtserver] (9.0,1.15) rectangle (13.4,-3.05);
+    \node[font=\Lato\small\bfseries, text=primary!45!black] at (11.2,0.8)
+      {Application Server};
+    \node[wtrotta, minimum width=2.8cm, minimum height=1.3cm] at (11.2,-0.25) {/login};
+    \node[wtrotta, minimum width=2.8cm, minimum height=1.3cm] at (11.2,-2.05) {/todo};
+    \node[wtdatabase] (db) at (15.3,-0.95) {database};
+    \draw[{Stealth[length=5pt,width=4pt]}-{Stealth[length=5pt,width=4pt]},
+          line width=0.9pt, draw=accent!70!black] (13.4,-0.95) -- (db.west);
+
+    % l'utente e i quattro messaggi
+    \pic at (0,-1.07) {utente=naplesyellow!80!orange};
+    \node[mcod, below] at (0,-1.1) {Utente};
+    \draw[wtreq]  (0.8,0.1)  -- (9.8,0.1);
+    \draw[wtrisp] (9.8,-0.6) -- (0.8,-0.6);
+    \draw[wtreq]  (0.8,-1.7) -- (9.8,-1.7);
+    \draw[wtrisp] (9.8,-2.4) -- (0.8,-2.4);
+    \node[wtmsg] at (5.0,0.1)  {1: POST /login usr=luigi\&pwd=pass};
+    \node[wtmsg] at (5.0,-0.6) {2: 200 OK};
+    \node[wtmsg] at (5.0,-1.7) {3: GET /todo};
+    \node[wtmsg] at (5.0,-2.4) {4: \textcolor{merr}{\textbf{?}}};
+    \node[mnota, text=merr, anchor=north] at (5.0,-2.5)
+      {la richiesta 3 non dice chi la invia: la lista di chi?};
+  \end{tikzpicture}
+  \caption{Senza stato, la terza richiesta arriva da uno sconosciuto.}
+  \label{fig:stateless-problem}
+\end{figure}
+
+\dfn{Tracciamento della sessione}{
+  Il \term{tracciamento della sessione} (\textit{session tracking}) consiste nel
+  mantenere informazioni \textbf{con stato} sulle interazioni di un utente
+  attraverso più richieste HTTP. Permette ai server di \guillemotleft riconoscere\guillemotright\ gli
+  utenti e le loro azioni, e quindi di adattare le risposte a utenti e
+  situazioni diverse.}
+
+\section{Un approccio ingenuo: i cookie}
+
+\begin{enumerate}
+  \item L'utente invia nome utente e password a una pagina dinamica, che li
+        verifica.
+  \item Se sono corretti, il server imposta dei cookie, per esempio
+        \code{auth=true} e \code{username=luigi}; altrimenti mostra un
+        errore.
+  \item Le pagine protette controllano il cookie \code{auth}: se c'è mostrano
+        il contenuto, altrimenti rimandano al login (o rispondono con un
+        errore).
+\end{enumerate}
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}
+    % application server con le due rotte, e il database
+    \draw[wtserver] (9.0,1.15) rectangle (13.4,-4.65);
+    \node[font=\Lato\small\bfseries, text=primary!45!black] at (11.2,0.8)
+      {Application Server};
+    \node[wtrotta, minimum width=2.8cm, minimum height=1.3cm] at (11.2,-0.25) {/login};
+    \node[wtrotta, minimum width=2.8cm, minimum height=3.0cm] at (11.2,-2.8) {/todo};
+    \node[wtdatabase] (db) at (15.3,-1.75) {database};
+    \draw[{Stealth[length=5pt,width=4pt]}-{Stealth[length=5pt,width=4pt]},
+          line width=0.9pt, draw=accent!70!black] (13.4,-1.75) -- (db.west);
+
+    % utente A: login, poi la lista
+    \pic at (0,-0.37) {utente=naplesyellow!80!orange};
+    \node[mcod, below] at (0,-0.4) {Utente A};
+    \draw[wtreq]  (0.8,0.1)  -- (9.8,0.1);
+    \draw[wtrisp] (9.8,-0.6) -- (0.8,-0.6);
+    \node[wtmsg] at (5.0,0.1)  {1: POST /login usr=luigi\&pwd=pass};
+    \node[wtmsg] at (5.0,-0.6) {2: 200 OK Set-Cookie: auth=true; username=luigi};
+
+    \pic at (0,-2.07) {utente=naplesyellow!80!orange};
+    \node[mcod, below] at (0,-2.1) {Utente A};
+    \draw[wtreq]  (0.8,-1.6) -- (9.8,-1.6);
+    \draw[wtrisp] (9.8,-2.3) -- (0.8,-2.3);
+    \node[wtmsg] at (5.0,-1.6) {3: GET /todo Cookie: auth=true; username=luigi};
+    \node[wtmsg] at (5.0,-2.3) {4: 200 OK + la lista di luigi};
+
+    % utente B: nessun cookie
+    \pic at (0,-3.77) {utente=red-gradient-3!85!black};
+    \node[mcod, below] at (0,-3.8) {Utente B};
+    \draw[wtreq]  (0.8,-3.3) -- (9.8,-3.3);
+    \draw[wtrisp] (9.8,-4.0) -- (0.8,-4.0);
+    \node[wtmsg] at (5.0,-3.3) {5: GET /todo (senza cookie)};
+    \node[wtmsg] at (5.0,-4.0) {6: \textcolor{merr}{401 Unauthorized}};
+  \end{tikzpicture}
+  \caption{L'approccio ingenuo: lo stato viaggia nei cookie, e il server si fida
+           di quello che il browser gli rimanda.}
+  \label{fig:naive-cookies}
+\end{figure}
+
+\subsection{Gestire il login}
+
+Il form di login invia \code{usr} e \code{pwd} con \code{POST}. Se le
+credenziali sono corrette, il server reindirizza alla homepage e imposta due
+cookie, che scadono dopo un'ora (\code{max-age} è in secondi):
+
+\begin{affianco}[0.5][c]
+\begin{lstlisting}[style=js, name=login.js]
+if (isAuthenticated) {
+  response.writeHead(302, {
+    "Location": "/",
+    "Set-Cookie": [
+      `auth=true; max-age=${60 * 60}`,
+      `username=${user.username}; max-age=${60 * 60}`
+    ]
+  });
+  response.end();
+}
+\end{lstlisting}
+\risultato
+\begin{lstlisting}[style=http, name=Risposta generata]
+HTTP/1.1 302 Found
+Location: /
+Set-Cookie: auth=true; max-age=3600
+Set-Cookie: username=luigi; max-age=3600
+\end{lstlisting}
+\wtnota{Due header \code{Set-Cookie}: il browser\\ memorizza due cookie distinti.}
+\end{affianco}
+
+Il \code{302} è un \textbf{reindirizzamento}: il browser memorizza i cookie e
+segue \code{Location} con una \code{GET} (Post/Redirect/Get). Con credenziali
+sbagliate si ripresenta il login con stato \code{401}:
+
+\begin{affianco}[0.6][c]
+\codicepiccolo
+\begin{lstlisting}[style=js, name=login.js]
+if (!isAuthenticated) {
+  let renderedContent = pug.renderFile("./templates/login.pug",
+    { "error": "Autenticazione fallita. Controlla le credenziali." });
+  response.writeHead(401, { "Content-Type": "text/html" });
+  response.end(renderedContent);
+}
+\end{lstlisting}
+\risultato
+\begin{browser}[localhost:3000/login]
+  {\Lora\bfseries\LARGE Login}\\[4pt]
+  {\color{css-crimson}\small Autenticazione fallita. Controlla le credenziali.}\\[6pt]
+  \wtcampo[3.2cm]{luigi}\\[3pt]
+  \wtcampo[3.2cm]{\textbullet\textbullet\textbullet\textbullet}\\[4pt]
+  \wtbottone{Accedi}
+\end{browser}
+\wtnota{La pagina di login, di nuovo, con il messaggio\\ d'errore e lo stato 401.}
+\end{affianco}
+
+\subsection{Recuperare le informazioni di sessione}
+
+Le pagine si comportano in modo diverso a seconda che l'utente sia
+autenticato: chi non lo è riceve un \code{401} su \code{/todo}.
+
+\begin{lstlisting}[style=js, name=auth.js]
+function checkUserAuthentication(request) {
+  let cookies = parseCookies(request);
+  if (cookies.auth) {
+    return [true, cookies.username];
+  } else {
+    return [false, undefined];
+  }
+}
+\end{lstlisting}
+
+Anche l'header \code{Cookie} (\code{Cookie: auth=true; username=luigi}) va
+analizzato a mano:
+
+\begin{affianco}[0.55][c]
+\begin{lstlisting}[style=js, name=cookies.js]
+function parseCookies(request) {
+  const list = {};
+  const cookieHeader = request.headers?.cookie;
+  if (!cookieHeader) return list;
+
+  cookieHeader.split(`;`).forEach(function (cookie) {
+    let [name, ...rest] = cookie.split(`=`);
+    name = name?.trim();
+    if (!name) return;
+
+    const value = rest.join(`=`).trim();
+    if (!value) return;
+
+    list[name] = decodeURIComponent(value);
+  });
+
+  return list;
+}
+\end{lstlisting}
+\risultato
+\begin{immagine}[Dall'header \code{Cookie} all'oggetto \code{list}.]
+\begin{tikzpicture}[
+    st/.style={mcod, anchor=west},
+    a/.style={-{Stealth[length=4pt,width=3.5pt]}, line width=0.7pt, draw=neutral!45!black},
+    lab/.style={mnota, anchor=west, text=accent!70!black}]
+  \node[st] at (0,0)     {"auth=true; username=luigi"};
+  \node[st] at (0,-0.9)  {["auth=true", " username=luigi"]};
+  \node[st] at (0,-1.8)  {name = "username"};
+  \node[st] at (0,-2.2)  {value = "luigi"};
+  \node[st] at (0,-3.1)  {\{ auth: "true", username: "luigi" \}};
+  \draw[a] (0.3,-0.2) -- (0.3,-0.7) node[lab, midway, xshift=4pt]{split(";")};
+  \draw[a] (0.3,-1.1) -- (0.3,-1.6) node[lab, midway, xshift=4pt]{split("="), trim};
+  \draw[a] (0.3,-2.4) -- (0.3,-2.9) node[lab, midway, xshift=4pt]{decodeURIComponent};
+\end{tikzpicture}
+\end{immagine}
+\end{affianco}
+
+\subsection{Rendere disponibile lo stato ai controller}
+
+L'autenticazione influenza tutte le pagine (la barra di navigazione mostra
+«Benvenuto» invece di «Login»): la si calcola una volta in
+\code{handleRequest} e la si passa ai controller in un oggetto
+\textbf{context}.
+
+\begin{lstlisting}[style=js, name=router.js]
+function handleRequest(request, response) {
+  let [isUserAuthenticated, username] = checkUserAuthentication(request);
+
+  let context = {
+    isUserAuthenticated: isUserAuthenticated,
+    username: username
+  };
+
+  switch (request.url) {
+    /* ... altre rotte ... */
+    case "/todo":
+      handleTodoListRequest(request, response, context); break;
+  }
+}
+\end{lstlisting}
+
+\begin{affianco}[0.6][c]
+\codicepiccolo
+\begin{lstlisting}[style=js, name=todo-controller.js]
+function handleTodoListRequest(request, response, context = {}) {
+  if (!context.isUserAuthenticated) {
+    handleError(request, response, 401, "Non autorizzato!");
+  } else {
+    switch (request.method) {
+      case "GET":
+        handleTodoListRequestGet(request, response, context); break;
+      case "POST":
+        handleTodoListRequestPost(request, response, context); break;
+      default:
+        handleError(request, response, 405, "Metodo non supportato");
+    }
+  }
+}
+\end{lstlisting}
+\risultato
+\begin{immagine}[Prima l'autenticazione, poi il metodo.]
+\begin{tikzpicture}[
+    dec/.style={diamond, aspect=2.2, draw=primary!60!black, fill=primary!8!white,
+      line width=0.7pt, font=\Lato\scriptsize, inner sep=1pt},
+    esito/.style={rounded corners=3pt, draw=neutral!50!black, fill=white, line width=0.7pt,
+      font=\FiraCodeNL\scriptsize, inner sep=3pt},
+    a/.style={-{Stealth[length=4pt,width=3.5pt]}, line width=0.7pt, draw=neutral!45!black}]
+  \node[dec] (q) at (0,0) {autenticato?};
+  \node[esito, draw=merr, text=merr] (e) at (2.6,0) {401};
+  \node[dec] (m) at (0,-1.6) {metodo?};
+  \node[esito] (g) at (-1.6,-3.0) {\ldots Get()};
+  \node[esito] (p) at (0.2,-3.0) {\ldots Post()};
+  \node[esito, draw=merr, text=merr] (x) at (1.8,-3.0) {405};
+  \draw[a] (q) -- node[mnota, above]{no} (e);
+  \draw[a] (q) -- node[mnota, right]{sì} (m);
+  \draw[a] (m) -- node[mcod, left, font=\FiraCodeNL\tiny]{GET} (g);
+  \draw[a] (m) -- node[mcod, right, font=\FiraCodeNL\tiny]{POST} (p);
+  \draw[a] (m) -- node[mnota, right]{altro} (x);
+\end{tikzpicture}
+\end{immagine}
+\end{affianco}
+
+\section{I problemi dell'approccio a cookie}
+
+I cookie sono \textbf{interamente controllati dal client}: con i DevTools
+basta un doppio clic per cambiarli.
+
+\begin{figure}[H]
+\centering
+\begin{minipage}{15.4cm}
+\begin{devtools}{Archiviazione}
+  {\Lato\scriptsize\color{neutral!20!black}%
+  \noindent\begin{minipage}[t]{3.4cm}\vspace{5pt}
+    \hspace*{6pt}{\tiny$\blacktriangleright$}\ Archiviazione cache\par\vspace{3pt}
+    \hspace*{6pt}{\tiny$\blacktriangledown$}\ Cookie\par\vspace{3pt}
+    \hspace*{15pt}\colorbox{dtblue!12}{http://localhost:3000}\par\vspace{3pt}
+    \hspace*{6pt}{\tiny$\blacktriangleright$}\ Indexed DB\par\vspace{3pt}
+    \hspace*{6pt}{\tiny$\blacktriangleright$}\ Archiviazione locale\par\vspace{3pt}
+    \hspace*{6pt}{\tiny$\blacktriangleright$}\ Archiviazione sessione\par\vspace{5pt}
+  \end{minipage}%
+  {\color{dtline}\vrule width 0.8pt}%
+  \begin{minipage}[t]{\dimexpr\linewidth-3.4cm-0.8pt\relax}\vspace{0pt}
+    \colorbox{dtbar}{\makebox[\dimexpr\linewidth-2\fboxsep][l]{%
+      \color{neutral!45!black}\quad Filtra elementi\hfill +\quad}}\par
+    \noindent\begin{tabular*}{\linewidth}{@{\hspace{8pt}}l@{\extracolsep{\fill}}lllll@{\hspace{8pt}}}
+      \rule{0pt}{11pt}\textbf{Nome} & \textbf{Valore} & \textbf{Dominio} &
+        \textbf{Percorso} & \textbf{Scadenza / Max-Age} & \textbf{HttpOnly} \\ \hline
+      \rule{0pt}{11pt}auth & true & localhost & / & Mon, 27 Oct 2025 18:42:17 GMT & false \\
+      username & \fcolorbox{dtblue}{white}{bob\rule[-1.5pt]{0.5pt}{8pt}} &
+        localhost & / & Mon, 27 Oct 2025 18:42:17 GMT & false \\
+    \end{tabular*}\par\vspace{4pt}
+  \end{minipage}}
+\end{devtools}
+\end{minipage}
+\caption{La scheda \textit{Archiviazione} dei DevTools di Firefox: un doppio
+         clic sul valore del cookie \code{username}, e \code{luigi} diventa
+         \code{bob}. Alla richiesta successiva il server crede di parlare con
+         bob.}
+\label{fig:cookie-tampering}
+\end{figure}
+
+\warning{Autenticazione aggirabile}{
+  Un utente può cambiare il proprio \code{username} in quello di un altro, o
+  impostarsi da solo \code{auth=true} senza passare dal login. I
+  \textbf{cookie firmati} impediscono la manomissione, ma i dati restano
+  comunque leggibili dal client.}
+
+In più i browser limitano i cookie: in genere \textbf{4096 byte} ciascuno e
+\textbf{20-50 cookie} per dominio.
+
+\section{Le sessioni web}
+
+Come conservare informazioni sensibili senza che il client possa manometterle,
+e più dati di quanti ne permettano i cookie?
+
+\dfn{Sessione web}{
+  Quando serve tenere traccia di informazioni attraverso più richieste, il server
+  crea una \term{sessione} per un dato client. Una sessione è una struttura dati
+  che memorizza coppie chiave-valore, \textbf{gestita e conservata sul server}.
+  È identificata da un \term{identificatore di sessione} univoco (o
+  \textit{session token}), che viene passato al client, generalmente come
+  cookie.}
+
+I \textbf{dati restano sul server}: il client ha solo un identificatore
+opaco.
+
+\begin{figure}[H]
+  \centering
+  \colorlet{sidA}{orange-gradient-6!80!black}%
+  \begin{tikzpicture}
+    % application server con i dati di sessione
+    \draw[wtserver] (9.0,1.15) rectangle (15.2,-4.65);
+    \node[font=\Lato\small\bfseries, text=primary!45!black] at (12.1,0.8)
+      {Application Server};
+    \draw[rounded corners=4pt, draw=accent!55!black, line width=0.8pt,
+          fill=accent!6!white] (9.35,0.4) rectangle (14.85,-4.3);
+    \node[font=\Lato\scriptsize\bfseries, text=accent!45!black, anchor=west]
+      at (9.5,0.12) {Dati di sessione};
+    \oggetto[fill=orange-gradient-1!70!white, text=sidA,
+             font=\FiraCodeNL\scriptsize\bfseries]
+      {s1}{(12.1,-0.5)}{5.0cm}{id: ahs37gfw\ldots asi3ff435}
+      {auth/true, username/"john"}
+    \oggetto[font=\FiraCodeNL\scriptsize\bfseries]
+      {s2}{(12.1,-2.55)}{5.0cm}{id: 4fg23g54\ldots ssdf23g43u}
+      {auth/true, username/"billy"}
+
+    % utente A: login, poi la lista
+    \pic at (0,-0.37) {utente=naplesyellow!80!orange};
+    \node[mcod, below] at (0,-0.4) {Utente A};
+    \draw[wtreq]  (0.8,0.1)  -- (9.0,0.1);
+    \draw[wtrisp] (9.0,-0.6) -- (0.8,-0.6);
+    \node[wtmsg] at (4.9,0.1)  {1: POST /login usr=john\&pwd=pass};
+    \node[wtmsg] at (4.9,-0.6)
+      {2: 200 OK Set-Cookie: SID=\textcolor{sidA}{ahs37\ldots 435}};
+
+    \pic at (0,-2.07) {utente=naplesyellow!80!orange};
+    \node[mcod, below] at (0,-2.1) {Utente A};
+    \draw[wtreq]  (0.8,-1.6) -- (9.0,-1.6);
+    \draw[wtrisp] (9.0,-2.3) -- (0.8,-2.3);
+    \node[wtmsg] at (4.9,-1.6)
+      {3: GET /todo Cookie: SID=\textcolor{sidA}{ahs37\ldots 435}};
+    \node[wtmsg] at (4.9,-2.3) {4: 200 OK + la lista di john};
+
+    % utente B: nessun identificatore
+    \pic at (0,-3.77) {utente=red-gradient-3!85!black};
+    \node[mcod, below] at (0,-3.8) {Utente B};
+    \draw[wtreq]  (0.8,-3.3) -- (9.0,-3.3);
+    \draw[wtrisp] (9.0,-4.0) -- (0.8,-4.0);
+    \node[wtmsg] at (4.9,-3.3) {5: GET /todo (senza SID)};
+    \node[wtmsg] at (4.9,-4.0) {6: redirect alla pagina di login};
+  \end{tikzpicture}
+  \caption{Il client possiede solo l'identificatore; i dati restano sul server.
+           Chi non presenta un identificatore valido viene rimandato al login.}
+  \label{fig:sessions}
+\end{figure}
+
+\begin{itemize}
+  \item \textbf{1-2}: l'utente A invia le credenziali di john; il server crea
+        una sessione con \code{auth} e \code{username} e restituisce
+        \textit{solo} l'identificatore, in un cookie.
+  \item \textbf{3-4}: a ogni richiesta il browser rimanda il cookie; il server
+        trova la sessione e vi legge \code{username: "john"}.
+  \item \textbf{5-6}: l'utente B non ha un identificatore valido e viene
+        rimandato al login.
+\end{itemize}
+
+\section{Implementare le sessioni da zero}
+
+Bastano due \code{Map}: la prima associa ogni identificatore a una sessione,
+che è a sua volta una mappa di coppie chiave-valore.
+
+\begin{affianco}[0.56][c]
+\begin{lstlisting}[style=js, name=Session.js]
+class Session {
+
+  constructor() {
+    this.sessionStore = new Map();
+  }
+
+  createSession() {
+    let sessionId = this.generateNewSessionId();
+    this.sessionStore.set(sessionId, new Map());
+    return sessionId;
+  }
+
+  storeSessionData(sessionId, key, value) {
+    return this.getSessionById(sessionId)?.set(key, value);
+  }
+
+  getSessionFromRequest(request) {
+    let requestSessionId = parseCookies(request)["sessionId"];
+    return this.getSessionById(requestSessionId);
+  }
+
+  /* altri metodi ... */
+}
+\end{lstlisting}
+\risultato
+\begin{immagine}[Una mappa di mappe: a ogni identificatore\\
+                 corrisponde una sessione.]
+\begin{tikzpicture}
+  \mchiave{1.6cm}
+  \oggetto[fill=accent!14!white]{st}{(0,-0.35)}{2.8cm}{sessionStore (Map)}
+    {Kjhdfgo7\ldots 34niAdudh/, 34uih\&7G\ldots Q4jkhsadg/,
+     908shdu\%\ldots jhsdf\$a\&a/}
+  \mchiave{1.4cm}
+  \oggetto[fill=orange-gradient-1!70!white]{s1}{(4.75,1.0)}{2.6cm}{Map}
+    {username/"luigi", auth/true}
+  \oggetto{s2}{(4.75,-0.6)}{2.6cm}{Map}{username/"bob", auth/true}
+  \oggetto[fill=green-gradient-1]{s3}{(4.75,-2.2)}{2.6cm}{Map}
+    {username/"bob", auth/true}
+  \node (d1) at ([xshift=-9pt]st-1.east) {};
+  \node (d2) at ([xshift=-9pt]st-2.east) {};
+  \node (d3) at ([xshift=-9pt]st-3.east) {};
+  \riferimento{d1}{to[out=0, in=180] (s1.west)}
+  \riferimento{d2}{to[out=0, in=180] (s2.west)}
+  \riferimento{d3}{to[out=0, in=180] (s3.west)}
+\end{tikzpicture}
+\end{immagine}
+\end{affianco}
+
+\begin{affianco}[0.46][c]
+\begin{lstlisting}[style=js, name=Session.js]
+import { randomUUID } from "crypto";
+
+class Session {
+  /* ... i metodi visti sopra ... */
+
+  generateNewSessionId() {
+    // generatore crittograficamente sicuro
+    return randomUUID();
+  }
+
+  getSessionById(sessionId) {
+    // undefined se la sessione non esiste
+    return this.sessionStore.get(sessionId);
+  }
+}
+\end{lstlisting}
+\risultato
+\begin{immagine}[Un identificatore prevedibile si indovina; uno casuale no.]
+\begin{tikzpicture}[
+    a/.style={-{Stealth[length=4pt,width=3.5pt]}, line width=0.7pt},
+    sid/.style={rounded corners=2pt, fill=white, line width=0.7pt,
+      font=\FiraCodeNL\scriptsize, inner sep=3pt}]
+  \node[mnota, anchor=west] at (0,0.5) {\textbf{con un contatore}};
+  \node[sid, draw=neutral!50!black, anchor=west] (a) at (0,0) {sessionId=41};
+  \node[sid, draw=merr, text=merr, anchor=west] (b) at (3.2,0) {sessionId=42};
+  \draw[a, draw=merr] (a) -- node[mnota, above, text=merr]{+1} (b);
+  \node[mnota, text=merr, anchor=north west] at (0,-0.3)
+    {basta provare il valore successivo per rubare la sessione di un altro};
+  \node[mnota, anchor=west] at (0,-1.25) {\textbf{con randomUUID()}};
+  \node[sid, draw=mok, anchor=west] at (0,-1.75)
+    {sessionId=1b9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bed};
+  \node[mnota, text=mok, anchor=north west] at (0,-2.05)
+    {122 bit casuali: indovinarne uno valido è praticamente impossibile};
+\end{tikzpicture}
+\end{immagine}
+\end{affianco}
+
+L'identificatore deve essere \textbf{imprevedibile}: chi lo conosce
+\textit{è}, per il server, il proprietario della sessione. Niente numeri
+progressivi né \code{Math.random()}: si usa un generatore crittograficamente
+sicuro, come \code{randomUUID}.
+
+\subsection{Usare le sessioni}
+
+Al login si crea una sessione, vi si memorizzano i dati e si invia
+l'identificatore come cookie:
+
+\begin{affianco}[0.5][c]
+\codicepiccolo
+\begin{lstlisting}[style=js, name=login.js]
+if (isAuthenticated) {
+  // crea una nuova sessione per l'utente
+  let sessionId = session.createSession();
+  session.storeSessionData(sessionId, "username", user.username);
+  session.storeSessionData(sessionId, "auth", true);
+
+  response.writeHead(302, {
+    "Location": "/",
+    "Set-Cookie": [
+      `sessionId=${sessionId}; max-age=${60 * 60}`
+    ]
+  });
+  response.end();
+}
+\end{lstlisting}
+\risultato
+\begin{lstlisting}[style=http, name=Risposta generata]
+HTTP/1.1 302 Found
+Location: /
+Set-Cookie: sessionId=ahs37...; max-age=3600
+\end{lstlisting}
+\wtnota{Al client arriva solo l'identificatore:\\
+        nome utente e \code{auth} restano sul server.}
+\end{affianco}
+
+Quando servono i dati di sessione:
+
+\begin{affianco}[0.55][c]
+\begin{lstlisting}[style=js, name=router.js]
+function handleRequest(request, response) {
+  let userSession = session.getSessionFromRequest(request);
+
+  let context = {
+    isUserAuthenticated: userSession?.get("auth"),
+    username: userSession?.get("username")
+  };
+
+  /* resto del codice */
+}
+\end{lstlisting}
+\risultato
+\begin{immagine}[Dal cookie alla sessione, dalla sessione al contesto.]
+\begin{tikzpicture}[
+    st/.style={rounded corners=3pt, draw=primary!55!black, fill=primary!6!white,
+      line width=0.7pt, font=\FiraCodeNL\scriptsize, inner sep=3pt, align=center},
+    a/.style={-{Stealth[length=4pt,width=3.5pt]}, line width=0.7pt, draw=neutral!45!black}]
+  \node[st] (c) at (0,0) {Cookie: sessionId=ahs37\ldots};
+  \node[st, fill=accent!12!white, draw=accent!55!black] (s) at (0,-1.1) {sessionStore.get("ahs37\ldots")};
+  \node[st] (u) at (0,-2.2) {userSession\\ username: "john", auth: true};
+  \node[st, fill=green-gradient-1!45!white, draw=green-gradient-6] (x) at (0,-3.4)
+    {context\\ isUserAuthenticated: true};
+  \draw[a] (c) -- (s); \draw[a] (s) -- (u); \draw[a] (u) -- (x);
+\end{tikzpicture}
+\end{immagine}
+\end{affianco}
+
+Il router è quasi identico a prima: cambia solo \textit{da dove} arrivano i
+dati. Manomettere il cookie non serve a nulla, perché un identificatore
+inventato non corrisponde a nessuna sessione.
+
+\warning{Le sessioni in memoria non bastano in produzione}{
+  Al \textbf{riavvio} del server le sessioni spariscono; con \textbf{più
+  macchine} dietro un bilanciatore, una richiesta servita da B non trova la
+  sessione creata su A. In produzione si usa un archivio condiviso (un
+  database, Redis).}
+
+\subsection{Altri metodi di tracciamento}
+
+Oltre al cookie, l'identificatore si può passare con l'\textbf{URL
+rewriting} (come parametro di query in ogni URL) o in \textbf{campi nascosti}
+dei form. Entrambi lo espongono in luoghi da cui è facile che venga condiviso
+o registrato nei log: si usano quando i cookie non sono disponibili.

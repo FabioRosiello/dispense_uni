@@ -1,0 +1,971 @@
+\chapter{TypeScript}
+
+JavaScript è \textbf{tipizzato dinamicamente}\ldots
+
+\begin{affianco}[0.5][c]
+\begin{lstlisting}[style=js]
+let x;
+console.log(typeof(x));   // undefined
+x = 1.25e7;
+console.log(typeof(x));   // number
+x = "Hello Web Technologies!";
+console.log(typeof(x));   // string
+\end{lstlisting}
+\risultato
+\begin{immagine}[La stessa variabile cambia tipo nel tempo.]
+\begin{tikzpicture}[
+    t/.style={rounded corners=2pt, draw=primary!60!black, fill=primary!12!white,
+      line width=0.7pt, font=\FiraCodeNL\scriptsize, minimum width=1.7cm, minimum height=0.5cm},
+    a/.style={-{Stealth[length=4pt,width=3.5pt]}, line width=0.7pt, draw=neutral!45!black}]
+  \node[t] (a) at (0,0) {undefined};
+  \node[t] (b) at (2.3,0) {number};
+  \node[t] (c) at (4.6,0) {string};
+  \draw[a] (a) -- (b); \draw[a] (b) -- (c);
+  \node[mnota, anchor=north] at (a.south) {\code{let x}};
+  \node[mnota, anchor=north] at (b.south) {\code{x = 1.25e7}};
+  \node[mnota, anchor=north] at (c.south) {\code{x = "Hello\ldots"}};
+\end{tikzpicture}
+\end{immagine}
+\end{affianco}
+
+\ldots\ e \textbf{debolmente}, con molte conversioni implicite:
+
+\begin{affianco}[0.6][c]
+\begin{lstlisting}[style=js]
+let y = "100" - 1 + "42";
+// string - number -> number, poi number + string -> string
+console.log(`${y}: ${typeof(y)}`);   // 9942: string
+\end{lstlisting}
+\risultato
+\begin{immagine}[Due conversioni implicite in una riga.]
+\begin{tikzpicture}[
+    v/.style={mcod},
+    a/.style={-{Stealth[length=4pt,width=3.5pt]}, line width=0.7pt, draw=neutral!45!black},
+    l/.style={mnota, above, text=accent!70!black}]
+  \node[v] (a) at (0,0) {"100" - 1};
+  \node[v] (b) at (2.2,0) {99 + "42"};
+  \node[v] (c) at (4.3,0) {"9942"};
+  \draw[a] (a) -- node[l]{\(-\) numerico} (b);
+  \draw[a] (b) -- node[l]{\(+\) concatena} (c);
+\end{tikzpicture}
+\end{immagine}
+\end{affianco}
+
+\section{Il problema}
+
+Comodo per piccoli script, ma con programmi grandi è facile introdurre bug
+insidiosi, l'IDE aiuta poco, quasi nessun errore emerge prima
+dell'esecuzione e il codice diventa difficile da mantenere.
+
+\begin{esempio}{Bug che si scoprono solo a runtime}
+\begin{affianco}[0.6][c]
+\codicepiccolo
+\begin{lstlisting}[style=js, name=bugs.js]
+let message = "Hello Web Technologies!";
+console.log(message.toLowerCase());   // hello web technologies!
+message();       // TypeError: message is not a function (a runtime)
+
+let employee = { name: "Jordan Belfort", role: "Stockbroker" };
+employee.nome = "The Wolf of Wall Street";   // nessun errore!
+console.log(employee.name);                  // Jordan Belfort
+
+let team = ["Jordan Belfort", "Donnie Azoff", "Chester Ming"];
+team.add("Nicky Koskoff");   // TypeError: team.add is not a function
+\end{lstlisting}
+\risultato
+\begin{console}
+hello web technologies!
+Uncaught TypeError: message is
+  not a function
+\end{console}
+\wtnota{L'esecuzione si ferma al primo errore;\\
+        il refuso \code{nome} non ne produce affatto.}
+\end{affianco}
+
+Il secondo caso è il più insidioso: un refuso in un nome di proprietà
+(\code{nome} invece di \code{name}) non produce \textbf{alcun} errore. Sarebbe
+bello intercettare questi bug \textbf{prima} dell'esecuzione.
+\end{esempio}
+
+\section{I transpiler}
+
+Sostituire JavaScript non era praticabile: è supportato ovunque. Sono nati
+allora molti linguaggi che \textbf{compilano verso JavaScript}
+(CoffeeScript, TypeScript, Dart, Elm, \ldots).
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[font=\Lato\small,
+      n/.style={wtnode, minimum width=3.4cm, minimum height=1.3cm},
+      a/.style={-{Stealth[length=6pt,width=5pt]}, line width=1pt,
+                draw=neutral!45!black}]
+    \node[n] (src) at (0,0)
+      {codice in un nuovo\\ linguaggio, con\\ funzionalità in più};
+    \node[n, draw=orange-gradient-6, fill=orange-gradient-1!40!white]
+      (tr) at (5.0,0) {\textbf{Transpiler}};
+    \node[n] (js) at (10.0,0)
+      {codice JavaScript\\ (gira ovunque giri\\ JavaScript)};
+    \draw[a] (src) -- (tr);
+    \draw[a] (tr) -- (js);
+  \end{tikzpicture}
+  \caption{Un transpiler traduce da un linguaggio a un altro, non a codice
+           macchina.}
+  \label{fig:transpiler}
+\end{figure}
+
+\dfn{TypeScript}{
+  \term{TypeScript} nasce nel 2012, progettato e sviluppato da Microsoft (lo
+  sviluppatore principale è Anders Hejlsberg). È un \textbf{superset} di
+  JavaScript con tipizzazione statica, interfacce, enumerazioni e generici, e
+  \textbf{compila verso JavaScript}. È di gran lunga la variante di JavaScript
+  più diffusa.}
+
+Essendo un \textbf{superset}, qualunque JavaScript valido è anche TypeScript
+valido: lo si può adottare un file alla volta.
+
+\section{Primi passi}
+
+TypeScript si installa con npm (\code{npm install -g typescript}, oppure nel
+progetto con \code{--save-dev} e \code{npx tsc}): il compilatore è
+\code{tsc}, i file hanno estensione \code{.ts}. (Gli esempi sono stati
+eseguiti con TypeScript 7, le slide con TypeScript 5: dalla versione 6 i
+controlli severi sono attivi di partenza, e dove l'output cambia lo si
+segnala.)
+
+\subsection{Il primo programma}
+
+\begin{lstlisting}[style=ts, name=hello.ts]
+// Funzione di saluto di livello industriale, buona per ogni uso:
+function greet(entity, date) {
+  console.log(`Hello ${entity}, today is ${date}!`);
+}
+
+greet("Web Technologies");
+\end{lstlisting}
+
+Eseguito con Node stampa \code{today is undefined}: manca il secondo
+argomento. Compilato con \code{tsc hello.ts}, invece:
+
+\begin{console}[Terminale]
+$ tsc --strict false hello.ts
+hello.ts:6:1 - error TS2554: Expected 2 arguments, but got 1.
+
+6 greet("Web Technologies");
+  ~~~~~
+
+  hello.ts:2:24 - An argument for 'date' was not provided.
+    2 function greet(entity, date) {
+                             ~~~~
+
+
+Found 1 error in hello.ts:6
+
+\end{console}
+
+Il compilatore trova il bug (\code{TS2554}) pur leggendo solo JavaScript.
+Con TypeScript 6 e 7 compaiono anche due \code{TS7006}: i parametri hanno
+implicitamente il tipo \code{any} (lo si evita con \code{--strict false}).
+Nonostante gli errori, \code{tsc} \textbf{genera comunque} \code{hello.js}.
+
+\subsection{Correggere e compilare}
+
+Corretto il bug (\code{greet("Web Technologies", Date())}), \code{tsc}
+traduce \code{hello.ts} in \code{hello.js}, che si esegue con Node:
+
+\begin{lstlisting}[style=js, name=hello.js]
+"use strict";
+// Funzione di saluto di livello industriale, buona per ogni uso:
+function greet(entity, date) {
+    console.log(`Hello ${entity}, today is ${date}!`);
+}
+greet("Web Technologies", Date());
+\end{lstlisting}
+
+\subsection{Downleveling}
+
+TypeScript sa riscrivere il codice con i mezzi di una versione più vecchia di
+JavaScript (\textit{downleveling}): nelle slide (TypeScript 5, bersaglio ES5)
+il template literal diventa una catena di \code{concat}.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[font=\Lato\small,
+      n/.style={wtnode, minimum width=2.9cm, minimum height=1.0cm},
+      a/.style={-{Stealth[length=6pt,width=5pt]}, line width=1pt,
+                draw=neutral!45!black}]
+    \node[n] (es6) at (0,0) {codice ES6\\ \FiraCodeNL\scriptsize`Hello \$\{x\}`};
+    \node[n, draw=orange-gradient-6, fill=orange-gradient-1!40!white]
+      (tsc) at (4.2,0) {\textbf{tsc}};
+    \node[n] (es5) at (8.4,0) {codice ES5\\ \FiraCodeNL\scriptsize"Hello ".concat(x)};
+    \draw[a] (es6) -- (tsc);
+    \draw[a] (tsc) -- (es5);
+  \end{tikzpicture}
+  \caption{Il downleveling: la stessa funzione, riscritta con i mezzi di una
+           versione più vecchia del linguaggio.}
+  \label{fig:downleveling}
+\end{figure}
+
+Il bersaglio si sceglie con \code{--target} (\code{tsc --target es6
+hello.ts}; attenzione: nelle slide i due trattini sono diventati un trattino
+tipografico). Con TypeScript 7 il minimo è ES6 e il predefinito è ES2025.
+
+\section{Dichiarare i tipi}
+
+I tipi primitivi più comuni sono \code{string}, \code{number} e
+\code{boolean}:
+
+\begin{lstlisting}[style=ts, name=primitive_types.ts]
+let courseName: string = "Web Technologies";
+let credits: number = 6;
+let isGreat: boolean = true;
+
+console.log(`
+  Welcome to ${courseName}!
+  Credits: ${credits} ETCS
+  Status: ${isGreat ? "Great" : "Could be better"}
+`);
+\end{lstlisting}
+
+Ora il file \textbf{non è più JavaScript valido}: va compilato con \code{tsc}
+e poi eseguito. Da Node 22.18, \code{node} accetta anche i file \code{.ts}:
+ne \textbf{cancella} le annotazioni (\textit{type stripping}) ed esegue il
+resto, \textbf{senza controllare} i tipi (e senza saper gestire gli
+\code{enum}).
+
+\subsection{Il controllo dei tipi}
+
+\begin{lstlisting}[style=ts, name=primitive_types.ts]
+let courseName: string = "Web Technologies";
+let credits: number = 6;
+let isGreat: boolean = true;
+
+credits = "9 CFU";   // in JavaScript sarebbe lecito
+console.log(credits);
+\end{lstlisting}
+
+\code{tsc} segnala \code{TS2322: Type 'string' is not assignable to type
+'number'} alla riga 5; Node, invece, esegue il file e stampa \code{9 CFU}.
+
+\subsection{Array, any e funzioni}
+
+Il tipo di un array è \code{tipo[]}:
+
+\begin{lstlisting}[style=ts, name=array.ts]
+let langs: string[] = ["TypeScript", "JavaScript", "PHP", "Java"];
+let primes: number[] = [2, 5, 7, 97, 829, 839];
+
+langs.push({ name: "C#" });   // in JavaScript sarebbe lecito
+\end{lstlisting}
+
+\code{TS2345}: un oggetto non è una \code{string}. Con il tipo speciale
+\code{any} si può fare di tutto, e il compilatore non protesta:
+
+\begin{lstlisting}[style=ts, name=any.ts]
+let x: any;
+
+x = { name: "Angular", lang: "TypeScript" };
+x.foo();              // compila, ma a runtime solleva TypeError
+
+x = "Hello!";
+let n: number = x;    // compila: una stringa finisce in un number
+\end{lstlisting}
+
+Compila, ma \code{x.foo()} solleva un \code{TypeError} a runtime:
+\code{any} \textbf{disattiva i controlli}, va usato solo quando è
+inevitabile. Delle funzioni si tipizzano parametri e valore restituito:
+
+\begin{lstlisting}[style=ts, name=functions.ts]
+function greet(name: string): string {
+  return `Hello ${name.toUpperCase()}`;
+}
+
+console.log(greet(42));
+\end{lstlisting}
+
+\code{greet(42)}: \code{TS2345}, un \code{number} non è una
+\code{string}.
+
+\subsection{Inferenza automatica e any impliciti}
+
+Senza annotazioni TypeScript \textbf{deduce} il tipo dal contesto:
+
+\begin{affianco}[0.62][c]
+\codicepiccolo
+\begin{lstlisting}[style=ts, name=inference.ts]
+function greet(name) {             // function greet(name: any): string
+  return `Hello ${name}`;
+}
+
+let arr = [1, 2, 3, 4, 5];         // let arr: number[]
+
+let course = "Web Technologies";   // let course: string
+
+greet(course);
+
+course = { name: "Web Technologies", credits: 6 };
+\end{lstlisting}
+\risultato
+\begin{immagine}[Ciò che mostra l'editor passando sopra\\ ai nomi: i tipi dedotti.]
+\begin{tikzpicture}[
+    tip/.style={fill=consolebg, text=consolefg, rounded corners=2pt,
+      font=\FiraCodeNL\scriptsize, inner sep=3pt, anchor=west}]
+  \node[tip] at (0,0)    {function greet(name: any): string};
+  \node[tip] at (0,-0.6) {let arr: number[]};
+  \node[tip] at (0,-1.2) {let course: string};
+\end{tikzpicture}
+\end{immagine}
+\end{affianco}
+
+\code{course} è dedotta \code{string}, quindi l'ultimo assegnamento è un
+errore (\code{TS2322}). Quando il tipo non si può dedurre, si ripiega su
+\code{any}: il flag \code{noImplicitAny} (attivo con i controlli severi)
+segnala ogni \code{any} implicito.
+
+\begin{lstlisting}[style=ts, name=implicit_any.ts]
+let x;                    // let x: any
+
+function greet(name) {    // function greet(name: any): void
+  console.log(`Hello, ${name}`);
+}
+
+greet(x);
+\end{lstlisting}
+
+\section{Tipi oggetto}
+
+Un tipo oggetto elenca le proprietà e i loro tipi:
+
+\begin{affianco}[0.6][c]
+\codicepiccolo
+\begin{lstlisting}[style=ts, name=object_types.ts]
+function printCourse(course: { name: string, credits: number }) {
+  console.log(`Course name: ${course.name}`);
+  console.log(`Course credits: ${course.credits}`);
+}
+
+printCourse({ name: "Web Technologies", credits: 6 });   // ok
+
+printCourse({ name: "Software Engineering" });   // errore
+
+printCourse({ name: "Algebra", credits: 6, year: "First" });   // errore
+\end{lstlisting}
+\risultato
+\begin{immagine}[L'oggetto deve avere esattamente la forma attesa.]
+\begin{tikzpicture}[
+    f/.style={rounded corners=2pt, draw=neutral!55!black, fill=white, line width=0.6pt,
+      font=\FiraCodeNL\scriptsize, inner sep=3pt, anchor=west}]
+  \node[f, draw=primary!60!black, fill=primary!10!white] (t) at (0,0) {\{ name: string, credits: number \}};
+  \node[mnota, anchor=south west] at (t.north west) {atteso};
+  \node[f] (a) at (0,-0.75) {\{ name, credits \}};   \node[anchor=west] at ([xshift=3pt]a.east) {\mok};
+  \node[f] (b) at (0,-1.35) {\{ name \}};            \node[anchor=west] (bx) at ([xshift=3pt]b.east) {\merr};
+  \node[mnota, anchor=west] at (bx.east) {manca \code{credits}};
+  \node[f] (c) at (0,-1.95) {\{ name, credits, year \}}; \node[anchor=west] (cx) at ([xshift=3pt]c.east) {\merr};
+  \node[mnota, anchor=west] at (cx.east) {\code{year} in più};
+\end{tikzpicture}
+\end{immagine}
+\end{affianco}
+
+La seconda chiamata manca di \code{credits} (\code{TS2741}), la terza ha una
+proprietà in più (\code{TS2353}). Con \code{?} una proprietà diventa
+\textbf{opzionale}:
+
+\begin{lstlisting}[style=ts, name=optional.ts]
+function printCourse(course: { name: string, credits?: number }) {
+  console.log(`Course name: ${course.name}`);
+  console.log(`Course credits: ${course.credits}`);
+  // andrebbe verificato se course.credits e' undefined!
+}
+
+printCourse({ name: "Web Technologies", credits: 6 });   // ok
+printCourse({ name: "Software Engineering" });   // ok, ma...
+
+printCourse({ name: "Algebra", credits: 6, year: "First" });   // errore
+\end{lstlisting}
+
+La seconda chiamata ora è valida e stampa \code{Course credits:
+undefined}: va verificato che la proprietà ci sia.
+
+\section{Tipi unione}
+
+Un \textbf{tipo unione} (\code{A | B}) rappresenta valori di uno qualunque dei
+tipi combinati:
+
+\begin{lstlisting}[style=ts, name=union.ts]
+function printError(code: number | string) {
+  console.log(`Error code: ${code}`);
+}
+
+printError(404);                 // ok
+printError("401 Unauthorized");  // ok
+printError({ code: "403", message: "Forbidden" });   // errore
+\end{lstlisting}
+
+TypeScript accetta solo le operazioni valide per \textbf{ciascuno} dei tipi:
+
+\begin{lstlisting}[style=ts, name=union2.ts]
+function printError(code: number | string) {
+  console.log(`Error code: ${code.toUpperCase()}`);   // errore
+}
+\end{lstlisting}
+
+\code{toUpperCase} non esiste su \code{number} (\code{TS2339}). Bisogna
+\textbf{restringere} il tipo con controlli espliciti (\code{typeof}
+o \code{Array.isArray()}):
+
+\begin{affianco}[0.6][c]
+\codicepiccolo
+\begin{lstlisting}[style=ts, name=narrowing.ts]
+function printError(code: number | string) {
+  if (typeof code === "string") {
+    console.log(`Error: ${code.toUpperCase()}`);   // qui code: string
+  } else {
+    console.log(`Error: ${code}`);                 // qui code: number
+  }
+}
+
+printError("not found");
+printError(404);
+\end{lstlisting}
+\risultato
+\begin{immagine}[Dentro ogni ramo il tipo è più preciso.]
+\begin{tikzpicture}[
+    t/.style={rounded corners=2pt, draw=primary!60!black, fill=primary!10!white,
+      line width=0.7pt, font=\FiraCodeNL\scriptsize, inner sep=3pt},
+    a/.style={-{Stealth[length=4pt,width=3.5pt]}, line width=0.7pt, draw=neutral!45!black}]
+  \node[t] (u) at (0,0) {code: number | string};
+  \node[t, fill=green-gradient-1!45!white, draw=green-gradient-6] (s) at (-1.3,-1.4) {code: string};
+  \node[t, fill=accent!12!white, draw=accent!55!black] (n) at (1.4,-1.4) {code: number};
+  \draw[a] (u) -- node[mnota, left, align=right]{\code{typeof}\\ \code{=== "string"}} (s);
+  \draw[a] (u) -- node[mnota, right]{altrimenti} (n);
+  \node[mnota, anchor=north] at (s.south) {\code{toUpperCase()} \mok};
+\end{tikzpicture}
+\end{immagine}
+\end{affianco}
+
+\section{Alias di tipo e interfacce}
+
+Per riusare un tipo gli si dà un nome con un \textbf{alias} (\code{type})\ldots
+
+\begin{affianco}[0.6][c]
+\codicepiccolo
+\begin{lstlisting}[style=ts, name=aliases.ts]
+type Credits = number | string;
+
+type Course = {
+  name: string,
+  credits: Credits
+}
+
+function printCourse(course: Course) {
+  console.log(`Name: ${course.name}, Credits: ${course.credits}`);
+}
+
+let webtech: Course = { name: "Web Technologies", credits: 9 };
+let softeng: Course = { name: "Software Engineering", credits: "9 CFU" };
+
+printCourse(webtech);
+printCourse(softeng);
+\end{lstlisting}
+\risultato
+\begin{immagine}[Un alias può comporre altri alias.]
+\begin{tikzpicture}[    f/.style={rounded corners=2pt, draw=primary!60!black, fill=primary!8!white,
+      line width=0.7pt, font=\FiraCodeNL\scriptsize, inner sep=3pt, align=left},
+    a/.style={-{Stealth[length=4pt,width=3.5pt]}, line width=0.7pt, draw=neutral!45!black}]
+  \node[f] (c) at (0,0) {type Course\\ \ \ name: string\\ \ \ credits: \textcolor{accent!70!black}{Credits}};
+  \node[f, fill=accent!12!white, draw=accent!55!black] (k) at (3.3,-0.35) {type Credits\\ \ \ number | string};
+  \draw[a] ([yshift=-0.35cm]c.east) -- (k.west);
+\end{tikzpicture}
+\end{immagine}
+\end{affianco}
+
+\ldots\ oppure, per i tipi oggetto, con un'\textbf{interfaccia}:
+
+\begin{lstlisting}[style=ts, name=interfaces.ts]
+interface Course {
+  name: string;
+  credits: number;
+}
+
+function printCourse(course: Course) {
+  console.log(`Name: ${course.name}, Credits: ${course.credits}`);
+}
+
+let webtech: Course = { name: "Web Technologies", credits: 9 };
+
+printCourse(webtech);
+printCourse({ name: "Software Engineering", credits: 9 });
+\end{lstlisting}
+
+\subsection{Tipizzazione strutturale}
+
+\dfn{Tipizzazione strutturale}{
+  TypeScript è un linguaggio a \term{tipizzazione strutturale}: per stabilire la
+  compatibilità fra tipi guarda soltanto alla \textbf{struttura} e alle
+  capacità, non ai \textbf{nomi}. Java, al contrario, ha un sistema di tipi
+  \textit{nominativo}.}
+
+\begin{affianco}[0.55][c]
+\begin{lstlisting}[style=ts, name=structural.ts]
+interface Person { name: string; age: number; }
+interface Pet    { name: string; age: number; }
+
+function printPerson(p: Person) {
+  console.log(`Name: ${p.name}, age: ${p.age}`);
+}
+
+let person: Person = { name: "Janet", age: 20 };
+let pet: Pet       = { name: "Chuck", age: 3 };
+
+printPerson(person);   // Name: Janet, age: 20
+printPerson(pet);      // Name: Chuck, age: 3   (!)
+\end{lstlisting}
+\risultato
+\begin{immagine}[Stessa forma, quindi stesso tipo:\\ i nomi non contano.]
+\begin{tikzpicture}[    f/.style={rounded corners=2pt, draw=primary!60!black, fill=primary!8!white,
+      line width=0.7pt, font=\FiraCodeNL\scriptsize, inner sep=3pt, align=left},
+    a/.style={-{Stealth[length=4pt,width=3.5pt]}, line width=0.7pt, draw=neutral!45!black}]
+  \node[f] (p) at (0,0) {Person\\ \ \ name: string\\ \ \ age: number};
+  \node[f, fill=accent!12!white, draw=accent!55!black] (q) at (3.0,0) {Pet\\ \ \ name: string\\ \ \ age: number};
+  \node at (1.5,0) {\Large =};
+  \node[mnota, anchor=north] at (1.5,-0.8) {TypeScript \mok\quad Java \merr};
+\end{tikzpicture}
+\end{immagine}
+\end{affianco}
+
+\subsection{Estendere interfacce e tipi}
+
+Un'interfaccia ne \textbf{estende} un'altra con \code{extends}:
+
+\begin{affianco}[0.5][c]
+\begin{lstlisting}[style=ts, name=extending.ts]
+interface Pet {
+  name: string
+}
+
+interface Bird extends Pet {
+  flies: boolean
+}
+
+let chuck: Bird = { name: "Chuck", flies: true };
+let quentin: Bird = { flies: false };   // errore
+\end{lstlisting}
+\risultato
+\begin{immagine}[\code{Bird} ha tutto ciò che ha \code{Pet}, più \code{flies}.]
+\begin{tikzpicture}[
+    r/.style={draw=primary!60!black, fill=primary!8!white, line width=0.7pt,
+      font=\FiraCodeNL\scriptsize, minimum width=2.6cm, minimum height=0.45cm},
+    n/.style={r, fill=accent!12!white, draw=accent!55!black}]
+  \node[r] (n1) at (0,0) {name: string};
+  \node[n, anchor=north] (n2) at ([yshift=0.7pt]n1.south) {flies: boolean};
+  \draw[wtbrace] ([xshift=-3pt]n1.north west) -- ([xshift=-3pt]n1.south west)
+    node[midway, left=4pt, mnota]{Pet};
+  \draw[wtbrace, decoration={mirror=false}] ([xshift=3pt]n1.north east) -- ([xshift=3pt]n2.south east)
+    node[midway, right=4pt, mnota]{Bird};
+\end{tikzpicture}
+\end{immagine}
+\end{affianco}
+
+\code{quentin} non ha \code{name}: errore. Alias e interfacce sono quasi
+intercambiabili, ma un \code{type} \textbf{non si può riaprire}, mentre le
+interfacce con lo stesso nome si fondono:
+
+\begin{affianco}[0.5]
+\codicepiccolo
+\begin{lstlisting}[style=ts, name=reopen_interface.ts]
+interface Pet {
+  name: string
+}
+
+interface Pet {
+  age: number
+}
+
+let matt: Pet = { name: "Matt", age: 2 };
+\end{lstlisting}
+\risultato
+\codicepiccolo
+\begin{lstlisting}[style=ts, name=reopen_type.ts]
+type Pet = {
+  name: string
+}
+
+type Pet = {
+  age: number
+}
+
+let matt: Pet = { name: "Matt", age: 2 };
+\end{lstlisting}
+\end{affianco}
+
+\code{reopen\_type.ts} dà \code{TS2300: Duplicate identifier 'Pet'}. Gli
+alias si estendono con i \textbf{tipi intersezione} (\code{\&}), che hanno le
+proprietà di tutti i tipi combinati:
+
+\begin{lstlisting}[style=ts, name=intersection.ts]
+type Pet = { name: string }
+
+type Bird = Pet & {
+  flies: boolean
+}
+
+let chuck: Bird = { name: "Chuck", flies: true };
+\end{lstlisting}
+
+\section{Asserzioni di tipo}
+
+Quando ne sappiamo più del compilatore (\code{getElementById} restituisce un
+generico \code{HTMLElement}):
+
+\begin{lstlisting}[style=ts]
+const nameInput = document.getElementById("name") as HTMLInputElement;
+\end{lstlisting}
+
+Non si verifica nulla a runtime: è solo un'indicazione al compilatore.
+
+\section{Tipi letterali ed enumerazioni}
+
+Stringhe e numeri \textbf{specifici} possono fare da tipo; con le unioni
+descrivono un \textbf{insieme di valori noti}:
+
+\begin{lstlisting}[style=ts, name=literals.ts]
+let alignment: "center";
+alignment = "center";
+alignment = "left";
+// TS2322: Type '"left"' is not assignable to type '"center"'
+\end{lstlisting}
+
+\begin{lstlisting}[style=ts, name=literals2.ts]
+type Alignment = "center" | "left" | "right";
+
+let alignment: Alignment;
+alignment = "left";    // ok
+alignment = "right";   // ok
+alignment = "centre";
+// TS2820: Type '"centre"' is not assignable to type 'Alignment'.
+// Did you mean '"center"'?
+\end{lstlisting}
+
+Le \textbf{enumerazioni} definiscono un insieme di costanti con nome:
+
+\begin{affianco}[0.55][c]
+\begin{lstlisting}[style=ts, name=enums.ts]
+interface Order { isPremium: boolean }
+
+enum Priority {
+  Low,
+  Medium,
+  High
+}
+
+function computePriority(s: Order): Priority {
+  if (s.isPremium)
+    return Priority.High;
+  return Priority.Low;
+}
+
+console.log(Priority.Medium);   // 1
+\end{lstlisting}
+\risultato
+\begin{immagine}[Senza valori espliciti, le costanti\\ sono numerate da 0.]
+\begin{tikzpicture}
+  \mchiave{1.4cm}
+  \oggetto{e}{(0,0)}{2.4cm}{enum Priority}{Low/0, Medium/1, High/2}
+\end{tikzpicture}
+\end{immagine}
+\end{affianco}
+
+A differenza degli altri costrutti, un \code{enum} \textbf{non sparisce}
+nella traduzione: diventa un oggetto JavaScript (\code{Priority[1]} vale
+\code{"Medium"}). Per questo \code{node enums.ts} non funziona.
+
+\section{Tipi funzione}
+
+Il tipo di una funzione (per esempio di una callback) si scrive come
+un'\textbf{espressione di tipo funzione}:
+
+\begin{lstlisting}[style=ts, name=function_types.ts]
+type stringDecoratorFunction = (x: string, mode: boolean) => string;
+
+let fn: () => string;                  // funzione senza argomenti, ritorna string
+fn = () => { return "Hello Web Tech" };       // ok
+fn = (x: string) => { return `Hello ${x}` };  // errore di tipo
+\end{lstlisting}
+
+\code{fn} accetta solo funzioni senza argomenti: l'ultima riga è un errore
+\textit{di tipo} del compilatore (\code{TS2322}), non un \code{TypeError} a
+runtime. Il tipo si può scrivere anche nella firma:
+
+\begin{lstlisting}[style=ts, name=greet_case.ts]
+enum Case { Uppercase, Lowercase }
+
+function GREET(name: string, decorator: (x: string, mode: Case) => string) {
+  return decorator(name, Case.Uppercase);
+}
+
+function stringDecorator(x: string, mode: Case) {
+  if (mode === Case.Lowercase)
+    return `>>> Hello ${x} <<<`.toLowerCase();
+  else
+    return `>>> Hello ${x} <<<`.toUpperCase();
+}
+
+console.log(GREET("Web Technologies", stringDecorator));
+\end{lstlisting}
+
+\section{Generici}
+
+I \textbf{generici} servono a scrivere componenti riusabili, che funzionano
+con tipi diversi senza perdere l'informazione sul tipo:
+
+\begin{esempio}{La funzione identità}
+Supponiamo di dover realizzare una funzione che restituisce ciò che riceve.
+
+\begin{lstlisting}[style=ts, name=identity_any.ts]
+function identity(x) {        // function identity(x: any): any
+  return x;
+}
+
+let y: string = "Hello";
+let z = identity(y);          // z: any (!)
+\end{lstlisting}
+
+Usare \code{any} (implicitamente o esplicitamente) è abbastanza generico, ma
+\textbf{perdiamo l'informazione} sul tipo al ritorno. (Con TypeScript 7 questa
+versione non compila nemmeno: \code{x} è un \code{any} implicito, errore
+\code{TS7006}.) Dare un tipo specifico risolve il problema, ma la funzione
+servirebbe solo per le stringhe:
+
+\begin{lstlisting}[style=ts, name=identity_string.ts]
+function identity(x: string): string {
+  return x;
+}
+
+let y: string = "Hello";
+let z = identity(y);          // z: string (ma funziona solo con le stringhe)
+\end{lstlisting}
+
+TypeScript permette di definire \term{variabili di tipo}, che operano sui tipi
+invece che sui valori. Si dichiarano dopo il nome della funzione, fra \code{<}
+e \code{>}; qui la variabile si chiama \code{Type}, ma va bene qualunque
+identificatore.
+
+\begin{affianco}[0.55][c]
+\codicepiccolo
+\begin{lstlisting}[style=ts, name=generics.ts]
+function identity<Type>(x: Type): Type {
+  return x;
+}
+
+let s: string = identity<string>("Hello");   // Type esplicito
+let n: number = identity(42);                // dedotto automaticamente
+let o: { title: string, artist: string } = identity({
+  title: "Sultans of swing",
+  artist: "Dire Straits"
+});
+\end{lstlisting}
+\risultato
+\begin{immagine}[Il tipo in uscita è quello in ingresso.]
+\begin{tikzpicture}[
+    t/.style={rounded corners=2pt, draw=primary!60!black, fill=primary!10!white,
+      line width=0.7pt, font=\FiraCodeNL\scriptsize, inner sep=3pt},
+    fn/.style={mfun},
+    a/.style={-{Stealth[length=4pt,width=3.5pt]}, line width=0.7pt, draw=neutral!45!black}]
+  \foreach \t/\y in {string/0, number/-0.7, {\{ title, artist \}}/-1.4} {
+    \node[t, anchor=east] (i) at (-0.1,\y) {\t};
+    \node[t, anchor=west] (o) at (2.5,\y) {\t};
+    \draw[a] (i.east) -- (0.35,\y); \draw[a] (2.05,\y) -- (o.west);
+  }
+  \node[fn, minimum height=2.0cm, minimum width=1.6cm] at (1.2,-0.7) {identity};
+\end{tikzpicture}
+\end{immagine}
+\end{affianco}
+
+Non è la stessa cosa di usare \code{any}: qui l'informazione sul tipo di
+ingresso viene \textbf{preservata}.
+\end{esempio}
+
+\begin{lstlisting}[style=ts, name=merge.ts]
+function merge<T1, T2>(x: T1, y: T2): { field: T2, otherField: T1 } {
+  return { field: y, otherField: x };
+}
+
+let x = merge("Sultans of Swing", 42);
+// x ha tipo { field: number, otherField: string }
+
+function getFirst<T>(arr: T[]): T {
+  return arr[0];
+}
+
+let first: string = getFirst(["hello", "web", "technologies"]);
+console.log(first);   // hello
+\end{lstlisting}
+
+\subsection{Classi generiche e vincoli}
+
+\begin{lstlisting}[style=ts, name=generic_class.ts]
+class CustomCollection<T> {
+  list: T[] = [];
+
+  addElement(element: T): number {
+    return this.list.push(element);
+  }
+
+  getRandomElement(): T {
+    let selectedIndex: number = Math.floor(Math.random() * this.list.length);
+    return this.list[selectedIndex];
+  }
+}
+
+let c = new CustomCollection<string>();
+c.addElement("hello"); c.addElement("web"); c.addElement("technologies");
+console.log(c.getRandomElement());
+\end{lstlisting}
+
+Con \code{extends} si \textbf{vincola} una variabile di tipo: qui \code{T}
+deve essere un \code{Animal} (o un sottotipo).
+
+\begin{affianco}[0.6][c]
+\codicepiccolo
+\begin{lstlisting}[style=ts, name=constraints.ts]
+class Animal { species: string; }
+class Bird extends Animal  { canFly: boolean; }
+class Snake extends Animal { isVenomous: boolean; }
+
+function animalInfo<T extends Animal>(animal: T): void {
+  console.log(animal.species);
+}
+
+let a: Animal = new Animal(); a.species = "Dog";
+let b: Bird = new Bird();     b.species = "Kiwi";  b.canFly = false;
+let c: Snake = new Snake();   c.species = "Cobra"; c.isVenomous = true;
+
+animalInfo(a);                       // Dog
+animalInfo(b);                       // Kiwi
+animalInfo(c);                       // Cobra
+animalInfo({ species: "Spider" });   // Spider (!)
+\end{lstlisting}
+\risultato
+\begin{immagine}[Basta avere \code{species}: per la tipizzazione\\
+                 strutturale anche l'oggetto letterale è un \code{Animal}.]
+\begin{tikzpicture}[
+    c/.style={rounded corners=2pt, draw=primary!60!black, fill=primary!8!white,
+      line width=0.7pt, font=\FiraCodeNL\scriptsize, inner sep=3pt},
+    a/.style={-{Stealth[length=5pt,width=4pt,open]}, line width=0.7pt, draw=neutral!45!black}]
+  \node[c] (an) at (1.4,0) {Animal\\[-1pt] \scriptsize species};
+  \node[c] (b) at (0,-1.4) {Bird};
+  \node[c] (s) at (1.4,-1.4) {Snake};
+  \node[c, dashed, fill=white] (l) at (3.1,-1.4) {\{ species \}};
+  \draw[a] (b) -- (an); \draw[a] (s) -- (an);
+  \draw[a, dashed] (l) -- (an);
+\end{tikzpicture}
+\end{immagine}
+\end{affianco}
+
+L'ultima riga funziona per la tipizzazione strutturale. Con i controlli severi
+le proprietà senza valore iniziale danno \code{TS2564}: si inizializzano, o
+si scrivono \code{species!: string}.
+
+\section{Altri tipi da conoscere}
+
+\begin{center}
+\renewcommand{\arraystretch}{1.45}
+\begin{tabular}{@{}l@{\hspace{1.2cm}}>{\raggedright\arraybackslash}p{8.6cm}@{}}
+  \textbf{Tipo} & \textbf{Significato} \\
+  \code{void}    & tipo di ritorno delle funzioni che non restituiscono un
+                   valore \\
+  \code{unknown} & rappresenta qualunque valore possibile: simile ad
+                   \code{any}, ma \textbf{più sicuro}, perché non consente
+                   alcuna operazione senza prima restringere il tipo \\
+  \code{never}   & rappresenta valori che non vengono mai osservati: il tipo di
+                   una funzione che non ritorna mai, o di un ramo irraggiungibile \\
+\end{tabular}
+\end{center}
+
+\begin{lstlisting}[style=ts, name=void.ts]
+function f(): void {
+  return;
+}
+
+function g() {            // function g(): void
+  console.log("Hello");
+}
+
+let x: void = g();
+\end{lstlisting}
+
+\begin{lstlisting}[style=ts, name=unknown.ts]
+function greet(a: any) {
+  console.log(a.name);       // compila, ma possibile errore a runtime
+}
+
+function saferGreet(a: unknown) {
+  console.log(a.name);       // errore di compilazione
+}
+
+type namedObject = { name: string };
+
+function notSoSafeGreet(a: unknown) {
+  console.log((a as namedObject).name);   // asserzione esplicita
+}
+\end{lstlisting}
+
+\code{a.name} su \code{unknown} è un errore (\code{TS18046}): prima va
+ristretto il tipo, o si usa un'asserzione.
+
+\begin{lstlisting}[style=ts, name=never.ts]
+function f(x: string | number) {
+  if (typeof x === "string") {
+    return x.toLowerCase();
+  } else if (typeof x === "number") {
+    return x.toPrecision(2);
+  } else {
+    return x;   // qui x ha tipo never: nessun altro caso e' possibile
+  }
+}
+
+function g(x: any): never {   // g non ritorna mai: solleva sempre un errore
+  throw new Error("Oops!");
+}
+\end{lstlisting}
+
+\section{Livelli di severità}
+
+Fino a TypeScript 5 l'esperienza predefinita era \textbf{permissiva}: tipi
+opzionali, \code{any} quando non si deduce nulla, \code{null} e
+\code{undefined} assegnabili a ogni tipo. I controlli si accendevano con
+flag come \code{noImplicitAny} e \code{strictNullChecks}.
+
+\begin{lstlisting}[style=ts, name=strict.ts]
+class CustomCollection<T> {
+  list: T[] = [];
+  add: (x: T) => number = (element: T) => {
+    return this.list.push(element);
+  }
+}
+
+let x = new CustomCollection<string>();
+x.add("Sam"); x.add("Cliff"); x.add("Mama");
+
+let character = x.list.find((val: string) => {
+  return val === "Amelie"
+});
+// character potrebbe essere undefined!
+console.log(character.toUpperCase());
+\end{lstlisting}
+
+\code{find} restituisce \code{undefined} se non trova nulla: con
+\code{strictNullChecks} il compilatore segnala \codel{TS18048: 'character' is
+possibly 'undefined'}; senza, il bug esplode a runtime con un
+\code{TypeError}.
+
+\begin{center}
+\renewcommand{\arraystretch}{1.45}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{6.2cm} l l@{}}
+  \textbf{Impostazione predefinita} & \textbf{TypeScript 5} & \textbf{TypeScript 6 e 7} \\
+  bersaglio (\code{target}) & ES5 (ES3 fino alla 4.9) & ES2025 \\
+  modalità severa (\code{strict}), con \code{noImplicitAny},
+  \code{strictNullChecks} e gli altri controlli & disattiva & attiva \\
+\end{tabular}
+\end{center}
+
+Dalla versione 6 la modalità severa (\code{strict}) è attiva di partenza.

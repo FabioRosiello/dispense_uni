@@ -1,0 +1,212 @@
+% ============================================================
+% Cheat sheet, argomento: il catalogo dei refactoring (dispensa, capitolo 21)
+% ============================================================
+\argomento{I refactoring}{Dispensa: capitolo 21. Il disegno mostra il prima e il dopo; a destra quando usarlo e quale
+smell cura}[Il catalogo dei refactoring]
+
+\tikzset{
+  cod/.style={draw=black!45, fill=black!3, line width=0.4pt, font=\tiny\ttfamily, align=left, inner sep=2pt},
+  poi/.style={font=\normalsize, text=black!70},
+  mini/.style={classe1=#1, font=\tiny\bfseries, minimum height=0.4cm, inner sep=2pt},
+  mini/.default=1.4cm,
+}
+% una classe piccola con un compartimento di operazioni, larga quanto il testo (così i nomi non vanno a capo):
+% \minicl[opzioni TikZ]{nodo}{(x,y)}{Nome}{operazioni}
+\newcommand{\minicl}[5][]{\node[rectangle split, rectangle split parts=2, draw=q9!75!black, fill=yellow!10,
+  line width=0.6pt, font=\tiny, inner sep=1.8pt, align=center, #1] (#2) at #3
+  {\textbf{#4}\nodepart{two}#5};}
+
+\voce{rf-rename}{Rename}{variabile, metodo, classe}
+  {\begin{tikzpicture}
+     \node[cod] (a) at (0,0) {int n2 = giorni();\\double num = n / n2;};
+     \node[poi] at (1.95,0) {$\Rightarrow$};
+     \node[cod, anchor=west] at (2.3,0) {int numberOfDays = giorni();\\double averagePerDay = \ldots;};
+   \end{tikzpicture}}
+  {Il nome deve dire che cosa contiene o che cosa fa. È il refactoring più semplice e forse il più utile; l'IDE
+   aggiorna tutti gli usi (IntelliJ \code{Maiusc+F6}, VS Code \code{F2}). Cura: nomi oscuri, \textbf{Comments},
+   nomi stranamente astratti (\textbf{Speculative Generality}).}
+
+\voce{rf-extractmethod}{Extract Method}{opposto: Inline Method}
+  {\begin{tikzpicture}
+     \node[cod] (a) at (0,0) {void f() \{\\~~a();\\~~// dettagli\\~~b(); c();\\\}};
+     \node[poi] at (1.25,0) {$\Rightarrow$};
+     \node[cod, anchor=west] at (1.6,0.38) {void f() \{\\~~a(); dettagli();\\\}};
+     \node[cod, anchor=west] at (1.6,-0.48) {void dettagli() \{\\~~b(); c();\\\}};
+   \end{tikzpicture}}
+  {Un frammento che si può raggruppare diventa un metodo con un \textbf{nome che spiega} lo scopo; al suo posto, la
+   chiamata. Il commento non serve più. Cura: \textbf{Long Method}, \textbf{Duplicated Code}, \textbf{Comments}.
+   Copiare le istruzioni \textbf{identiche}: l'esempio delle slide cambia gli spazi dell'output (\vv{rf-extract}).
+   \textit{Inline Method} fa il contrario (metodo che non aggiunge nulla).}
+
+\voce{rf-extractclass}{Extract Class}{anche Extract Subclass}
+  {\begin{tikzpicture}
+     \node[rectangle split, rectangle split parts=2, draw=q9!75!black, fill=yellow!10, line width=0.6pt,
+           font=\tiny, inner sep=1.8pt, align=left, text width=1.55cm] (p) at (0,0)
+       {\centering\textbf{Persona}\nodepart{two}nome\\prefisso\\numero};
+     \node[poi] at (1.3,0) {$\Rightarrow$};
+     \node[rectangle split, rectangle split parts=2, draw=q9!75!black, fill=yellow!10, line width=0.6pt,
+           font=\tiny, inner sep=1.8pt, align=left, text width=1.2cm] (p2) at (2.5,0)
+       {\centering\textbf{Persona}\nodepart{two}nome};
+     \node[rectangle split, rectangle split parts=2, draw=q9!75!black, fill=yellow!10, line width=0.6pt,
+           font=\tiny, inner sep=1.8pt, align=left, text width=1.3cm] (t) at (4.6,0)
+       {\centering\textbf{Telefono}\nodepart{two}prefisso\\numero};
+     \draw[navig] (p2.east) -- node[molt, above]{1} (t.west);
+   \end{tikzpicture}}
+  {Una classe fa il lavoro di due: i campi (e i metodi) che vanno insieme passano in una classe nuova, collegata alla
+   vecchia. Cura: \textbf{Large Class}, \textbf{Data Clumps}, \textbf{Divergent Change}, \textbf{Temporary Field},
+   \textbf{Duplicated Code} fra classi non collegate. Con \textit{Extract Subclass} la parte nuova vale solo per
+   alcune istanze e diventa una sottoclasse.}
+
+\voce{rf-move}{Move Method}{e Move Field}
+  {\begin{tikzpicture}
+     \minicl[minimum width=1.1cm]{a}{(0,0)}{Ordine}{sconto(c)}
+     \node[mini=1.1cm] (b) at (1.5,0) {Cliente};
+     \node[poi] at (2.45,0) {$\Rightarrow$};
+     \node[mini=1.0cm] (a2) at (3.3,0) {Ordine};
+     \minicl[minimum width=1.1cm]{b2}{(4.65,0)}{Cliente}{sconto()}
+     \draw[assocl] (a.east) -- (b.west);
+     \draw[assocl] (a2.east) -- (b2.west);
+   \end{tikzpicture}}
+  {Il metodo va nella classe di cui usa di più i dati e i metodi; lo stesso per un campo. Cura: \textbf{Feature
+   Envy}, \textbf{Shotgun Surgery} (tutte le modifiche in una classe), \textbf{Parallel Inheritance Hierarchies},
+   \textbf{Data Class}.}
+
+\voce{rf-pullup}{Pull Up Method}{nelle slide «Push method up»}
+  {\begin{tikzpicture}
+     \node[mini=1.1cm, anchor=south] (e) at (0.7,0.3) {Employee};
+     \minicl[anchor=north]{s}{(0,-0.32)}{Salesman}{getName}
+     \minicl[anchor=north]{g}{(1.4,-0.32)}{Engineer}{getName}
+     \draw[gen] (s.north) -- ++(0,0.22) -| (e.south);
+     \draw[gen] (g.north) -- ++(0,0.22) -| (e.south);
+     \node[poi] at (2.4,0) {$\Rightarrow$};
+     \minicl[anchor=south]{e2}{(4.1,0.3)}{Employee}{getName}
+     \node[mini=1.1cm, anchor=north] (s2) at (3.4,-0.32) {Salesman};
+     \node[mini=1.1cm, anchor=north] (g2) at (4.8,-0.32) {Engineer};
+     \draw[gen] (s2.north) -- ++(0,0.22) -| (e2.south);
+     \draw[gen] (g2.north) -- ++(0,0.22) -| (e2.south);
+   \end{tikzpicture}}
+  {Metodi che danno lo stesso risultato in più sottoclassi diventano \textbf{un solo} metodo nella superclasse. Cura:
+   \textbf{Duplicated Code} fra sottoclassi sorelle (prima \textit{Extract Method} in entrambe, poi \textit{Pull Up
+   Method}). Lo stesso per i campi (\textit{Pull Up Field}) e per il corpo dei costruttori.}
+
+\voce{rf-pushdown}{Push Down Method}{nelle slide «Push method down»}
+  {\begin{tikzpicture}
+     \minicl[anchor=south]{e}{(0.7,0.3)}{Employee}{getQuota}
+     \node[mini=1.1cm, anchor=north] (s) at (0,-0.32) {Salesman};
+     \node[mini=1.1cm, anchor=north] (g) at (1.4,-0.32) {Engineer};
+     \draw[gen] (s.north) -- ++(0,0.22) -| (e.south);
+     \draw[gen] (g.north) -- ++(0,0.22) -| (e.south);
+     \node[poi] at (2.4,0) {$\Rightarrow$};
+     \node[mini=1.1cm, anchor=south] (e2) at (4.1,0.3) {Employee};
+     \minicl[anchor=north]{s2}{(3.4,-0.32)}{Salesman}{getQuota}
+     \node[mini=1.1cm, anchor=north] (g2) at (4.8,-0.32) {Engineer};
+     \draw[gen] (s2.north) -- ++(0,0.22) -| (e2.south);
+     \draw[gen] (g2.north) -- ++(0,0.22) -| (e2.south);
+   \end{tikzpicture}}
+  {Un comportamento della superclasse interessa \textbf{solo alcune} sottoclassi (la quota di vendita, solo i
+   venditori): scende in quelle. Cura: \textbf{Refused Bequest}, superclasse con metodi che non valgono per tutti.}
+
+\voce{rf-parameter}{Add Parameter}{opposto: Remove Parameter}
+  {\begin{tikzpicture}
+     \minicl{c}{(0,0)}{Customer}{getContact()}
+     \node[poi] at (1.45,0) {$\Rightarrow$};
+     \minicl{c2}{(3.1,0)}{Customer}{getContact(:Date)}
+   \end{tikzpicture}}
+  {Il metodo ha bisogno di più informazioni da chi lo chiama: un parametro in più (per esempio la data a cui il
+   contatto deve essere valido). Cambia la firma, quindi \textbf{tutte le chiamate}: lavoro da IDE. \textit{Remove
+   Parameter} elimina un parametro che non serve più (\textbf{Speculative Generality}).}
+
+\voce{rf-parammethod}{Replace Parameter with Method}{2ª edizione: \textit{Replace Parameter with Query}}
+  {\begin{tikzpicture}
+     \node[cod] at (0,0.32) {int liv = getDiscountLevel();\\p = discountedPrice(base, liv);};
+     \node[poi, rotate=-90] at (0,-0.18) {$\Rightarrow$};
+     \node[cod] at (0,-0.62) {p = discountedPrice(base);\\// chiama getDiscountLevel() da sé};
+   \end{tikzpicture}}
+  {Un oggetto calcola un valore e lo passa a un metodo che potrebbe calcolarlo da solo: si toglie il parametro e il
+   metodo lo chiede direttamente. Chiamate più semplici, meno occasioni di passare il valore sbagliato. Cura:
+   \textbf{Long Parameter List}.}
+
+\voce{rf-paramobject}{Introduce Parameter Object}{e Preserve Whole Object}
+  {\begin{tikzpicture}
+     \node[cod] at (0,0.3) {marry(String name, int age,\\~~~~~~boolean gender, String name2,\\~~~~~~int age2,
+       boolean gender2)};
+     \node[poi, rotate=-90] at (0,-0.3) {$\Rightarrow$};
+     \node[cod] at (0,-0.7) {marry(Person p1, Person p2)};
+   \end{tikzpicture}}
+  {Un gruppo di parametri che vanno sempre insieme diventa \textbf{un oggetto} (qui un \code{record Person}).
+   \textit{Preserve Whole Object}: invece di estrarre alcuni valori da un oggetto e passarli, si passa l'oggetto
+   intero. Cura: \textbf{Long Parameter List}, \textbf{Data Clumps}.}
+
+\voce{rf-polimorfismo}{Replace Conditional with Polymorphism}{\oltre}
+  {\begin{tikzpicture}
+     \minicl[anchor=south]{e}{(0,0.95)}{Employee}{payAmount():\\switch (type)}
+     \node[poi, rotate=-90] at (0,0.7) {$\Rightarrow$};
+     \minicl[anchor=south]{a}{(0,-0.3)}{\textit{Employee}}{\textit{payAmount()}}
+     \foreach \x/\n in {-1.75/Engineer, 0/Salesman, 1.75/Manager}{
+       \minicl[anchor=north]{\n}{(\x,-0.92)}{\n}{payAmount()}
+       \draw[gen] (\n.north) -- ++(0,0.22) -| (a.south);
+     }
+   \end{tikzpicture}}
+  {Uno \code{switch} sul tipo diventa una gerarchia: ogni ramo è il metodo di una sottoclasse, e il chiamante invoca
+   il metodo senza chiedere il tipo. Un tipo nuovo è una classe nuova, senza toccare il codice esistente. Nelle slide
+   (\textbf{Type Tests}): \textit{Extract Method} dello \code{switch} e \textit{Move Method} nella classe giusta.
+   Esempio completo: \vv{rf-esempio-poli}.}
+
+\voce{rf-hide}{Hide Delegate}{\oltre; opposto: Remove Middle Man}
+  {\begin{tikzpicture}
+     \node[mini=1.2cm] (c) at (0,0.5) {Client};
+     \node[mini=1.3cm] (p) at (0,-0.35) {Person};
+     \node[mini=1.6cm] (d) at (0,-1.2) {Department};
+     \draw[dep] (c) -- (p); \draw[dep] (c.east) -- ++(0.5,0) |- (d.east);
+     \node[font=\tiny, anchor=west] at (1.14,-0.35) {catena};
+     \node[poi] at (2.2,-0.35) {$\Rightarrow$};
+     \node[mini=1.2cm] (c2) at (3.55,0.5) {Client};
+     \minicl{p2}{(3.55,-0.42)}{Person}{getManager()}
+     \node[mini=1.6cm] (d2) at (3.55,-1.35) {Department};
+     \draw[dep] (c2) -- (p2); \draw[dep] (p2) -- (d2);
+   \end{tikzpicture}}
+  {Il client percorre una catena (\code{persona.getDepartment().getManager()}): un oggetto della catena offre un
+   metodo che fa da sé il resto del percorso (\code{persona.getManager()}). Cura: \textbf{Message Chains}, rispetta
+   la Legge di Demetra. Esempio: \vv{rf-esempio-delega}.}
+
+\voce{rf-middleman}{Remove Middle Man}{opposto: Hide Delegate}
+  {\begin{tikzpicture}
+     \node[mini=1.2cm] (c) at (0,0.5) {Client};
+     \minicl{p}{(0,-0.42)}{Person}{getManager()}
+     \node[mini=1.6cm] (d) at (0,-1.35) {Department};
+     \draw[dep] (c) -- (p); \draw[dep] (p) -- (d);
+     \node[poi] at (1.15,-0.42) {$\Rightarrow$};
+     \node[mini=1.2cm] (c2) at (3.45,0.5) {Client};
+     \minicl{p2}{(2.45,-0.55)}{Person}{getDepartment()}
+     \minicl{d2}{(4.45,-0.55)}{Department}{getManager()}
+     \draw[dep] (c2.south) -- ++(0,-0.15) -| (p2.north);
+     \draw[dep] (c2.south) -- ++(0,-0.15) -| (d2.north);
+   \end{tikzpicture}}
+  {Una classe delega metà dei suoi metodi a un'altra: il client parla direttamente con l'oggetto che sa le cose. Con
+   pochi metodi inutili, \textit{Inline Method}; se c'è anche comportamento in più, \textit{Replace Delegation with
+   Inheritance}. Cura: \textbf{Middle Man}.}
+
+\voce{rf-collapse}{Collapse Hierarchy}{e Inline Class}
+  {\begin{tikzpicture}
+     \node[mini=1.4cm] (s) at (0,0.45) {Documento};
+     \node[mini=1.4cm, font=\tiny\itshape] (b) at (0,-0.55) {DocumentoBase};
+     \draw[gen] (b) -- (s);
+     \node[poi] at (1.35,0) {$\Rightarrow$};
+     \node[mini=1.4cm] at (2.6,0) {Documento};
+   \end{tikzpicture}}
+  {Una sottoclasse (o una classe) che fa troppo poco si fonde con la superclasse (o con la classe che la usa).
+   Cura: \textbf{Lazy Class}, \textbf{Speculative Generality} (astrazioni «per il futuro»).}
+
+\voce{rf-delega}{Replace Inheritance with Delegation}{e il contrario}
+  {\begin{tikzpicture}
+     \node[mini=1.2cm] (v) at (0,0.45) {Vector};
+     \node[mini=1.2cm] (s) at (0,-0.55) {Stack};
+     \draw[gen] (s) -- (v);
+     \node[poi] at (1.2,0) {$\Rightarrow$};
+     \node[mini=1.2cm] (s2) at (2.3,0) {Stack};
+     \node[mini=1.2cm] (v2) at (4.2,0) {Vector};
+     \draw[navig] (s2.east) -- node[molt, above]{1} (v2.west);
+   \end{tikzpicture}}
+  {Una sottoclasse usa solo una parte della superclasse (una pila non è un vettore): diventa una classe con un
+   \textbf{campo} di quel tipo, a cui delega ciò che serve. Cura: \textbf{Refused Bequest}. \textit{Replace Delegation
+   with Inheritance} fa il contrario, per un intermediario che delega quasi tutto (\textbf{Middle Man}).}

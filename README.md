@@ -3,8 +3,8 @@
 | Cartella | Contenuto |
 |---|---|
 | `Algebra/` | Dispensa di Algebra per Informatica, 6 CFU (`DispensaAlgebra.pdf`), sorgenti LaTeX e appunti scritti a mano (`Appunti/`) |
-| `IGSW/` | Dispensa di Ingegneria del Software (`DispensaIGSW.pdf`), cheat sheet di UML e design pattern con i casi «dal codice Java al diagramma» (`CheatSheetIGSW.pdf`) e sorgenti LaTeX |
+| `IGSW/` | Dispensa di Ingegneria del Software (`DispensaIGSW.pdf`), cheat sheet di UML, design pattern, refactoring e Scrum con i casi «dal codice Java al diagramma» (`CheatSheetIGSW.pdf`) e sorgenti LaTeX |
 | `MSPI/` | Dispensa di Metodi Statistici per l'Informazione (`DispensaMSPI.pdf`), formulario completo con le schede d'uso delle formule (`FormularioMSPI.pdf`) e sorgenti LaTeX |
 | `Programmazione/` | Dispensa di Programmazione, linguaggio C, per chi parte da zero (`DispensaProgrammazione.pdf`) e sorgenti LaTeX |
 | `RPD/` | Dispensa di Reti e Programmazione Distribuita (`DispensaRPD.pdf`) e sorgenti LaTeX |
-| `Web Tech/` | Dispensa di Tecnologie Web (`DispensaWebTech.pdf`), sorgenti LaTeX e generatore di simulazioni della prova intercorso con le soluzioni (`prove/`, con dieci prove d'esempio in `prove/generate/` e la pagina `prove/allenamento.html` per allenarsi capitolo per capitolo) |
+| `Web Tech/` | Dispensa di Tecnologie Web (`DispensaWebTech.pdf`) e la sua versione light per il ripasso (`DispensaWebTechLight.pdf`), sorgenti LaTeX e generatore di simulazioni della prova intercorso con le soluzioni (`prove/`, con quindici prove d'esempio in `prove/generate/`, cinque delle quali sul programma della seconda prova intercorso, e la pagina `prove/allenamento.html` per allenarsi capitolo per capitolo) |

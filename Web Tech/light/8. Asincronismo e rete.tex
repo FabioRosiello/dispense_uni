@@ -1,0 +1,1417 @@
+\chapter{Asincronismo e richieste di rete}
+
+\section{Memorizzare dati nel browser}
+
+Il browser offre diverse API per memorizzare dati: i \textbf{cookie}, il
+\textbf{Web Storage} (\code{localStorage} e \code{sessionStorage}) e
+\textbf{IndexedDB}.
+
+\subsection{Cookie}
+
+\dfn{Cookie}{
+  I \term{cookie} sono piccole stringhe di dati. Fanno parte del protocollo HTTP
+  e servono a \guillemotleft superarne\guillemotright\ la mancanza di stato. Vengono tipicamente
+  impostati in una risposta HTTP tramite l'header \code{Set-Cookie}; i browser
+  li memorizzano e li inviano in \textbf{tutte} le richieste successive verso lo
+  stesso dominio, tramite l'header \code{Cookie}.}
+
+Da JavaScript i cookie del sito si leggono e si scrivono con
+\code{document.cookie}: una stringa di coppie \code{nome=valore} separate da
+\code{;}.
+
+\begin{affianco}[0.6][c]
+\codicepiccolo
+\begin{lstlisting}[style=html, name=cookie.html]
+<h1>Hello!</h1>
+<script>
+  if (document.cookie.indexOf("name=") === -1) {   // nessun cookie "name"
+    let name = prompt("Please, state your name:");
+    document.cookie = `name=${name}; max-age=10`;  // scade fra 10 secondi
+  }
+
+  let name = document.cookie.replace("name=", "");
+  document.querySelector("h1").innerHTML = `Hello, ${name}!`;
+</script>
+\end{lstlisting}
+\risultato
+\wtdialogo[Ann]{Please, state your name:}{\wtbottone{Annulla}\ \wtbottone[primary!70!black][white][primary!70!black]{OK}}
+\wtnota{Solo alla prima visita, o dopo che\\ il cookie è scaduto (10 secondi).}
+\begin{browser}[cookie.html]
+  {\Lora\bfseries\Huge Hello, Ann!}
+\end{browser}
+\end{affianco}
+
+\subsection{localStorage}
+
+Più comodo dei cookie per memorizzare coppie chiave/valore:
+
+\begin{itemize}
+  \item i dati \textbf{non} viaggiano a ogni richiesta, quindi se ne
+        possono memorizzare molti di più;
+  \item l'interfaccia somiglia a quella di una \code{Map}
+        (\code{getItem}, \code{setItem}, \ldots);
+  \item memorizza \textbf{solo stringhe};
+  \item ce n'è uno per ogni combinazione di dominio, protocollo e porta.
+\end{itemize}
+
+\begin{affianco}[0.6][c]
+\codicepiccolo
+\begin{lstlisting}[style=html, name=localstorage.html]
+<h1>Hello!</h1>
+<script>
+  if (localStorage.getItem("name") === null) {   // niente "name" memorizzato
+    let name = prompt("Please, state your name:");
+    localStorage.setItem("name", name);
+  }
+
+  let name = localStorage.name;
+  document.querySelector("h1").innerHTML = `Hello, ${name}!`;
+</script>
+\end{lstlisting}
+\risultato
+\begin{browser}[localstorage.html]
+  {\Lora\bfseries\Huge Hello, Ann!}
+\end{browser}
+\begin{immagine}[Il dato resta nel browser anche chiudendolo:\\
+                 il \code{prompt} non compare più.]
+\begin{tikzpicture}
+  \mchiave{1.2cm}
+  \oggetto[fill=neutral!12!white]{ls}{(0,0)}{4.2cm}{localStorage di http://localhost:3000}
+    {name/"Ann"}
+\end{tikzpicture}
+\end{immagine}
+\end{affianco}
+
+\subsection{sessionStorage e IndexedDB}
+
+\begin{itemize}
+  \item I dati di \code{localStorage} sopravvivono anche al riavvio del
+        browser. \code{sessionStorage} ha la stessa interfaccia ma vive solo
+        nella \textbf{scheda} corrente.
+  \item \textbf{IndexedDB} è un vero database nel browser (chiavi di vari
+        tipi, transazioni, interrogazioni): utile soprattutto per le
+        applicazioni che funzionano offline.
+  \item Tutto ciò che sta nel browser è ispezionabile e modificabile
+        dall'utente: mai segreti, mai dati di cui il server debba fidarsi.
+\end{itemize}
+
+\section{Sincronismo e asincronismo}
+
+Di solito il codice è \textbf{sincrono}: ogni istruzione aspetta che le
+precedenti finiscano. Ma alcune operazioni sono lente (una richiesta di rete,
+l'input dell'utente) e bloccherebbero tutto.
+
+\begin{affianco}[0.55][c]
+\begin{lstlisting}[style=js, name=sincrono.js]
+function firstOperation(value)  { return 1 + value; }
+function secondOperation(value) { return 2 + value; }
+function thirdOperation(value)  { return 3 + value; }
+
+function setupPage() {
+  let result = 0;
+  result = firstOperation(result);
+  result = secondOperation(result);
+  result = thirdOperation(result);
+  console.log(`Result is ${result}`);
+}
+\end{lstlisting}
+\risultato
+\begin{immagine}[Esecuzione sincrona: ogni operazione\\ attende la fine della precedente.]
+\begin{tikzpicture}[
+    op/.style={draw=primary!60!black, fill=primary!12!white, line width=0.6pt,
+      minimum height=0.5cm, font=\FiraCodeNL\scriptsize, anchor=west},
+    a/.style={-{Stealth[length=5pt,width=4pt]}, line width=0.8pt, draw=neutral!45!black}]
+  \node[op, minimum width=1.6cm] (o1) at (0,0) {first};
+  \node[op, minimum width=1.6cm] (o2) at (o1.east) {second};
+  \node[op, minimum width=1.6cm] (o3) at (o2.east) {third};
+  \node[op, minimum width=1.0cm, fill=accent!14!white, draw=accent!60!black] (o4) at (o3.east) {log};
+  \draw[a] (0,-0.55) -- node[mnota, below]{tempo} (6.0,-0.55);
+\end{tikzpicture}
+\end{immagine}
+\end{affianco}
+
+\subsection{Che cosa vuol dire «asincrono»}
+
+\begin{itemize}
+  \item \textbf{Sincrono}: si ordina al fast food e si resta al bancone
+        finché il panino non è pronto; la fila è ferma.
+  \item \textbf{Asincrono}: si ordina, si riceve un cercapersone e ci si
+        siede; il cassiere serve gli altri, e quando il panino è pronto il
+        cercapersone vibra. Il cercapersone è una \textbf{callback}.
+\end{itemize}
+
+Nel browser conta molto, perché il codice della pagina gira su \textbf{un
+solo thread}: lo stesso esegue gli script, i gestori degli eventi e
+l'aggiornamento della pagina. Se resta occupato, la pagina si blocca.
+
+\begin{esempio}{Un'attesa sincrona blocca la pagina}
+Il primo pulsante simula un'operazione lenta con un'attesa
+\textbf{sincrona}: un ciclo che gira a vuoto per tre secondi. Il secondo
+pulsante stampa semplicemente un messaggio. Premiamo \textit{Blocca 3 s} e
+subito dopo, due volte, \textit{Cliccami}.
+
+\begin{affianco}[0.53][c]
+\codicepiccolo
+\begin{lstlisting}[style=html, name=attesa-sincrona.html]
+<button id="blocca">Blocca 3 s</button>
+<button onclick="console.log('clic!')">Cliccami</button>
+<script>
+  function aspetta(ms) {          // attesa SINCRONA: da non fare
+    let fine = Date.now() + ms;
+    while (fine > Date.now()) { } // il thread gira a vuoto
+  }
+
+  document.getElementById("blocca").onclick = () => {
+    console.log("Inizio");
+    aspetta(3000);
+    console.log("Fine");
+  };
+</script>
+\end{lstlisting}
+\begin{console}[Console]
+Inizio
+Fine       <- dopo 3 secondi
+clic!      <- solo ora!
+clic!
+\end{console}
+\risultato
+\begin{immagine}[I due clic arrivano mentre il thread è occupato:\\
+                 restano in coda e vengono gestiti solo alla fine.]
+\begin{tikzpicture}[x=1.75cm,
+    corsia/.style={mnota, anchor=east, text=neutral!35!black},
+    occ/.style={draw=red-gradient-6, fill=red-gradient-1!45!white, line width=0.6pt},
+    gest/.style={draw=primary!60!black, fill=primary!18!white, line width=0.6pt},
+    clic/.style={circle, fill=accent!70!black, inner sep=1.6pt},
+    att/.style={-{Stealth[length=4pt,width=3.5pt]}, dashed, line width=0.6pt,
+      draw=accent!70!black}]
+  \node[corsia] at (-0.1,0.9) {utente};
+  \node[corsia] at (-0.1,0)   {thread JS};
+  \draw[occ] (0,-0.22) rectangle (3,0.22);
+  \node[mcod] at (1.5,0) {aspetta(3000)};
+  \draw[gest] (3.02,-0.22) rectangle (3.22,0.22);
+  \draw[gest] (3.24,-0.22) rectangle (3.44,0.22);
+  \node[clic] (c0) at (0,0.9) {};
+  \node[mnota, anchor=south] at (c0.north) {Blocca};
+  \foreach \t/\x in {1/0.8, 2/1.8} {
+    \node[clic] (c\t) at (\x,0.9) {};
+    \node[mnota, anchor=south] at (c\t.north) {Cliccami};
+  }
+  \draw[att] (c1) to[out=-20, in=110] (3.12,0.24);
+  \draw[att] (c2) to[out=-20, in=100] (3.34,0.24);
+  \draw[-{Stealth[length=5pt,width=4pt]}, line width=0.7pt, draw=neutral!45!black]
+    (0,-0.6) -- (3.75,-0.6) node[mnota, right]{t};
+  \foreach \x in {0,1,2,3} {
+    \draw[neutral!45!black] (\x,-0.55) -- (\x,-0.65);
+    \node[mnota, anchor=north] at (\x,-0.65) {\x\,s};
+  }
+\end{tikzpicture}
+\end{immagine}
+\end{affianco}
+
+Per tre secondi la pagina è \textbf{congelata}: i clic non producono nulla, i
+pulsanti non reagiscono al passaggio del mouse, non si riesce nemmeno a
+scorrere. I due clic non vanno persi, ma vengono gestiti solo quando il thread
+si libera, cioè dopo \textit{Fine}.
+\end{esempio}
+
+\begin{esempio}{La stessa attesa, asincrona}
+Sostituiamo il ciclo con \code{setTimeout(callback, ms)}, che chiede al browser
+di eseguire \code{callback} dopo \code{ms} millisecondi e \textbf{ritorna
+subito}.
+
+\begin{affianco}[0.53][c]
+\codicepiccolo
+\begin{lstlisting}[style=html, name=attesa-asincrona.html]
+<button id="blocca">Aspetta 3 s</button>
+<button onclick="console.log('clic!')">Cliccami</button>
+<script>
+  document.getElementById("blocca").onclick = () => {
+    console.log("Inizio");
+    setTimeout(() => {
+      console.log("Fine");        // fra 3 secondi
+    }, 3000);
+    // l'handler finisce qui: il thread e' libero
+  };
+</script>
+\end{lstlisting}
+\begin{console}[Console]
+Inizio
+clic!      <- subito
+clic!      <- subito
+Fine       <- dopo 3 secondi
+\end{console}
+\risultato
+\begin{immagine}[Il thread resta libero: i clic vengono gestiti subito,\\
+                 mentre è il browser a contare i tre secondi.]
+\begin{tikzpicture}[x=1.75cm,
+    corsia/.style={mnota, anchor=east, text=neutral!35!black},
+    gest/.style={draw=primary!60!black, fill=primary!18!white, line width=0.6pt},
+    tim/.style={draw=neutral!50!white, fill=neutral!10!white, line width=0.6pt, dashed},
+    clic/.style={circle, fill=accent!70!black, inner sep=1.6pt}]
+  \node[corsia] at (-0.1,0.9)  {utente};
+  \node[corsia] at (-0.1,0)    {thread JS};
+  \node[corsia] at (-0.1,-0.75) {browser};
+  \node[clic] (c0) at (0,0.9) {};
+  \node[mnota, anchor=south] at (c0.north) {Aspetta};
+  \foreach \t/\x in {1/0.8, 2/1.8} {
+    \node[clic] (c\t) at (\x,0.9) {};
+    \node[mnota, anchor=south] at (c\t.north) {Cliccami};
+    \draw[gest] (\x,-0.22) rectangle (\x+0.2,0.22);
+    \draw[-{Stealth[length=4pt,width=3.5pt]}, line width=0.6pt, draw=accent!70!black]
+      (c\t) -- (\x+0.1,0.24);
+  }
+  \draw[gest] (0,-0.22) rectangle (0.2,0.22);
+  \draw[tim] (0.2,-0.95) rectangle (3,-0.55);
+  \node[mnota] at (1.6,-0.75) {timer di 3 s};
+  \draw[gest] (3,-0.22) rectangle (3.2,0.22);
+  \node[mcod, anchor=south west] at (3.0,0.24) {Fine};
+  \draw[-{Stealth[length=4pt,width=3.5pt]}, line width=0.6pt, draw=neutral!50!black]
+    (3,-0.55) -- (3.1,-0.24);
+  \draw[-{Stealth[length=5pt,width=4pt]}, line width=0.7pt, draw=neutral!45!black]
+    (0,-1.35) -- (3.75,-1.35) node[mnota, right]{t};
+  \foreach \x in {0,1,2,3} {
+    \draw[neutral!45!black] (\x,-1.3) -- (\x,-1.4);
+    \node[mnota, anchor=north] at (\x,-1.4) {\x\,s};
+  }
+\end{tikzpicture}
+\end{immagine}
+\end{affianco}
+
+L'ordine delle stampe è cambiato: \textit{Fine} arriva \textbf{per ultimo}, anche
+se nel codice è scritto prima della fine dell'handler. Il codice dopo
+\code{setTimeout} non aspetta la callback: prosegue subito, e la callback verrà
+eseguita più tardi.
+\end{esempio}
+
+\subsection{Chi conta i tre secondi?}
+
+Le operazioni lente (timer, richieste di rete, eventi) sono offerte dal
+\textbf{browser} e procedono \textbf{fuori} dal thread di JavaScript:
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    zona/.style={rounded corners=5pt, line width=0.8pt, inner sep=6pt},
+    cella/.style={draw=primary!60!black, fill=white, line width=0.6pt,
+      font=\FiraCodeNL\scriptsize, minimum width=3.1cm, minimum height=0.5cm},
+    tit/.style={font=\Lato\scriptsize\bfseries, text=neutral!25!black},
+    num/.style={circle, fill=accent!70!black, text=white,
+      font=\Lato\tiny\bfseries, inner sep=1pt, minimum size=11pt},
+    a/.style={-{Stealth[length=6pt,width=5pt]}, line width=0.9pt,
+      draw=accent!70!black}]
+  % call stack
+  \node[cella] (s2) at (0,0) {setTimeout(cb, 3000)};
+  \node[cella, anchor=north] (s1) at (s2.south) {onclick()};
+  \node[tit, anchor=south] (ts) at (s2.north) {Call stack (thread JS)};
+  \begin{scope}[on background layer]
+    \node[zona, draw=primary!55!black, fill=primary!6!white, fit=(ts)(s1)(s2)] (stack) {};
+  \end{scope}
+  % web api
+  \node[cella, fill=neutral!8!white, draw=neutral!55!black] (w1) at (7.4,0) {timer: 3 s};
+  \node[cella, fill=neutral!8!white, draw=neutral!55!black, anchor=north] (w2) at (w1.south) {richieste di rete};
+  \node[cella, fill=neutral!8!white, draw=neutral!55!black, anchor=north] (w3) at (w2.south) {eventi (clic, tasti\ldots)};
+  \node[tit, anchor=south] (tw) at (w1.north) {Browser (Web API)};
+  \begin{scope}[on background layer]
+    \node[zona, draw=neutral!55!black, fill=neutral!4!white, fit=(tw)(w1)(w3)] (web) {};
+  \end{scope}
+  % coda
+  \node[cella, minimum width=1.2cm, fill=green-gradient-1!45!white,
+        draw=green-gradient-6] (q1) at (5.9,-3.1) {cb};
+  \node[cella, minimum width=1.2cm, anchor=west] (q2) at (q1.east) {\ldots};
+  \node[cella, minimum width=1.2cm, anchor=west] (q3) at (q2.east) {\ldots};
+  \node[tit, anchor=south] (tq) at (q2.north) {Coda dei callback};
+  \begin{scope}[on background layer]
+    \node[zona, draw=green-gradient-6, fill=green-gradient-1!12!white, fit=(tq)(q1)(q3)] (coda) {};
+  \end{scope}
+  % frecce
+  \draw[a] (stack.east |- s2) -- node[num, pos=0.5]{1} (web.west |- w1);
+  \draw[a] (web.south) -- node[num, right=2pt]{2} (coda.north -| web.south);
+  \draw[a] (coda.west) -| node[num, pos=0.75]{3} (stack.south);
+  \node[mnota, anchor=south, align=center] at ($(stack.east |- s2)!0.5!(web.west |- w1)+(0,0.25)$)
+    {avvia il timer\\ e ritorna subito};
+  \node[mnota, anchor=west] at ($(web.south)+(0.35,-0.45)$) {dopo 3 s: \code{cb} in coda};
+  \node[mnota, anchor=north, align=center] at ($(coda.west)+(-2.0,-0.12)$)
+    {\textbf{event loop}: quando lo stack è vuoto,\\ prende il primo callback e lo esegue};
+\end{tikzpicture}
+\caption{Il modello di esecuzione di JavaScript nel browser, semplificato.}
+\end{figure}
+
+\begin{enumerate}
+  \item \code{setTimeout(cb, 3000)} avvia un timer nel browser e
+        \textbf{ritorna subito}; il thread prosegue e si libera.
+  \item Allo scadere, il browser mette \code{cb} nella \textbf{coda dei
+        callback} (lo stesso fa per le risposte di rete e per i clic).
+  \item L'\textbf{event loop}, \textbf{quando lo stack è vuoto}, prende il
+        primo callback in coda e lo esegue.
+\end{enumerate}
+
+\begin{affianco}[0.5][c]
+\begin{lstlisting}[style=js, name=timeout-zero.js]
+console.log("A");
+setTimeout(() => console.log("B"), 0);   // 0 ms!
+console.log("C");
+\end{lstlisting}
+\risultato
+\begin{console}
+A
+C
+B
+\end{console}
+\wtnota{Anche con 0 ms, \code{B} passa dalla coda:\\ aspetta che il codice
+        sincrono finisca.}
+\end{affianco}
+
+Asincrono non vuol dire parallelo: il codice JavaScript non è mai eseguito in
+contemporanea; in parallelo procede solo l'\textit{attesa}.
+
+\subsection{Callback}
+
+Una \textbf{callback} è una funzione passata a un'altra, che la invocherà al
+momento opportuno. L'esempio precedente, riscritto con le callback:
+
+\begin{affianco}[0.52][c]
+\begin{lstlisting}[style=js, name=callback.js]
+function firstOperation(value, cb)  { cb(1 + value); }
+function secondOperation(value, cb) { cb(2 + value); }
+function thirdOperation(value, cb)  { cb(3 + value); }
+
+function setupPage() {
+  let result = 0;
+  firstOperation(result, (r1) => {
+    secondOperation(r1, (r2) => {
+      thirdOperation(r2, (r3) => {
+        console.log(`Result is ${r3}`);
+      });
+    });
+  });
+  console.log("Done");
+}
+\end{lstlisting}
+\risultato
+\begin{immagine}[Ogni passo vive dentro la callback del precedente:\\
+                 la piramide cresce verso destra.]
+\begin{tikzpicture}[
+    lv/.style={draw, rounded corners=3pt, line width=0.7pt, anchor=north west,
+      inner sep=0pt}]
+  \draw[lv, draw=primary!60!black, fill=primary!5!white] (0,0) rectangle (5.6,-2.6);
+  \node[mcod, anchor=north west] at (0.05,-0.03) {firstOperation(result, r1 => \{};
+  \draw[lv, draw=primary!60!black, fill=primary!11!white] (0.4,-0.5) rectangle (5.4,-2.4);
+  \node[mcod, anchor=north west] at (0.45,-0.53) {secondOperation(r1, r2 => \{};
+  \draw[lv, draw=primary!60!black, fill=primary!18!white] (0.8,-1.0) rectangle (5.2,-2.2);
+  \node[mcod, anchor=north west] at (0.85,-1.03) {thirdOperation(r2, r3 => \{};
+  \draw[lv, draw=accent!60!black, fill=accent!14!white] (1.2,-1.5) rectangle (5.0,-2.0);
+  \node[mcod] at (3.1,-1.75) {console.log(r3)};
+\end{tikzpicture}
+\end{immagine}
+\begin{console}[Console, chiamando setupPage()]
+Result is 6
+Done
+\end{console}
+\end{affianco}
+
+Rendendo le operazioni davvero asincrone (ogni risultato arriva dopo un
+secondo) l'ordine delle stampe si inverte:
+
+\begin{affianco}[0.55][c]
+\begin{lstlisting}[style=js, name=callback-async.js]
+function firstOperation(value, cb) {
+  setTimeout(() => cb(1 + value), 1000);
+}
+function secondOperation(value, cb) {
+  setTimeout(() => cb(2 + value), 1000);
+}
+function thirdOperation(value, cb) {
+  setTimeout(() => cb(3 + value), 1000);
+}
+// setupPage() resta identica
+\end{lstlisting}
+\risultato
+\begin{console}[Console, chiamando setupPage()]
+Done           <- subito
+Result is 6    <- dopo 3 secondi
+\end{console}
+\begin{immagine}[Ogni passo parte solo quando arriva il risultato\\
+                 del precedente, un secondo dopo.]
+\begin{tikzpicture}[x=1.4cm,
+    gest/.style={draw=primary!60!black, fill=primary!18!white, line width=0.6pt,
+      minimum height=0.42cm, inner sep=1pt, font=\FiraCodeNL\tiny},
+    tim/.style={draw=neutral!50!white, fill=neutral!10!white, dashed, line width=0.6pt}]
+  \node[gest, anchor=west, minimum width=0.5cm] at (0,0) {Done};
+  \foreach \i/\r in {0/r1, 1/r2, 2/r3} {
+    \draw[tim] (\i,-0.75) rectangle (\i+1,-0.45);
+    \node[gest, anchor=west, minimum width=0.4cm] at (\i+1,0) {\r};
+  }
+  \node[mnota, anchor=east] at (-0.05,0) {thread JS};
+  \node[mnota, anchor=east] at (-0.05,-0.6) {timer};
+  \draw[-{Stealth[length=5pt,width=4pt]}, line width=0.7pt, draw=neutral!45!black]
+    (0,-1.1) -- (3.6,-1.1) node[mnota, right]{t};
+  \foreach \x in {0,1,2,3} \node[mnota, anchor=north] at (\x,-1.1) {\x\,s};
+\end{tikzpicture}
+\end{immagine}
+\end{affianco}
+
+\warning{Callback Hell}{
+  L'indentazione che cresce verso destra si chiama \textbf{Callback Hell}
+  (o \textit{Pyramid of Doom}): con molte callback annidate il codice diventa
+  illeggibile, e ogni livello deve anche inoltrare gli errori. Il JavaScript
+  moderno usa le Promise.}
+
+\section{Promise}
+
+Spesso c'è un codice \textbf{produttore}, che impiega del tempo (input
+dell'utente, dati dalla rete, calcoli), e un codice \textbf{consumatore}, che
+ha bisogno del suo risultato. La \textbf{Promise} li collega:
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[
+      att/.style={rounded corners=4pt, line width=0.9pt, align=center,
+        minimum width=3.4cm, minimum height=1.25cm, font=\Lato\scriptsize},
+      a/.style={-{Stealth[length=6pt,width=5pt]}, line width=0.9pt}]
+    \node[att, draw=primary!65!black, fill=primary!10!white] (p) at (0,0)
+      {\textbf{produttore}\\ lavora, ci mette tempo\\ \code{resolve(valore)}};
+    \node[att, draw=green-gradient-6, fill=green-gradient-1!40!white] (pr) at (5.3,0)
+      {\textbf{Promise}\\ oggi \code{pending},\\ un giorno \textit{settled}};
+    \node[att, draw=accent!65!black, fill=accent!10!white] (c) at (10.6,0)
+      {\textbf{consumatore}\\ registra cosa fare\\ \code{.then(...)}};
+    \draw[a, draw=primary!65!black] (p) -- node[mnota, above]{la sistema} (pr);
+    \draw[a, draw=accent!65!black] (c) -- node[mnota, above]{la riceve} (pr);
+    \draw[a, draw=green-gradient-6, dashed] (pr.south) to[bend right=18]
+      node[mnota, below]{quando si sistema, chiama i gestori del consumatore}
+      (c.south);
+  \end{tikzpicture}
+  \caption{La Promise sta fra chi produce un risultato e chi lo usa: nessuno
+           dei due deve aspettare l'altro.}
+\end{figure}
+
+\subsection{Creare una Promise}
+
+\begin{lstlisting}[style=js]
+let promise = new Promise(function (resolve, reject) {
+  // Executor: qui il codice del produttore
+});
+\end{lstlisting}
+
+La funzione passata al costruttore è l'\textbf{executor}, eseguito
+\textbf{subito}. Quando ha finito deve chiamare \code{resolve(value)} se è
+andato tutto bene, oppure \code{reject(error)} in caso di errore.
+
+\begin{affianco}[0.52][c]
+\begin{lstlisting}[style=js, name=promise.js]
+let promise = new Promise(function (resolve, reject) {
+  let number = Math.random();
+
+  // setTimeout riceve una callback e un tempo in ms
+  setTimeout(() => {
+    if (number > 0.5) {
+      resolve(number);
+    } else {
+      reject(new Error("Number too small"));
+    }
+  }, 1000);
+});
+
+console.log(promise);    // Promise { <state>: "pending" }
+\end{lstlisting}
+\risultato
+\begin{immagine}[Il ciclo di vita di una Promise.]
+\begin{tikzpicture}[font=\Lato\small,
+    st/.style={rounded corners=4pt, line width=0.9pt, align=center,
+      minimum width=2.9cm, minimum height=1.0cm, font=\Lato\scriptsize},
+    a/.style={-{Stealth[length=6pt,width=5pt]}, line width=0.9pt}]
+  \node[st, draw=neutral!55!white, fill=neutral!9!white] (p) at (0,0)
+    {state \textbf{"pending"}\\ result \code{undefined}};
+  \node[st, draw=green-gradient-6, fill=green-gradient-1!50!white] (f) at (4.6,1.25)
+    {state \textbf{"fulfilled"}\\ result \code{number}};
+  \node[st, draw=red-gradient-6, fill=red-gradient-1!40!white] (r) at (4.6,-1.25)
+    {state \textbf{"rejected"}\\ reason \code{error}};
+  \draw[a, draw=green-gradient-6] (p.east) to[out=30, in=180]
+    node[wtlab, above, pos=0.75, xshift=-6pt]{\code{resolve(number)}} (f.west);
+  \draw[a, draw=red-gradient-6] (p.east) to[out=-30, in=180]
+    node[wtlab, below, pos=0.75, xshift=-6pt]{\code{reject(error)}} (r.west);
+  \node[mnota, anchor=south] at (p.north) {\code{new Promise(executor)}};
+\end{tikzpicture}
+\end{immagine}
+\end{affianco}
+
+Stato e risultato sono \textbf{interni}: non si leggono direttamente. Una
+Promise che ha lasciato \code{pending} è \textit{settled} e non cambia più.
+
+\subsection{Anatomia di una Promise: chi fa cosa}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    comp/.style={draw=primary!60!black, line width=0.7pt, text width=6.9cm,
+      align=left, inner sep=4pt, font=\FiraCodeNL\scriptsize},
+    sez/.style={font=\Lato\scriptsize\itshape, text=neutral!40!black},
+    nota/.style={mnota, text width=4.6cm},
+    fn/.style={mfun, align=center},
+    a/.style={-{Stealth[length=5pt,width=4pt]}, line width=0.8pt},
+    rif/.style={dashed, line width=0.6pt, draw=neutral!50!black}]
+  % ---- la classe ----
+  \node[comp, fill=primary!22!white, align=center, font=\Lato\small\bfseries] (h) at (0,0)
+    {Promise};
+  \node[comp, fill=neutral!6!white, anchor=north] (c1) at (h.south)
+    {\textcolor{neutral!45!black}{\Lato\scriptsize\itshape stato interno (non accessibile)}\\{}
+     [[state]]: "pending" | "fulfilled" | "rejected"\\{}
+     [[result]]: valore o errore\\{}
+     [[reazioni]]: gestori registrati con then};
+  \node[comp, fill=white, anchor=north] (c2) at (c1.south)
+    {\textcolor{neutral!45!black}{\Lato\scriptsize\itshape costruttore}\\
+     constructor(executor)};
+  \node[comp, fill=green-gradient-1!25!white, anchor=north] (c3) at (c2.south)
+    {\textcolor{neutral!45!black}{\Lato\scriptsize\itshape metodi dell'oggetto: si chiamano su una promise}\\
+     then(onFulfilled, onRejected): Promise\\
+     catch(onRejected): Promise\\
+     finally(onFinally): Promise};
+  \node[comp, fill=accent!8!white, anchor=north] (c4) at (c3.south)
+    {\textcolor{neutral!45!black}{\Lato\scriptsize\itshape metodi statici: si chiamano sulla classe Promise}\\
+     \underline{all(promises)}, \underline{allSettled(promises)}\\
+     \underline{race(promises)}, \underline{any(promises)}\\
+     \underline{resolve(value)}, \underline{reject(error)}};
+  % ---- l'executor, a destra ----
+  \node[fn, text width=5.0cm, anchor=north west, fill=primary!6!white, draw=primary!60!black]
+    (ex) at ($(h.north east)+(2.6,0)$)
+    {\textbf{executor} (lo scriviamo noi)\\[2pt]
+     function (resolve, reject) \{ \ldots{} \}};
+  \node[fn, anchor=north west] (rs) at ($(ex.south west)+(0.2,-0.55)$) {resolve(value)};
+  \node[fn, anchor=north east, draw=red-gradient-6, fill=red-gradient-1!25!white] (rj)
+    at ($(ex.south east)+(-0.2,-0.55)$) {reject(error)};
+  \draw[rif] (rs.north |- ex.south) -- (rs.north);
+  \draw[rif] (rj.north |- ex.south) -- (rj.north);
+  \node[mnota, anchor=south west, text=neutral!40!black] at ($(rs.north)+(0.05,0.08)$) {argomenti};
+  \node[nota, text width=5.0cm, anchor=north west] (nr) at ($(ex.south west)+(0,-1.25)$)
+    {\code{resolve} e \code{reject} le crea \textbf{la Promise} e le passa
+     all'executor: \textbf{non} sono metodi dell'oggetto. Chiamarle cambia
+     [[state]] e [[result]].};
+  \draw[a, draw=primary!60!black] (c2.east) -- ++(0.9,0) |- (ex.west);
+  \node[mnota, anchor=south west] at ($(c2.east)+(0,0.02)$) {lo chiama};
+  \node[mnota, anchor=north west] at ($(c2.east)+(0,-0.02)$) {subito};
+  % ---- il consumatore, a destra in basso ----
+  \node[fn, text width=5.0cm, anchor=north west, fill=accent!8!white, draw=accent!60!black]
+    (co) at ($(nr.south west)+(0,-0.55)$)
+    {\textbf{onFulfilled}, \textbf{onRejected}\\ (le scriviamo noi)\\[2pt]
+     (result) => \{ \ldots{} \}};
+  \draw[a, draw=accent!60!black] (c3.east) -- ++(1.6,0) |- (co.west);
+  \node[mnota, anchor=south west] at ($(c3.east)+(0,0.02)$) {le registra};
+  \node[nota, text width=5.0cm, anchor=north west] at ($(co.south west)+(0,-0.08)$)
+    {callback passate a \code{then}: le chiama la Promise quando si sistema.};
+\end{tikzpicture}
+\caption{La classe \code{Promise} (a sinistra) e le funzioni che le girano
+         attorno (a destra). I metodi statici sono sottolineati, come in UML.}
+\end{figure}
+
+\begin{center}
+\renewcommand{\arraystretch}{1.4}
+\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{4.4cm}>{\raggedright\arraybackslash}p{6.8cm}@{}}
+  \textbf{Funzione} & \textbf{Dove si trova / chi la scrive} & \textbf{Chi la chiama, e quando} \\[2pt]
+  \code{executor} & la scriviamo noi, è l'argomento di \code{new Promise}
+    & il costruttore, \textbf{subito}, una volta sola \\
+  \code{resolve}, \code{reject} & le crea JavaScript per ogni nuova Promise
+    & noi, \textbf{dentro l'executor}, quando l'operazione finisce \\
+  \code{then}, \code{catch}, \code{finally} & metodi di ogni oggetto Promise
+    & noi, nel codice consumatore: \code{promise.then(\ldots)} \\
+  \code{onFulfilled}, \code{onRejected} & le scriviamo noi, sono gli argomenti di \code{then}
+    & la Promise, \textbf{quando si sistema}, passando risultato o errore \\
+  \code{Promise.all}, \code{Promise.resolve}\ldots & metodi statici della classe
+    & noi, sulla classe: \code{Promise.all([\ldots])} \\
+\end{tabular}
+\end{center}
+
+\begin{esempio}{Chi chiama chi, passo per passo}
+Seguiamo le chiamate in un esempio minimo: la Promise si risolve con 42 dopo un
+secondo.
+
+\begin{lstlisting}[style=js, name=anatomia.js]
+let promise = new Promise((resolve, reject) => {    // (1) e (2)
+  setTimeout(() => resolve(42), 1000);              // (4) dopo 1 s
+});
+
+promise.then(                                       // (3)
+  (result) => console.log("ok:", result),           // (5) onFulfilled
+  (error)  => console.log("ko:", error.message)     // onRejected
+);
+\end{lstlisting}
+
+\begin{center}
+\begin{tikzpicture}[
+    att/.style={draw=neutral!55!black, fill=white, line width=0.7pt, rounded corners=3pt,
+      font=\Lato\scriptsize\bfseries, align=center, minimum width=3.4cm, minimum height=0.75cm},
+    vita/.style={dashed, draw=neutral!50!white, line width=0.7pt},
+    msg/.style={-{Stealth[length=5pt,width=4pt]}, line width=0.8pt},
+    num/.style={circle, fill=accent!70!black, text=white,
+      font=\Lato\tiny\bfseries, inner sep=1pt, minimum size=11pt},
+    lab/.style={mcod, above}]
+  \node[att, fill=primary!8!white] (p) at (0,0) {codice produttore\\ \normalfont executor};
+  \node[att, fill=green-gradient-1!35!white] (o) at (6,0) {oggetto Promise\\ \normalfont [[state]], [[result]]};
+  \node[att, fill=accent!8!white] (c) at (12,0) {codice consumatore\\ \normalfont then e callback};
+  \foreach \n in {p,o,c} \draw[vita] (\n.south) -- ++(0,-5.6);
+  % (1) new Promise
+  \draw[msg, draw=primary!60!black] (0,-0.9) -- node[lab]{new Promise(executor)} (6,-0.9);
+  \node[num] at (0,-0.9) {1};
+  % (2) executor(resolve, reject)
+  \draw[msg, draw=primary!60!black] (6,-1.6) -- node[lab]{executor(resolve, reject)} (0,-1.6);
+  \node[num] at (6,-1.6) {2};
+  \node[mnota, anchor=west] at (6.1,-1.95) {subito; [[state]] = "pending"};
+  % (3) then
+  \draw[msg, draw=accent!60!black] (12,-2.7) -- node[lab]{then(onFulfilled, onRejected)} (6,-2.7);
+  \node[num] at (12,-2.7) {3};
+  \node[mnota, anchor=east, align=right] at (5.9,-3.05) {i gestori finiscono in [[reazioni]];\\ \code{then} restituisce subito una nuova Promise};
+  % (4) resolve(42)
+  \draw[msg, draw=green-gradient-6] (0,-4.1) -- node[lab]{resolve(42)} (6,-4.1);
+  \node[num] at (0,-4.1) {4};
+  \node[mnota, anchor=west] at (0.1,-4.45) {dopo 1 s, dalla callback di \code{setTimeout}};
+  \node[mnota, anchor=west] at (6.1,-4.45) {[[state]] = "fulfilled", [[result]] = 42};
+  % (5) onFulfilled(42)
+  \draw[msg, draw=green-gradient-6] (6,-5.2) -- node[lab]{onFulfilled(42)} (12,-5.2);
+  \node[num] at (6,-5.2) {5};
+  \node[mnota, anchor=north] at (9,-5.3) {passando dalla coda: stampa \code{ok: 42}};
+\end{tikzpicture}
+\end{center}
+
+Noi scriviamo l'executor e le callback, e chiamiamo \code{new Promise},
+\code{then} e \code{resolve}. La Promise chiama l'executor (subito) e
+\code{onFulfilled} (quando si sistema). Se l'executor avesse chiamato
+\code{reject(new Error(...))}, al passo 5 sarebbe stata chiamata
+\code{onRejected}.
+\end{esempio}
+
+\subsection{then, catch e finally}
+
+Il consumatore registra con \code{then} ciò che va fatto quando la Promise si
+sistema: una funzione per il successo e, facoltativa, una per l'errore.
+
+\begin{lstlisting}[style=js]
+promise.then(
+  function (result) { /* invocata se la promise e' fulfilled */ },
+  function (error)  { /* invocata se la promise e' rejected  */ }
+)
+\end{lstlisting}
+
+Per gestire solo l'errore c'è \code{.catch()}; \code{.finally()} riceve una
+callback senza argomenti, eseguita in ogni caso (per le operazioni di
+pulizia).
+
+\begin{lstlisting}[style=js]
+promise.catch(
+  (error) => { /* invocata se la promise e' rejected */ }
+)
+\end{lstlisting}
+
+\begin{esempio}{L'ordine di esecuzione}
+\begin{affianco}[0.55][c]
+\begin{lstlisting}[style=js, name=promise-ordine.js]
+let promise = new Promise(function (resolve, reject) {
+  let number = Math.random();
+  setTimeout(() => {
+    if (number > 0.5) {
+      resolve(number);
+    } else {
+      reject(new Error(`Number too small: ${number}`));
+    }
+  }, 1000);
+});
+
+console.log("Here");
+
+promise.finally(() => { console.log("Promise settled") });
+
+promise.then(
+  (result) => { console.log(`Done: ${result}`) },
+  (error)  => { console.log(error.message) }
+);
+
+console.log("There");
+\end{lstlisting}
+\risultato
+\begin{immagine}[Il codice sincrono finisce subito; i gestori\\
+                 partono un secondo dopo, quando la Promise si sistema.]
+\begin{tikzpicture}[
+    ev/.style={mcod, anchor=west},
+    tk/.style={draw=neutral!50!black, line width=0.6pt}]
+  \draw[-{Stealth[length=5pt,width=4pt]}, line width=0.8pt, draw=neutral!45!black]
+    (0,0) -- (6.2,0) node[mnota, anchor=west]{t};
+  \foreach \x/\l in {0/0 s, 4.5/1 s} {
+    \draw[tk] (\x,0.08) -- (\x,-0.08);
+    \node[mnota, anchor=north] at (\x,-0.1) {\l};
+  }
+  \fill[primary!25!white] (0,0.12) rectangle (0.5,0.42);
+  \node[ev] at (0.05,1.15) {Here};
+  \node[ev] at (0.05,0.75) {There};
+  \fill[mok!45] (4.5,0.12) rectangle (4.9,0.42);
+  \node[ev] at (4.45,1.15) {Promise settled};
+  \node[ev] at (4.45,0.75) {Done: 0.6};
+  \node[mnota, anchor=west, text=neutral!40!black] at (1.2,0.27) {nessun codice in esecuzione};
+\end{tikzpicture}
+\end{immagine}
+\begin{console}
+Here
+There
+Promise settled
+Done: 0.6      (oppure "Number too small: 0.3")
+\end{console}
+\end{affianco}
+
+L'ordine è il punto centrale: \code{"There"} viene stampato \textbf{prima} del
+risultato, perché il codice non si è fermato ad aspettare la Promise. È
+esattamente ciò che volevamo ottenere con l'asincronismo.
+\end{esempio}
+
+\subsection{Concatenare le Promise}
+
+Per una \textbf{sequenza} di passi asincroni si usa il \textit{promise
+chaining}:
+
+\begin{affianco}[0.57][c]
+\begin{lstlisting}[style=js, name=chaining.js]
+let promise = new Promise(function (resolve, reject) {
+  setTimeout(() => { resolve(1); }, 1000);
+});
+
+console.log("Here");
+
+promise
+  .then((result) => { console.log(result); return result * 2; })
+  .then((result) => { console.log(result); return result * 2; })
+  .then((result) => { console.log(result); return result * 2; })
+
+console.log("There");
+\end{lstlisting}
+\risultato
+\begin{immagine}[Ogni \code{.then()} crea una nuova Promise,\\
+                 che si risolve con il valore restituito dal gestore.]
+\begin{tikzpicture}[
+    pr/.style={rounded corners=4pt, draw=green-gradient-6, fill=green-gradient-1!40!white,
+      line width=0.7pt, font=\FiraCodeNL\scriptsize, minimum width=1.05cm,
+      minimum height=0.55cm},
+    a/.style={-{Stealth[length=5pt,width=4pt]}, line width=0.8pt, draw=accent!70!black}]
+  \foreach \v [count=\i from 0] in {1,2,4,8} {
+    \node[pr] (p\i) at (\i*1.75,0) {\v};
+  }
+  \node[mnota, anchor=south] at (p0.north) {\code{promise}};
+  \foreach \i/\j in {0/1,1/2,2/3} {
+    \draw[a] (p\i) -- node[mcod, above, font=\FiraCodeNL\tiny]{.then} (p\j);
+  }
+  \node[mnota, anchor=north, align=center] at ([yshift=-3pt]p3.south) {mai letto};
+\end{tikzpicture}
+\end{immagine}
+\begin{console}
+Here
+There
+1
+2
+4
+\end{console}
+\end{affianco}
+
+Funziona perché \textbf{ogni} \code{.then()} \textbf{restituisce una nuova
+Promise}, che si risolve con il valore restituito dal gestore.
+
+\begin{warningbox}{{Concatenare non è registrare più gestori}}
+  I due frammenti seguenti sembrano simili ma fanno cose molto diverse.
+
+\begin{affianco}[0.6][c]
+\begin{lstlisting}[style=js]
+// concatenazione: stampa 1, poi 2, poi 4
+promise
+  .then((r) => { console.log(r); return r * 2; })
+  .then((r) => { console.log(r); return r * 2; })
+  .then((r) => { console.log(r); return r * 2; });
+\end{lstlisting}
+\risultato
+\begin{immagine}
+\begin{tikzpicture}[
+    pr/.style={circle, draw=green-gradient-6, fill=green-gradient-1!40!white,
+      line width=0.7pt, font=\FiraCodeNL\tiny, minimum size=0.5cm, inner sep=0pt},
+    a/.style={-{Stealth[length=4pt,width=3.5pt]}, line width=0.7pt, draw=accent!70!black}]
+  \foreach \v [count=\i from 0] in {1,2,4,8} \node[pr] (c\i) at (\i*0.95,0) {\v};
+  \foreach \i/\j in {0/1,1/2,2/3} \draw[a] (c\i) -- (c\j);
+  \node[mnota, anchor=north] at ([yshift=-2pt]c1.south east) {una catena};
+\end{tikzpicture}
+\end{immagine}
+\end{affianco}
+
+\begin{affianco}[0.6][c]
+\begin{lstlisting}[style=js]
+// tre gestori sulla STESSA promise: stampa 1, 1, 1
+promise.then((r) => { console.log(r); return r * 2; });
+promise.then((r) => { console.log(r); return r * 2; });
+promise.then((r) => { console.log(r); return r * 2; });
+\end{lstlisting}
+\risultato
+\begin{immagine}
+\begin{tikzpicture}[
+    pr/.style={circle, draw=green-gradient-6, fill=green-gradient-1!40!white,
+      line width=0.7pt, font=\FiraCodeNL\tiny, minimum size=0.5cm, inner sep=0pt},
+    a/.style={-{Stealth[length=4pt,width=3.5pt]}, line width=0.7pt, draw=accent!70!black}]
+  \node[pr] (c0) at (0,0) {1};
+  \foreach \y [count=\i] in {0.6,0,-0.6} {
+    \node[pr] (d\i) at (1.4,\y) {2};
+    \draw[a] (c0) -- (d\i);
+  }
+  \node[mnota, anchor=west] at ([xshift=4pt]d2.east) {tre rami};
+\end{tikzpicture}
+\end{immagine}
+\end{affianco}
+
+  Nel primo caso si costruisce una catena, in cui ogni anello riceve il
+  risultato del precedente. Nel secondo si registrano tre gestori indipendenti
+  sulla \textbf{stessa} Promise, che ricevono tutti e tre lo stesso valore
+  iniziale.
+\end{warningbox}
+
+Se un anello fallisce, i \code{.then()} successivi vengono saltati fino al
+primo \code{.catch()}, come un'eccezione che risale i blocchi \code{try}:
+
+\begin{esempio}{Errori in una catena}
+\begin{affianco}[0.55][c]
+\begin{lstlisting}[style=js, name=catena-errori.js]
+promise.finally(() => {
+  console.log("Promise settled");
+}).then((r) => {
+  console.log(r);
+  return r * 2;
+}).then((r) => {
+  console.log(r);
+  throw new Error("Oops");   // equivale a un reject()
+  return r * 2;              // mai raggiunta
+}).then((r) => {
+  console.log(r);            // saltata: la catena e' in errore
+  return r * 2;
+}).catch((error) => {
+  console.warn(error.message);
+});
+\end{lstlisting}
+\risultato
+\begin{immagine}[Dopo il \code{throw} la catena salta\\
+                 i \code{.then()} fino al primo \code{.catch()}.]
+\begin{tikzpicture}[
+    st/.style={rounded corners=3pt, line width=0.7pt, font=\FiraCodeNL\scriptsize,
+      minimum width=2.2cm, minimum height=0.55cm},
+    ok/.style={st, draw=green-gradient-6, fill=green-gradient-1!40!white},
+    ko/.style={st, draw=red-gradient-6, fill=red-gradient-1!40!white},
+    sk/.style={st, draw=neutral!45!white, fill=neutral!6!white, text=neutral!45!black, dashed},
+    a/.style={-{Stealth[length=5pt,width=4pt]}, line width=0.8pt, draw=neutral!45!black}]
+  \node[ok] (n1) at (0,0)    {.finally};
+  \node[ok] (n2) at (0,-0.9) {.then};
+  \node[ko] (n3) at (0,-1.8) {.then  throw};
+  \node[sk] (n4) at (0,-2.7) {.then};
+  \node[ok] (n5) at (0,-3.6) {.catch};
+  \draw[a] (n1) -- (n2); \draw[a] (n2) -- (n3);
+  \draw[a, draw=merr] (n3.east) to[out=0, in=0, looseness=1.4]
+    node[mnota, right, text=merr]{errore} (n5.east);
+  \draw[a, draw=neutral!35!white, dashed] (n3) -- (n4);
+  \node[mnota, anchor=east, text=neutral!45!black] at ([xshift=-4pt]n4.west) {saltato};
+\end{tikzpicture}
+\end{immagine}
+\end{affianco}
+
+Quando un anello della catena fallisce, tutti i \code{.then()} successivi
+vengono \textbf{saltati} fino al primo \code{.catch()}. È lo stesso
+comportamento di un'eccezione che risale i blocchi \code{try}, e risolve
+elegantemente il problema della gestione degli errori che rendeva pesanti le
+callback.
+\end{esempio}
+
+\subsection{I metodi statici della classe Promise}
+
+\begin{center}
+\renewcommand{\arraystretch}{1.4}
+\begin{tabular}{@{}l@{\hspace{1.0cm}}>{\raggedright\arraybackslash}p{8.4cm}@{}}
+  \textbf{Metodo} & \textbf{Si risolve\ldots} \\
+  \code{Promise.all}        & quando \textbf{tutte} si risolvono; rifiuta appena
+                              una rifiuta \\
+  \code{Promise.allSettled} & quando tutte sono \textit{settled}, qualunque sia
+                              l'esito \\
+  \code{Promise.race}       & appena la \textbf{prima} si sistema, in un senso o
+                              nell'altro \\
+  \code{Promise.any}        & appena la prima si \textbf{risolve} (ignora i
+                              rifiuti) \\
+\end{tabular}
+\end{center}
+
+\begin{esempio}{Promise.all}
+Prende in ingresso un array di Promise e restituisce una nuova Promise che
+rappresenta il completamento di tutte. Il risultato è un array, in cui ogni
+Promise di ingresso contribuisce con un elemento, \textbf{nell'ordine di
+partenza} e non in quello di completamento.
+
+\begin{affianco}[0.57][c]
+\begin{lstlisting}[style=js, name=promise-all.js]
+let prom = Promise.all([
+  new Promise(resolve => setTimeout(() => resolve(3), 3000)),
+  new Promise(resolve => setTimeout(() => resolve(2), 2000)),
+  new Promise(resolve => setTimeout(() => resolve(1), 1000)),
+]).then((result) => {
+  console.log(result);   // Array(3) [3, 2, 1]
+});
+\end{lstlisting}
+\risultato
+\begin{immagine}[Le tre Promise finiscono in ordine inverso,\\
+                 ma il risultato segue l'ordine dell'array.]
+\begin{tikzpicture}[x=1.45cm,
+    sec/.style={x=1.45cm},
+    ok/.style={fill=green-gradient-1!60!white, draw=green-gradient-6, line width=0.6pt},
+    ko/.style={fill=red-gradient-1!50!white, draw=red-gradient-6, line width=0.6pt},
+    ax/.style={-{Stealth[length=5pt,width=4pt]}, line width=0.7pt, draw=neutral!45!black},
+    v/.style={mcod, anchor=west}]
+  \foreach \t/\y/\v in {3/0/3, 2/-0.5/2, 1/-1.0/1} {
+    \draw[ok] (0,\y) rectangle (\t,\y-0.3);
+    \node[v] at (\t,\y-0.15) {\v};
+  }
+  \draw[ax] (0,-1.5) -- (3.6,-1.5) node[mnota, anchor=west]{s};
+  \foreach \x in {0,1,2,3} \node[mnota, anchor=north] at (\x,-1.5) {\x};
+  \draw[dashed, draw=accent!60!black] (3,0.15) -- (3,-1.5);
+  \node[mcod, anchor=south, text=accent!70!black] at (3,0.15) {[3, 2, 1]};
+\end{tikzpicture}
+\end{immagine}
+\end{affianco}
+\end{esempio}
+
+\begin{esempio}{Promise.allSettled}
+\code{Promise.all} rifiuta se una qualunque delle Promise di ingresso rifiuta:
+è un \textit{tutto o niente}. \code{Promise.allSettled} attende invece che tutte
+si sistemino e restituisce un array di oggetti che descrivono lo stato di
+ciascuna.
+
+\begin{affianco}[0.62][c]
+\codicepiccolo
+\begin{lstlisting}[style=js, name=promise-allsettled.js]
+let p = Promise.allSettled([
+  new Promise((res, rej) => { setTimeout(() => rej(new Error("Oops")), 1000) }),
+  new Promise((res, rej) => { setTimeout(() => res(1), 2000) }),
+]).then((result) => {
+  console.log(result);
+}).catch((err) => {
+  console.warn(err.message);   // non viene eseguito
+});
+\end{lstlisting}
+\risultato
+\begin{console}
+Array [
+  { status: "rejected",
+    reason: Error: Oops },
+  { status: "fulfilled",
+    value: 1 }
+]
+\end{console}
+\wtnota{Nessun rifiuto arriva al \code{.catch()}:\\
+        l'esito di ciascuna è nell'array.}
+\end{affianco}
+\end{esempio}
+
+\begin{esempio}{Promise.race e Promise.any}
+\code{Promise.race} si sistema appena una delle Promise di ingresso si sistema,
+e ne assume il risultato (o l'errore).
+
+\begin{affianco}[0.62][c]
+\codicepiccolo
+\begin{lstlisting}[style=js, name=promise-race.js]
+let p = Promise.race([
+  new Promise((res, rej) => { setTimeout(() => rej(new Error("Oops")), 2000) }),
+  new Promise((res, rej) => { setTimeout(() => res(1), 1000) }),
+]).then((result) => {
+  console.log(result);   // 1: la seconda arriva prima
+});
+
+let p2 = Promise.race([
+  new Promise((res, rej) => { setTimeout(() => rej(new Error("Oops")), 1000) }),
+  new Promise((res, rej) => { setTimeout(() => res(1), 2000) }),
+]).catch((err) => {
+  console.warn(err.message);   // Oops: qui arriva prima il rifiuto
+});
+\end{lstlisting}
+\risultato
+\begin{immagine}[\code{race}: vince la prima che si sistema,\\
+                 in un senso o nell'altro.]
+\begin{tikzpicture}[x=1.4cm,
+    sec/.style={x=1.45cm},
+    ok/.style={fill=green-gradient-1!60!white, draw=green-gradient-6, line width=0.6pt},
+    ko/.style={fill=red-gradient-1!50!white, draw=red-gradient-6, line width=0.6pt},
+    ax/.style={-{Stealth[length=5pt,width=4pt]}, line width=0.7pt, draw=neutral!45!black},
+    v/.style={mcod, anchor=west}]
+  \node[mcod, anchor=east] at (-0.1,0.1) {p};
+  \draw[ko] (0,0.25) rectangle (2,-0.05);
+  \draw[ok] (0,-0.15) rectangle (1,-0.45);
+  \node[v] at (1,-0.3) {1 \mok};
+  \node[mcod, anchor=east] at (-0.1,-1.15) {p2};
+  \draw[ko] (0,-1.0) rectangle (1,-1.3);
+  \node[v] at (1,-1.15) {Oops \merr};
+  \draw[ok] (0,-1.4) rectangle (2,-1.7);
+  \draw[ax] (0,-2.0) -- (2.6,-2.0) node[mnota, anchor=west]{s};
+  \foreach \x in {0,1,2} \node[mnota, anchor=north] at (\x,-2.0) {\x};
+\end{tikzpicture}
+\end{immagine}
+\end{affianco}
+
+\code{Promise.any} è simile, ma attende la prima Promise \textbf{risolta},
+ignorando i rifiuti.
+
+\begin{affianco}[0.62][c]
+\codicepiccolo
+\begin{lstlisting}[style=js, name=promise-any.js]
+let p = Promise.any([
+  new Promise((res, rej) => { setTimeout(() => res(3), 3000) }),
+  new Promise((res, rej) => { setTimeout(() => rej(new Error("Oops")), 1000) }),
+  new Promise((res, rej) => { setTimeout(() => res(1), 2000) }),
+]).then((result) => {
+  console.log(result);   // 1
+});
+\end{lstlisting}
+\risultato
+\begin{immagine}[\code{any}: il rifiuto a 1 s viene ignorato,\\
+                 vince la prima risolta (a 2 s).]
+\begin{tikzpicture}[x=1.4cm,
+    sec/.style={x=1.45cm},
+    ok/.style={fill=green-gradient-1!60!white, draw=green-gradient-6, line width=0.6pt},
+    ko/.style={fill=red-gradient-1!50!white, draw=red-gradient-6, line width=0.6pt},
+    ax/.style={-{Stealth[length=5pt,width=4pt]}, line width=0.7pt, draw=neutral!45!black},
+    v/.style={mcod, anchor=west}]
+  \draw[ok] (0,0) rectangle (3,-0.3);
+  \draw[ko] (0,-0.45) rectangle (1,-0.75);
+  \node[v, text=neutral!45!black] at (1,-0.6) {ignorato};
+  \draw[ok] (0,-0.9) rectangle (2,-1.2);
+  \node[v] at (2,-1.05) {1 \mok};
+  \draw[ax] (0,-1.5) -- (3.5,-1.5) node[mnota, anchor=west]{s};
+  \foreach \x in {0,1,2,3} \node[mnota, anchor=north] at (\x,-1.5) {\x};
+\end{tikzpicture}
+\end{immagine}
+\end{affianco}
+
+Se \textbf{tutte} rifiutano, \code{Promise.any} rifiuta con un
+\code{AggregateError} che raccoglie tutti gli errori.
+
+\begin{lstlisting}[style=js, name=promise-any2.js]
+let p = Promise.any([
+  new Promise((res, rej) => { setTimeout(() => rej(new Error("Woah")), 2000) }),
+  new Promise((res, rej) => { setTimeout(() => rej(new Error("Oops")), 1000) }),
+  new Promise((res, rej) => { setTimeout(() => rej(new Error("Ouch")), 1000) }),
+]).catch((err) => {
+  console.warn(err.message);             // No promise in Promise.any was resolved
+  console.warn(err.errors[0].message);   // Woah
+  console.warn(err.errors[1].message);   // Oops
+  console.warn(err.errors[2].message);   // Ouch
+});
+\end{lstlisting}
+\end{esempio}
+
+\code{Promise.resolve(value)} e \code{Promise.reject(error)} creano Promise
+già sistemate:
+
+\begin{lstlisting}[style=js]
+let p = Promise.resolve(1);   // come new Promise(resolve => resolve(1))
+p.then(result => console.log(result));
+\end{lstlisting}
+
+\section{async e await}
+
+\subsection{async}
+
+\code{async} davanti a una funzione garantisce che restituisca
+\textbf{sempre} una Promise: un valore qualunque viene avvolto in una Promise
+risolta, un errore in una Promise rifiutata.
+
+\begin{lstlisting}[style=js, name=async.js]
+async function f() {
+  return new Promise(/* ... */);
+}
+
+async function g() {
+  return 1;              // equivale a Promise.resolve(1)
+}
+\end{lstlisting}
+
+\begin{affianco}[0.55][c]
+\begin{lstlisting}[style=js, name=async-uso.js]
+console.log("Here");
+
+async function f() {
+  // throw new Error("Ouch");
+  return 1;
+}
+
+f().then(console.log).catch(console.warn);
+
+console.log("There");
+\end{lstlisting}
+\risultato
+\begin{immagine}[\code{f()} restituisce una Promise: il \code{.then()}\\
+                 scatta dopo il codice sincrono.]
+\begin{tikzpicture}[
+    pr/.style={rounded corners=4pt, draw=green-gradient-6, fill=green-gradient-1!40!white,
+      line width=0.7pt, font=\FiraCodeNL\scriptsize, minimum height=0.55cm, inner xsep=5pt},
+    a/.style={-{Stealth[length=5pt,width=4pt]}, line width=0.8pt, draw=neutral!45!black}]
+  \node[mcod] (c) at (0,0) {f()};
+  \node[pr] (p) at (3.3,0) {Promise: fulfilled, 1};
+  \draw[a] (c) -- node[mnota, above]{restituisce} (p);
+\end{tikzpicture}
+\end{immagine}
+\begin{console}
+Here
+There
+1
+\end{console}
+\end{affianco}
+
+\code{f().then(console.log)} \textit{passa} \code{console.log} come
+callback, senza chiamarla.
+
+\subsection{await}
+
+\code{await} si usa \textbf{solo dentro funzioni async} e sospende la
+funzione finché la Promise non si sistema:
+
+\begin{affianco}[0.55][c]
+\begin{lstlisting}[style=js, name=await.js]
+console.log("Here");
+
+async function f() {
+  let promise = new Promise(function (res, rej) {
+    setTimeout(() => { res("Done!") }, 2000);
+  });
+
+  let result = await promise;   // l'esecuzione si ferma qui
+  console.log(`After Await. Result is ${result}`);
+  return result;
+}
+
+f().then(console.log);
+
+console.log("There");
+\end{lstlisting}
+\risultato
+\begin{immagine}[\code{await} sospende solo \code{f}: intanto il resto\\
+                 del programma prosegue e stampa \textit{There}.]
+\begin{tikzpicture}[x=1.15cm,
+    lane/.style={mnota, anchor=east},
+    run/.style={fill=primary!22!white, draw=primary!55!black, line width=0.5pt},
+    wait/.style={fill=neutral!8!white, draw=neutral!45!white, dashed, line width=0.5pt},
+    v/.style={mcod, anchor=south}]
+  \node[lane] at (-0.1,0) {programma};
+  \node[lane] at (-0.1,-0.8) {\code{f}};
+  \draw[run] (0,0.15) rectangle (0.5,-0.15);  \node[v] at (0.25,0.15) {Here};
+  \draw[run] (0.5,-0.65) rectangle (0.9,-0.95);
+  \draw[run] (0.9,0.15) rectangle (1.4,-0.15); \node[v] at (1.15,0.15) {There};
+  \draw[wait] (0.9,-0.65) rectangle (4.5,-0.95);
+  \node[mnota] at (2.7,-0.8) {in attesa (2 s)};
+  \draw[run] (4.5,-0.65) rectangle (5.0,-0.95);
+  \node[v, anchor=north] at (4.75,-0.95) {After Await\ldots};
+  \draw[-{Stealth[length=5pt,width=4pt]}, line width=0.7pt, draw=neutral!45!black]
+    (0,-1.55) -- (5.4,-1.55) node[mnota, anchor=west]{t};
+\end{tikzpicture}
+\end{immagine}
+\begin{console}
+Here
+There
+After Await. Result is Done!
+Done!
+\end{console}
+\end{affianco}
+
+Il codice asincrono si legge come codice sincrono, e gli errori si gestiscono
+con \code{try/catch}. Ma \code{await} non blocca il browser: sospende soltanto
+la funzione \code{async}.
+
+\section{Richieste di rete}
+
+JavaScript può scaricare dati da Internet. Il modo tradizionale è
+\code{XMLHttpRequest}, con le callback:
+
+\begin{affianco}[0.6][c]
+\codicepiccolo
+\begin{lstlisting}[style=html, name=xhr.html]
+<h1>Cat Facts</h1>
+<button id="btn">Click Here To Load a Cat Fact</button>
+<p id="fact"></p>
+<script>
+  let btn = document.getElementById("btn");
+
+  btn.onclick = () => {
+    let req = new XMLHttpRequest();
+    req.onload = handleFact;
+    req.open("GET", "https://catfact.ninja/fact");
+    req.send();
+
+    function handleFact(result) {
+      let fact = JSON.parse(this.responseText);
+      document.getElementById("fact").innerHTML = fact.fact;
+    }
+  }
+</script>
+\end{lstlisting}
+\risultato
+\begin{browser}[Cat Facts]
+  {\Lora\bfseries\Huge Cat Facts}\\[6pt]
+  \wtbottone{Click Here To Load a Cat Fact}\\[6pt]
+  Cats sleep 70\% of their lives.
+\end{browser}
+\wtnota{Dopo il clic, il paragrafo si riempie\\ con il testo arrivato dal server.}
+\end{affianco}
+
+\subsection{L'API fetch}
+
+Il modo moderno è \code{fetch()}: riceve una URL e delle opzioni (metodo,
+header, corpo, \ldots) e restituisce una \textbf{Promise} che si risolve in
+un oggetto \code{Response}.
+
+\begin{lstlisting}[style=js]
+let promise = fetch("url", [options]);
+\end{lstlisting}
+
+\subsection{Lavorare con la risposta}
+
+La Promise si risolve \textbf{appena arrivano gli header}: stato e header si
+leggono subito, il corpo forse non è ancora arrivato.
+
+\begin{affianco}[0.55][c]
+\begin{lstlisting}[style=js, name=fetch-response.js]
+async function f() {
+  let response = await fetch("./example.json"); // non esiste
+
+  // un header specifico
+  console.log(response.headers.get('Content-Type'));
+
+  // iterazione su tutti gli header della risposta
+  for (let [key, value] of response.headers) {
+    console.log(`Header ${key}: ${value}`);
+  }
+
+  console.log(response.status);
+
+  if (response.ok) {
+    console.log("Request was successful");
+  } else {
+    console.log("Some error occurred");
+  }
+}
+\end{lstlisting}
+\risultato
+\begin{immagine}[La Promise di \code{fetch} si risolve con gli header;\\
+                 il corpo si legge dopo, con un'altra Promise.]
+\begin{tikzpicture}[
+    fase/.style={rounded corners=3pt, draw=primary!60!black, fill=primary!8!white,
+      line width=0.7pt, font=\Lato\scriptsize, align=center, minimum width=2.5cm,
+      minimum height=0.9cm},
+    a/.style={-{Stealth[length=5pt,width=4pt]}, line width=0.8pt, draw=neutral!45!black}]
+  \node[fase] (h) at (0,0) {arrivano gli header\\ \code{status}, \code{headers}};
+  \node[fase, fill=accent!10!white, draw=accent!60!black] (b) at (3.6,0)
+    {arriva il corpo\\ \code{.json()}, \code{.text()}\ldots};
+  \draw[a] (h) -- (b);
+  \node[mcod, anchor=south] at (h.north) {await fetch(...)};
+  \node[mcod, anchor=south] at (b.north) {await response.json()};
+\end{tikzpicture}
+\end{immagine}
+\end{affianco}
+
+\warning{Una risposta di errore non è una Promise rifiutata}{
+  La Promise di \code{fetch} viene rifiutata solo se la risposta \textbf{non
+  arriva} (rete assente, server irraggiungibile). Un \code{404} o un
+  \code{500} sono risposte a tutti gli effetti: si riconoscono con
+  \code{response.ok} (vero per gli stati da 200 a 299) o
+  \code{response.status}.}
+
+Il corpo si legge con metodi che restituiscono anch'essi una Promise, e
+\textbf{una volta sola}:
+
+\begin{center}
+\renewcommand{\arraystretch}{1.35}
+\begin{tabular}{@{}l@{\hspace{1.1cm}}>{\raggedright\arraybackslash}p{8.0cm}@{}}
+  \textbf{Metodo} & \textbf{Restituisce} \\
+  \code{.text()}        & il corpo della risposta come testo \\
+  \code{.json()}        & il corpo interpretato come JSON \\
+  \code{.blob()}        & un \code{Blob} (dati binari con un tipo) \\
+  \code{.arrayBuffer()} & un \code{ArrayBuffer} (rappresentazione binaria di
+                          basso livello) \\
+  \code{.formData()}    & un oggetto \code{FormData} (dati inviati da un form) \\
+\end{tabular}
+\end{center}
+
+\begin{esempio}{Leggere una risposta JSON}
+\begin{affianco}[0.55][c]
+\begin{lstlisting}[style=js, name=fetch-json.js]
+async function f() {
+  let response = await fetch("https://catfact.ninja/fact");
+
+  if (response.ok) {
+    let fact = await response.json();
+    document.getElementById("fact").innerHTML = fact.fact;
+  } else {
+    console.log("Some error occurred");
+  }
+}
+\end{lstlisting}
+\risultato
+\begin{immagine}[Una richiesta, una risposta JSON, poi il DOM.]
+\begin{tikzpicture}[
+    att/.style={rounded corners=3pt, draw=primary!65!black, fill=primary!12!white,
+      line width=0.7pt, font=\Lato\scriptsize\bfseries, minimum width=2.1cm,
+      minimum height=0.55cm},
+    vita/.style={dashed, draw=neutral!55!white, line width=0.7pt},
+    req/.style={-{Stealth[length=5pt,width=4pt]}, line width=0.8pt, draw=primary!70!black},
+    res/.style={-{Stealth[length=5pt,width=4pt]}, line width=0.8pt, draw=green-gradient-6},
+    msg/.style={mcod, above}]
+  \node[att] (b) at (0,0) {browser};
+  \node[att] (s) at (4.4,0) {catfact.ninja};
+  \draw[vita] (b.south) -- (0,-2.6);
+  \draw[vita] (s.south) -- (4.4,-2.6);
+  \draw[req] (0,-0.75) -- node[msg]{GET /fact} (4.4,-0.75);
+  \draw[res] (4.4,-1.4) -- node[msg]{200 OK \{"fact": "...", ...\}} (0,-1.4);
+  \node[mnota, anchor=east, align=right] at (-0.1,-2.1) {\code{response.json()}\\ e \code{innerHTML}};
+\end{tikzpicture}
+\end{immagine}
+\end{affianco}
+
+Da confrontare con la versione basata su \code{XMLHttpRequest} vista poco fa:
+stesso risultato, molto meno codice e nessuna callback annidata.
+\end{esempio}
+
+\begin{esempio}{Scaricare dati binari con blob}
+\begin{affianco}[0.62][c]
+\codicepiccolo
+\begin{lstlisting}[style=html, name=fetch-blob.html]
+<input id="msg" placeholder="Insert your message here" type="text">
+<button id="btn">Generate QR</button>
+<img id="img">
+<script>
+  document.getElementById("btn").onclick = () => {
+    let msg = document.getElementById("msg").value;
+    let url = `https://image-charts.com/chart?chs=200x200&cht=qr&chl=${msg}`;
+
+    fetch(url)
+      .then((response) => {
+        return response.blob();
+      })
+      .then((blob) => {
+        let img = document.getElementById("img");
+        img.src = URL.createObjectURL(blob);
+      });
+  }
+</script>
+\end{lstlisting}
+\risultato
+\begin{browser}[fetch-blob.html]
+  \wtcampo[2.6cm]{Hello}\ \wtbottone{Generate QR}\\[6pt]
+  \begin{tikzpicture}[x=0.11cm, y=0.11cm]
+    \pgfmathsetseed{7}
+    \fill[white] (0,0) rectangle (21,21);
+    \foreach \i in {0,...,20} \foreach \j in {0,...,20} {
+      \pgfmathrandominteger{\r}{0}{1}
+      \ifnum\r=1 \fill[black] (\i,\j) rectangle ++(1,1); \fi
+    }
+    % i tre quadrati di posizionamento
+    \foreach \x/\y in {0/14, 14/14, 0/0} {
+      \fill[white] (\x-0.0,\y-0.0) rectangle ++(7,7);
+      \fill[black] (\x,\y) rectangle ++(7,7);
+      \fill[white] (\x+1,\y+1) rectangle ++(5,5);
+      \fill[black] (\x+2,\y+2) rectangle ++(3,3);
+    }
+  \end{tikzpicture}
+\end{browser}
+\wtnota{L'immagine arriva come \code{Blob} e viene\\ mostrata tramite una URL locale.}
+\end{affianco}
+
+Il \code{Blob} scaricato viene trasformato in una URL locale temporanea con
+\code{URL.createObjectURL()}, che si può assegnare direttamente all'attributo
+\attr{src} di un'immagine.
+\end{esempio}

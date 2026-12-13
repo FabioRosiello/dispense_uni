@@ -8,7 +8,7 @@ Le domande con codice sono verificate compilando davvero con tsc
 con Node 22 il JavaScript prodotto o direttamente il file .ts.
 """
 
-from generatore import aperta, chiusa, domanda_ts
+from generatore import FONTE_FAC2, aperta, chiusa, domanda_ts
 
 CAP = 19
 R = "cap. 19, «%s»"
@@ -542,3 +542,47 @@ d(aperta("c19-a-type-interface", CAP, "tipizzazione strutturale e interfacce",
           "nome si fondono), un alias no (`TS2300`).",
           "Esistono solo a tempo di compilazione: nel JavaScript non resta nulla."],
          rif=R % "Alias di tipo e interfacce"))
+
+# ----------------------------------------------------------------------
+# Dal facsimile della seconda prova intercorso
+d(domanda_ts("c19-prova-riassegnare", CAP, "tipi funzione e generici",
+             "Si consideri il seguente frammento di codice TypeScript. Quali delle seguenti "
+             "affermazioni sul codice sono vere?",
+             """
+let x = (a: string, b: number) => {return `${a} ${b}`};
+console.log(x("Hello", 42));
+x = (a: number, b: number) => {return a+b};""",
+             ["Non compila con `tsc`."],
+             ["Compila, ma solleva un errore a tempo di esecuzione",
+              "Il JavaScript ottenuto compilando stampa “Hello, 42”",
+              "Compila ma non è eseguibile"],
+             errori=["3:TS2322"], js=(["Hello 42"], None),
+             multi=True, fisse=True,
+             spiegazione="Il tipo di `x` viene dedotto dal primo assegnamento: "
+                         "`(a: string, b: number) => string`. Alla riga 3 le si assegna una "
+                         "funzione `(a: number, b: number) => number`, e `tsc` segnala l'errore "
+                         "`TS2322`: il codice non compila, quindi sono false le due opzioni che "
+                         "cominciano con «Compila». Per impostazione predefinita, però, `tsc` "
+                         "genera comunque il JavaScript, che eseguito stampa `Hello 42`: "
+                         "**senza virgola**, perché il template literal mette fra i due valori "
+                         "solo uno spazio. Così com'è scritta, quindi, anche l'opzione su "
+                         "“Hello, 42” è falsa; se riportasse `Hello 42` sarebbe vera. La "
+                         "riassegnazione della riga 3 non provoca errori a runtime: nel "
+                         "JavaScript i tipi non ci sono più.",
+             rif="cap. 19, «Inferenza automatica» e «Il primo programma»",
+             fonte=FONTE_FAC2, trabocchetto=True))
+
+d(chiusa("c19-prova-cose", CAP, "compilare ed eseguire",
+         "Che cos'è TypeScript?",
+         "Un superset di JavaScript, con supporto a sintassi per tipi",
+         ["Un framework per lo sviluppo di applicazioni web",
+          "Un ambiente di esecuzione per JavaScript",
+          "Un subset type-safe di JavaScript"],
+         fisse=True,
+         spiegazione="TypeScript è un **superset** di JavaScript: aggiunge alla sintassi le "
+                     "annotazioni di tipo, e qualunque codice JavaScript valido è anche codice "
+                     "TypeScript. Si compila verso JavaScript con `tsc`. Non è un framework "
+                     "(Angular, che lo usa, lo è), non è un ambiente di esecuzione (lo sono i "
+                     "browser e Node.js) e non è un sottoinsieme di JavaScript: aggiunge, non "
+                     "toglie.",
+         rif=R % "I transpiler", fonte=FONTE_FAC2))

@@ -1,0 +1,1932 @@
+\chapter{JavaScript nel browser}
+
+Il linguaggio JavaScript gira in \textbf{ambienti ospite} diversi: i
+\textbf{browser}, per cui è nato, e i \textbf{server} (con Node.js). Ogni
+ambiente aggiunge oggetti e funzioni propri: qui si studia quello del
+browser.
+
+\section{L'ambiente del browser}
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[font=\Lato\footnotesize,
+      grp/.style={rounded corners=4pt, line width=0.9pt, align=center,
+                  minimum width=3.5cm, minimum height=2.5cm},
+      it/.style={font=\FiraCodeNL\scriptsize, anchor=north, align=center}]
+
+    \node[font=\Lato\bfseries, text=primary!75!black] (w) at (0,2.35) {\code{window}};
+
+    \node[grp, draw=neutral!55!white, fill=neutral!7!white] (core) at (-4.0,0.4) {};
+    \node[font=\Lato\scriptsize\bfseries, text=neutral!30!black, anchor=north]
+      at (-4.0,1.55) {Core JavaScript};
+    \node[it, text=neutral!25!black] at (-4.0,1.1)
+      {Object \quad Function\\ Array \quad Map \quad Set\\ \ldots};
+
+    \node[grp, draw=primary!60!black, fill=primary!7!white] (dom) at (0,0.4) {};
+    \node[font=\Lato\scriptsize\bfseries, text=primary!70!black, anchor=north]
+      at (0,1.55) {DOM};
+    \node[font=\Lato\scriptsize, text=primary!55!black, anchor=north]
+      at (0,1.22) {Document Object Model};
+    \node[it, text=primary!60!black] at (0,0.85) {document};
+
+    \node[grp, draw=accent!60!black, fill=accent!8!white] (bom) at (4.0,0.4) {};
+    \node[font=\Lato\scriptsize\bfseries, text=accent!70!black, anchor=north]
+      at (4.0,1.55) {BOM};
+    \node[font=\Lato\scriptsize, text=accent!55!black, anchor=north]
+      at (4.0,1.22) {Browser Object Model};
+    \node[it, text=accent!60!black] at (4.0,0.85)
+      {navigator \quad screen\\ location \quad history\\ frames \quad \ldots};
+
+    \begin{scope}[on background layer]
+      \node[rounded corners=5pt, draw=primary!70!black, line width=1.1pt,
+            fill=primary!2!white, fit=(w)(core)(dom)(bom), inner sep=9pt] {};
+    \end{scope}
+  \end{tikzpicture}
+  \caption{L'ambiente del browser: il nucleo del linguaggio, il DOM e il BOM.}
+  \label{fig:browser-env}
+\end{figure}
+
+\subsection{L'oggetto window}
+
+\code{window} è la radice dell'ambiente del browser, con due ruoli: è
+l'\textbf{oggetto globale} del codice JavaScript e rappresenta la
+\textbf{finestra} del browser, con i metodi per controllarla. Le funzioni
+globali (e le variabili \code{var}) diventano sue proprietà.
+
+\begin{affianco}[0.55][c]
+\begin{lstlisting}[style=js, name=window.js]
+let msg = "Hello!";
+
+function greet(name) {
+  console.log(`${msg}, ${name}!`);
+}
+
+greet("Web Technologies");       // Hello, Web Technologies!
+window.greet("window object");   // Hello, window object!
+\end{lstlisting}
+\risultato
+\begin{immagine}[\code{greet} è una proprietà di \code{window};\\
+                 \code{msg}, dichiarata con \code{let}, no.]
+\begin{tikzpicture}
+  \mchiave{1.4cm}
+  \oggetto{w}{(0,0)}{3.0cm}{window}
+    {greet/function, document/\ldots, location/\ldots, \ldots/}
+  \variabile{m}{(0.45,-3.3)}{msg}{"Hello!"}
+  \scopo{1}{g}{let e const globali}{(m)(m-nome)}
+  \node[mnota, anchor=west, text=merr] at ([xshift=4pt]g.east)
+    {\code{window.msg}\\ vale \code{undefined}};
+\end{tikzpicture}
+\end{immagine}
+\end{affianco}
+
+Le variabili \code{let} e \code{const} globali, invece, \textbf{non}
+diventano proprietà di \code{window}: \code{window.msg} vale
+\code{undefined}.
+
+\subsection{Il DOM e il BOM}
+
+Il \textbf{DOM} (\textit{Document Object Model}) rappresenta il contenuto
+della pagina; \code{document} ne è il punto d'ingresso.
+
+\begin{affianco}[0.6][c]
+\begin{lstlisting}[style=html, name=dom-primo.html]
+<body>
+  <p>Hello!</p>
+  <script>
+    document.body.style.background = "pink";
+    document.querySelector("p").innerText = "Hello DOM!";
+  </script>
+</body>
+\end{lstlisting}
+\risultato
+\begin{browser}[dom-primo.html]
+  \vspace*{-6pt}\noindent\makebox[\linewidth][l]{\hspace*{-8pt}%
+  \colorbox{css-pink}{\makebox[\dimexpr\linewidth+16pt-2\fboxsep][l]{%
+    \rule[-14pt]{0pt}{36pt}Hello DOM!}}}\vspace*{-6pt}
+\end{browser}
+\wtnota{Sfondo rosa e testo cambiato: il DOM\\ è stato modificato dallo script.}
+\end{affianco}
+
+Il \textbf{BOM} (\textit{Browser Object Model}) comprende gli oggetti per
+lavorare con il browser stesso:
+
+\begin{lstlisting}[style=js, name=bom.js]
+// location contiene informazioni sulla URL del documento corrente
+console.log(location.href);        // http://localhost:3000/07-JavaScript...
+
+// screen contiene informazioni sul display usato dall'utente
+console.log(screen.availWidth);    // 2048
+
+// navigator contiene dettagli sul browser e sulla piattaforma
+console.log(navigator.userAgent);  // Mozilla/5.0 (Windows NT 10.0...
+
+// history rappresenta la cronologia di navigazione
+history.back();                    // come premere "indietro" nel browser
+\end{lstlisting}
+
+\section{Il DOM}
+
+Il DOM formalizza l'idea del documento come \textbf{albero}:
+
+\begin{itemize}
+  \item ogni tag HTML è un oggetto del DOM;
+  \item i tag annidati sono \textbf{figli} di quelli che li racchiudono;
+  \item anche il \textbf{testo} di un tag è un oggetto, figlio del tag;
+  \item gli \textbf{attributi} sono proprietà dell'oggetto corrispondente.
+\end{itemize}
+
+\begin{figure}[H]
+  \centering
+  \begin{minipage}[c]{0.36\linewidth}
+\begin{lstlisting}[style=html, basicstyle=\linespread{1.1}\wtvsccodefontsmall]
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+    <title>DOM</title>
+  </head>
+  <body>
+    <table>
+      <tbody>
+        <tr>
+          <th>Exam</th>
+          <th>Grade</th>
+        </tr>
+        <tr>
+          <td>
+            <a href="/wt">Web T.</a>
+          </td>
+          <td>30</td>
+        </tr>
+      </tbody>
+    </table>
+  </body>
+</html>
+\end{lstlisting}
+  \end{minipage}\hfill
+  \begin{minipage}[c]{0.61\linewidth}
+    \centering
+    \resizebox{\linewidth}{!}{%
+    \begin{tikzpicture}[
+        level distance=0.9cm,
+        n/.style={mdom},
+        t/.style={mtesto, align=center, font=\FiraCodeNL\tiny},
+        edge from parent/.style={mramo, edge from parent path=
+            {(\tikzparentnode.south) -- (\tikzchildnode.north)}},
+        level 2/.style={sibling distance=5.6cm},
+        level 3/.style={sibling distance=2.0cm},
+        level 5/.style={sibling distance=3.4cm},
+        level 6/.style={sibling distance=1.7cm},
+        level 7/.style={sibling distance=1.7cm}]
+      \node[mdom, fill=primary!28!white] {document}
+        child { node[n] {<html>}
+          child { node[n] {<head>}
+            child { node[n] {<meta>} }
+            child { node[n] {<title>}
+              child { node[t] {\#text\\DOM} } } }
+          child { node[n] {<body>}
+            child { node[n] {<table>}
+              child { node[n] {<tbody>}
+                child { node[n] {<tr>}
+                  child { node[n] {<th>} child { node[t] {\#text\\Exam} } }
+                  child { node[n] {<th>} child { node[t] {\#text\\Grade} } } }
+                child { node[n] {<tr>}
+                  child { node[n] {<td>}
+                    child { node[n] {<a>} child { node[t] {\#text\\Web T.} } } }
+                  child { node[n] {<td>} child { node[t] {\#text\\30} } } } } } } };
+    \end{tikzpicture}}
+  \end{minipage}
+  \caption{Un documento HTML e il corrispondente albero DOM: in blu gli
+           elementi, in verde i nodi di testo.}
+  \label{fig:dom-example}
+\end{figure}
+
+\subsection{Spazi, a-capo e commenti}
+
+Gli a-capo e l'indentazione del sorgente sono caratteri come gli altri: il
+browser li conserva come \textbf{nodi di testo} (\code{\textbackslash n} è
+l'a-capo, \code{\textbackslash t} l'indentazione). Anche i commenti entrano
+nel DOM, come \textbf{nodi commento}.
+
+\begin{affianco}[0.42][c]
+\begin{lstlisting}[style=html, name=spazi.html]
+<!DOCTYPE html>
+<html>
+  <head><meta charset="utf-8">
+    <title>JavaScript</title>
+  </head>
+  <body>
+    <p>Hello!</p>
+  </body>
+</html>
+\end{lstlisting}
+\risultato
+\begin{immagine}[Sopra, il contenuto del \code{<body>} con i caratteri
+                 invisibili;\\ sotto, i nodi che ne ricava il browser.]
+\begin{tikzpicture}[
+    ws/.style={mtesto, font=\FiraCodeNL\scriptsize, minimum height=0.5cm},
+    tg/.style={mcod, font=\FiraCodeNL\scriptsize, text=codetag, inner sep=1pt,
+      minimum height=0.5cm},
+    el/.style={mdom, minimum height=0.5cm}]
+  % il contenuto del body, su una riga
+  \node[tg, anchor=west] (b0) at (0,0) {<body>};
+  \node[ws, anchor=west] (w1) at ([xshift=2pt]b0.east)
+    {$\hookleftarrow$\,$\rightarrow$};
+  \node[el, anchor=west] (p0) at ([xshift=2pt]w1.east) {<p>Hello!</p>};
+  \node[ws, anchor=west] (w2) at ([xshift=2pt]p0.east) {$\hookleftarrow$};
+  \node[tg, anchor=west] (b1) at ([xshift=2pt]w2.east) {</body>};
+  \node[mnota, anchor=north, font=\Lato\tiny] at (w1.south) {a capo +\\indentazione};
+  \node[mnota, anchor=north, font=\Lato\tiny] at (w2.south) {a capo};
+  % l'albero
+  \node[mdom] (b) at (2.55,-1.55) {<body>};
+  \node[mtesto] (t1) at (0.75,-2.55) {\#text \textbackslash n\textbackslash t};
+  \node[mdom] (p) at (2.55,-2.55) {<p>};
+  \node[mtesto] (t2) at (4.25,-2.55) {\#text \textbackslash n};
+  \node[mtesto] (t3) at (2.55,-3.45) {\#text Hello!};
+  \foreach \x in {t1,p,t2} \draw[mramo] (b.south) -- (\x.north);
+  \draw[mramo] (p.south) -- (t3.north);
+\end{tikzpicture}
+\end{immagine}
+\end{affianco}
+
+\begin{affianco}[0.42][c]
+\begin{lstlisting}[style=html, name=commenti.html]
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+    <title>JavaScript</title>
+  </head>
+  <body>
+    <!-- Secret -->
+    <p>Hello!</p>
+  </body>
+</html>
+\end{lstlisting}
+\risultato
+\begin{immagine}[Il commento è un nodo come gli altri, figlio del \code{<body>}\\
+                 (qui omettiamo i nodi di soli spazi).]
+\begin{tikzpicture}
+  \node[mdom, fill=primary!28!white] (d) at (2.6,0) {document};
+  \node[mdom] (h) at (2.6,-0.85) {<html>};
+  \node[mdom] (he) at (1.0,-1.7) {<head>};
+  \node[mdom] (bo) at (4.4,-1.7) {<body>};
+  \node[mdom] (me) at (0.3,-2.55) {<meta>};
+  \node[mdom] (ti) at (1.7,-2.55) {<title>};
+  \node[mcommento] (c) at (3.65,-2.55) {\#comment Secret};
+  \node[mdom] (p) at (5.35,-2.55) {<p>};
+  \node[mtesto] (t1) at (1.7,-3.4) {\#text JavaScript};
+  \node[mtesto] (t2) at (5.35,-3.4) {\#text Hello!};
+  \draw[mramo] (d) -- (h);
+  \foreach \a/\b in {h/he, h/bo, he/me, he/ti, bo/c, bo/p, ti/t1, p/t2}
+    \draw[mramo] (\a.south) -- (\b.north);
+\end{tikzpicture}
+\end{immagine}
+\end{affianco}
+
+\subsection{Tipi di nodo}
+
+\begin{center}
+\renewcommand{\arraystretch}{1.5}
+\begin{tabular}{@{}l@{\hspace{0.9cm}}>{\raggedright\arraybackslash}p{7.2cm}@{\hspace{0.6cm}}l@{}}
+  \textbf{Tipo} & \textbf{Rappresenta} & \textbf{Nei disegni} \\
+  nodo \code{document} & la radice e il punto d'ingresso del DOM &
+    \tikz[baseline=(n.base)]\node[mdom, fill=primary!28!white] (n) {document}; \\
+  nodi \textit{Element} & gli elementi HTML &
+    \tikz[baseline=(n.base)]\node[mdom] (n) {<p>}; \\
+  nodi \textit{Text}    & il contenuto testuale, spazi e a-capo compresi &
+    \tikz[baseline=(n.base)]\node[mtesto] (n) {\#text Hello!}; \\
+  nodi \textit{Comment} & i commenti &
+    \tikz[baseline=(n.base)]\node[mcommento] (n) {\#comment Secret}; \\
+\end{tabular}
+\end{center}
+
+\section{Trovare elementi}
+
+\begin{affianco}[0.62][c]
+\codicepiccolo
+\begin{lstlisting}[style=html, name=trova.html]
+<ul>
+  <li id="a">A</li>
+  <li class="foo bar">B</li>
+  <li name="c">C</li>
+</ul>
+<script>
+  console.log(document.getElementById("a"));
+  console.log(document.getElementsByClassName("foo"));  // HTMLCollection (1)
+  console.log(document.getElementsByName("c"));         // NodeList (1)
+  console.log(document.getElementsByTagName("li"));     // HTMLCollection (3)
+</script>
+\end{lstlisting}
+\risultato
+\begin{console}
+<li id="a">A</li>
+HTMLCollection [ li.foo.bar ]
+NodeList [ li ]
+HTMLCollection(3) [ li#a,
+  li.foo.bar, li ]
+\end{console}
+\end{affianco}
+
+\code{querySelector(css)} e \code{querySelectorAll(css)} sono i più
+versatili, perché usano un \textbf{selettore CSS}: il primo restituisce il
+\textbf{primo} elemento che corrisponde, il secondo una \textbf{lista}. Se
+non trovano nulla restituiscono \code{null} (o una lista vuota).
+
+\begin{affianco}[0.62][c]
+\codicepiccolo
+\begin{lstlisting}[style=html, name=queryselector.html]
+<ul>
+  <li id="a">A</li> <li class="foo bar">B</li> <li name="c">C</li>
+</ul>
+<script>
+  console.log(document.querySelector("ul > li"));         // primo <li>
+  console.log(document.querySelectorAll("ul > li"));      // NodeList (3)
+  console.log(document.querySelector("ul > li.myclass")); // null
+</script>
+\end{lstlisting}
+\risultato
+\begin{console}
+<li id="a">A</li>
+NodeList(3) [ li#a, li.foo.bar,
+  li ]
+null
+\end{console}
+\end{affianco}
+
+\subsection{HTMLCollection e NodeList}
+
+I metodi che trovano più elementi restituiscono una \textbf{collezione},
+non un array:
+
+\begin{center}
+\renewcommand{\arraystretch}{1.45}
+\begin{tabular}{@{}l@{\hspace{0.8cm}}>{\raggedright\arraybackslash}p{5.2cm}@{\hspace{0.6cm}}>{\raggedright\arraybackslash}p{6.4cm}@{}}
+  & \textbf{HTMLCollection} & \textbf{NodeList} \\
+  \textbf{Contiene}
+    & solo elementi
+    & nodi di qualunque tipo \\
+  \textbf{La restituiscono}
+    & \mbox{}\code{getElementsByTagName}, \code{getElementsByClassName},
+      \code{children}
+    & \mbox{}\code{querySelectorAll}, \code{getElementsByName}, \code{childNodes} \\
+  \textbf{Si aggiorna da sola?}
+    & sì, sempre (viva)
+    & \mbox{}\code{querySelectorAll}: no (statica); \code{childNodes} e
+      \code{getElementsByName}: sì \\
+  \textbf{Ha \code{forEach}?}
+    & no
+    & sì \\
+\end{tabular}
+\end{center}
+
+Hanno \code{length}, l'accesso con \code{[i]} e si scorrono con
+\code{for..of}, ma non hanno \code{map}, \code{filter} e gli altri metodi
+degli array. Una collezione \textbf{viva} si aggiorna da sola:
+
+\begin{esempio}{Una collezione che cambia da sola}
+\begin{affianco}[0.6][c]
+\begin{lstlisting}[style=html, name=live.html]
+<a href="/">First link</a>
+<script>
+  let links = document.getElementsByTagName("a");
+  console.log(links);   // HTMLCollection (1)
+</script>
+
+<a href="/">Second Link</a> <a href="/">Third Link</a>
+<script>
+  console.log(links);   // HTMLCollection (3), senza nuova ricerca!
+</script>
+\end{lstlisting}
+\risultato
+\begin{immagine}[La stessa collezione, in due momenti:\\
+                 si aggiorna mentre il documento cresce.]
+\begin{tikzpicture}
+  \noindici
+  \variabile[minimum width=0.55cm]{l1}{(0,0)}{links}{}
+  \celle[minimum width=0.6cm]{c1}{(1.0,0)}{<a>}
+  \riferimento{l1}{-- (c1-0.west)}
+  \node[mnota, anchor=west] at ([xshift=6pt]c1-box.east) {dopo il 1\textsuperscript{o} script};
+  \variabile[minimum width=0.55cm]{l2}{(0,-1.0)}{links}{}
+  \celle[minimum width=0.6cm]{c2}{(1.0,-1.0)}{<a>, <a>, <a>}
+  \riferimento{l2}{-- (c2-0.west)}
+  \node[draw=accent!60!black, line width=1.1pt, fit=(c2-1)(c2-2), inner sep=0pt] {};
+  \node[mnota, anchor=west] at ([xshift=6pt]c2-box.east) {dopo il 2\textsuperscript{o}};
+\end{tikzpicture}
+\end{immagine}
+\end{affianco}
+
+La variabile \code{links} non è stata riassegnata, eppure contiene tre elementi:
+la collezione si è aggiornata da sé.
+\end{esempio}
+
+\begin{affianco}[0.58][c]
+\codicepiccolo
+\begin{lstlisting}[style=html, name=viva-statica.html]
+<ul>
+  <li>A</li>
+  <li>B</li>
+</ul>
+<script>
+  let viva    = document.getElementsByTagName("li"); // HTMLCollection
+  let statica = document.querySelectorAll("li");     // NodeList
+
+  // aggiungiamo un terzo <li> alla lista
+  document.querySelector("ul").append(document.createElement("li"));
+
+  console.log(viva.length);     // 3: si e' aggiornata da sola
+  console.log(statica.length);  // 2: e' una fotografia
+</script>
+\end{lstlisting}
+\risultato
+\begin{immagine}[Dopo l'\code{append}: solo la collezione viva\\
+                 vede il nuovo \code{<li>}.]
+\begin{tikzpicture}
+  \noindici
+  \variabile[minimum width=0.55cm]{v}{(0,0)}{viva}{}
+  \celle[minimum width=0.75cm]{cv}{(1.1,0)}{A, B, \textcolor{accent!75!black}{nuovo}}
+  \riferimento{v}{-- (cv-0.west)}
+  \node[draw=accent!60!black, line width=1.1pt, fit=(cv-2), inner sep=0pt] {};
+  \variabile[minimum width=0.55cm]{s}{(0,-1.1)}{statica}{}
+  \celle[minimum width=0.75cm]{cs}{(1.1,-1.1)}{A, B}
+  \riferimento{s}{-- (cs-0.west)}
+  \node[mnota, anchor=west] at ([xshift=6pt]cs-box.east) {come al momento\\della ricerca};
+\end{tikzpicture}
+\end{immagine}
+\end{affianco}
+
+\subsection{Cercare dentro un elemento}
+
+I metodi di ricerca si possono invocare anche su un elemento: la ricerca si
+limita ai suoi discendenti.
+
+\begin{affianco}[0.56][c]
+\codicepiccolo
+\begin{lstlisting}[style=html, name=ricerca-locale.html]
+<nav id="sidebar">
+  <a href="/">Home</a>
+  <a href="/news">News</a>
+</nav>
+<main>
+  <a href="/info">Info</a>
+</main>
+<script>
+  let sidebar = document.getElementById("sidebar");
+  let links = sidebar.querySelectorAll("a"); // NodeList(2)
+</script>
+\end{lstlisting}
+\risultato
+\begin{immagine}[Cercando su \code{sidebar} si esplora solo il suo
+                 sottoalbero:\\ il link in \code{<main>} non viene trovato.]
+\begin{tikzpicture}
+  \node[mdom] (b) at (2.2,0) {<body>};
+  \node[mdom] (n) at (1.0,-1.0) {<nav id="sidebar">};
+  \node[mdom] (m) at (3.9,-1.0) {<main>};
+  \node[mdom, line width=1.2pt, draw=accent!70!black] (a1) at (0.35,-2.0) {<a>};
+  \node[mdom, line width=1.2pt, draw=accent!70!black] (a2) at (1.65,-2.0) {<a>};
+  \node[mdom, text=neutral!50!white, draw=neutral!40!white] (a3) at (3.9,-2.0) {<a>};
+  \foreach \p/\c in {b/n, b/m, n/a1, n/a2, m/a3} \draw[mramo] (\p.south) -- (\c.north);
+  \begin{pgfonlayer}{background}
+    \node[fit=(n)(a1)(a2), draw=accent!50!white, dashed, line width=0.8pt,
+          rounded corners=5pt, fill=accent!5!white, inner sep=5pt] (z) {};
+  \end{pgfonlayer}
+  \node[mnota, anchor=north, text=accent!75!black] at (z.south) {zona di ricerca};
+\end{tikzpicture}
+\end{immagine}
+\end{affianco}
+
+\subsection{Riepilogo}
+
+\begin{center}
+\renewcommand{\arraystretch}{1.35}
+\begin{tabular}{@{}l@{\hspace{0.8cm}}l@{\hspace{0.7cm}}c@{\hspace{0.7cm}}c@{}}
+  \textbf{Metodo} & \textbf{Cerca per\ldots} & \textbf{Su elementi?} &
+  \textbf{Collez. viva?} \\
+  \code{querySelector}          & selettore CSS   & sì & no \\
+  \code{querySelectorAll}       & selettore CSS   & sì & no \\
+  \code{getElementById}         & attributo id    & no & no \\
+  \code{getElementsByName}      & attributo name  & no & sì \\
+  \code{getElementsByTagName}   & nome del tag o \code{*} & sì & sì \\
+  \code{getElementsByClassName} & attributo class & sì & sì \\
+\end{tabular}
+\end{center}
+
+\section{Navigare il DOM}
+
+\code{document.documentElement}, \code{document.head} e
+\code{document.body} danno gli elementi più esterni. Ogni nodo ha poi
+riferimenti (in sola lettura) al \textbf{genitore}, ai \textbf{fratelli} e ai
+\textbf{figli}:
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[
+      a/.style={-{Stealth[length=5pt,width=4pt]}, line width=0.85pt,
+        draw=accent!70!black},
+      lab/.style={font=\FiraCodeNL\scriptsize, text=accent!75!black, inner sep=2pt},
+      cel/.style={minimum height=0.55cm, minimum width=1.55cm}]
+    % --- in alto: le scorciatoie di document ---
+    \node[mdom, fill=primary!28!white] (doc) at (-5.2,4.1) {document};
+    \node[mdom] (html) at (0,4.1) {<html>};
+    \node[mdom] (head) at (-1.4,3.1) {<head>};
+    \node[mdom] (body) at (1.4,3.1) {<body>};
+    \draw[mramo] (doc) -- (html);
+    \draw[mramo] (html.south) -- (head.north); \draw[mramo] (html.south) -- (body.north);
+    \node[lab, anchor=west] at ([xshift=4pt]html.east) {document.documentElement};
+    \node[lab, anchor=east] at ([xshift=-4pt]head.west) {document.head};
+    \node[lab, anchor=west] at ([xshift=4pt]body.east) {document.body};
+    \draw[neutral!40!white, line width=0.8pt] (-6.6,2.45) -- (6.6,2.45);
+    % --- sotto: i riferimenti di un nodo qualunque ---
+    \node[mdom] (par) at (0,1.6) {<genitore>};
+    \node[mdom, line width=1.4pt, draw=accent!70!black, minimum width=1.9cm,
+          minimum height=0.6cm] (el) at (0,0) {<elem>};
+    \node[mtesto, cel] (ps) at (-4.6,0) {\#text};
+    \node[mtesto, cel] (ns) at (4.6,0) {\#text};
+    \draw[mramo] (par.south) -- (el.north);
+    \draw[a] (el.north) ++(0.35,0) -- node[lab, right]{parentNode} ([xshift=0.35cm]par.south);
+    \draw[a] (el.west) -- node[lab, above]{previousSibling} (ps.east);
+    \draw[a] (el.east) -- node[lab, above]{nextSibling} (ns.west);
+    % figli
+    \node[mtesto, cel] (c1) at (-3.4,-2.1) {\#text};
+    \node[mdom, cel] (c2) at (-1.7,-2.1) {<li>};
+    \node[mcommento, cel] (c3) at (0,-2.1) {\#comment};
+    \node[mdom, cel] (c4) at (1.7,-2.1) {<li>};
+    \node[mtesto, cel] (c5) at (3.4,-2.1) {\#text};
+    \foreach \c in {c1,c2,c3,c4,c5} \draw[mramo] (el.south) -- (\c.north);
+    \draw[a] (el.south west) to[bend right=12] node[lab, above left]{firstChild} (c1.north east);
+    \draw[a] (el.south east) to[bend left=12] node[lab, above right]{lastChild} (c5.north west);
+    \draw[wtbrace] ([yshift=-4pt]c1.south west) -- ([yshift=-4pt]c5.south east)
+      node[midway, below=5pt, lab] {childNodes};
+  \end{tikzpicture}
+  \caption{In alto, le scorciatoie per gli elementi più esterni. In basso, i
+           riferimenti che ogni nodo ha verso genitore, fratelli e figli: i
+           fratelli e i figli possono essere anche nodi di testo e commenti.}
+  \label{fig:dom-nav}
+\end{figure}
+
+\begin{esempio}{Navigazione fra nodi}
+\begin{affianco}[0.47][c]
+\codicepiccolo
+\begin{lstlisting}[style=html, name=navigazione.html]
+<body>
+  <main>
+    <h1>Hello DOM!</h1>
+    <p>DOM is <em>FUN</em>!</p>
+  </main>
+  <script>
+    console.log(document.body.firstChild.nextSibling);
+    // elemento main
+    console.log(document.body.childNodes[1]);
+    // elemento main
+    console.log(document.querySelector("em").parentNode);
+    // elemento p
+  </script>
+</body>
+\end{lstlisting}
+\risultato
+\begin{immagine}[L'albero completo, con i nodi di soli spazi:\\
+                 è quello che lo script percorre davvero.]
+\begin{tikzpicture}[
+    r/.style={anchor=west, minimum height=0.42cm},
+    ln/.style={mramo},
+    sel/.style={line width=1.3pt, draw=accent!70!black},
+    a/.style={{Stealth[length=4pt,width=3.5pt]}-, line width=0.75pt,
+      draw=accent!70!black},
+    lab/.style={font=\FiraCodeNL\tiny, text=accent!75!black, anchor=west,
+      align=left, inner sep=1pt}]
+  \def\dy{0.47}
+  \node[mdom, r] (b) at (0,0) {<body>};
+  \node[mtesto, r] (t1) at (0.55,-1*\dy) {\#text \textbackslash n};
+  \node[mdom, r, sel] (m) at (0.55,-2*\dy) {<main>};
+  \node[mtesto, r] (t2) at (1.1,-3*\dy) {\#text \textbackslash n};
+  \node[mdom, r] (h) at (1.1,-4*\dy) {<h1>};
+  \node[mtesto, r] (ht) at ([xshift=8pt]h.east) {\#text Hello DOM!};
+  \node[mtesto, r] (t3) at (1.1,-5*\dy) {\#text \textbackslash n};
+  \node[mdom, r, sel] (p) at (1.1,-6*\dy) {<p>};
+  \node[mtesto, r] (p1) at (1.65,-7*\dy) {\#text DOM is};
+  \node[mdom, r] (e) at (1.65,-8*\dy) {<em>};
+  \node[mtesto, r] (et) at ([xshift=8pt]e.east) {\#text FUN};
+  \node[mtesto, r] (p2) at (1.65,-9*\dy) {\#text !};
+  \node[mtesto, r] (t4) at (1.1,-10*\dy) {\#text \textbackslash n};
+  \node[mtesto, r] (t5) at (0.55,-11*\dy) {\#text \textbackslash n};
+  \node[mdom, r] (s) at (0.55,-12*\dy) {<script>};
+  \node[mtesto, r] (st) at ([xshift=8pt]s.east) {\#text \ldots};
+  \node[mtesto, r] (t6) at (0.55,-13*\dy) {\#text \textbackslash n};
+  % rami
+  \foreach \c in {t1,m,t5,s,t6} \draw[ln] ([xshift=7pt]b.south west) |- (\c.west);
+  \foreach \c in {t2,h,t3,p,t4} \draw[ln] ([xshift=7pt]m.south west) |- (\c.west);
+  \foreach \c in {p1,e,p2} \draw[ln] ([xshift=7pt]p.south west) |- (\c.west);
+  \foreach \a/\b in {h/ht, e/et, s/st} \draw[ln] (\a.east) -- (\b.west);
+  % i percorsi dello script
+  \node[lab] (l1) at (4.45,-1*\dy) {body.firstChild};
+  \draw[a] (t1.east) -- (l1.west);
+  \node[lab] (l2) at (4.45,-2*\dy) {.nextSibling\\childNodes[1]};
+  \draw[a] (m.east) -- (l2.west);
+  \node[lab] (l3) at (4.45,-8*\dy) {querySelector("em")};
+  \draw[a] (et.east) -- (l3.west);
+  \node[lab] (l4) at (4.45,-6*\dy) {.parentNode};
+  \draw[a] (p.east) -- (l4.west);
+\end{tikzpicture}
+\end{immagine}
+\end{affianco}
+
+Si noti \code{firstChild.nextSibling}: il primo figlio di \code{body} è il nodo
+di testo che contiene l'a-capo e l'indentazione prima di \tg{main}, quindi per
+arrivare a \tg{main} bisogna fare un passo in più verso destra. Per lo stesso
+motivo \tg{main} è in posizione \code{[1]} di \code{childNodes}, non in
+posizione \code{[0]}.
+\end{esempio}
+
+\subsection{Navigare fra soli elementi}
+
+Esistono proprietà che saltano i nodi di testo e i commenti:
+
+\begin{affianco}[0.46][c]
+\begin{center}
+\renewcommand{\arraystretch}{1.35}
+\begin{tabular}{@{}l@{\hspace{0.6cm}}l@{}}
+  \textbf{Tutti i nodi} & \textbf{Solo elementi} \\
+  \code{parentNode}      & \code{parentElement} \\
+  \code{previousSibling} & \code{previousElementSibling} \\
+  \code{nextSibling}     & \code{nextElementSibling} \\
+  \code{firstChild}      & \code{firstElementChild} \\
+  \code{lastChild}       & \code{lastElementChild} \\
+  \code{childNodes}      & \code{children} \\
+\end{tabular}
+\end{center}
+\risultato
+\begin{immagine}[Gli stessi nodi della figura precedente:\\
+                 i nodi grigi vengono scavalcati.]
+\begin{tikzpicture}[
+    a/.style={-{Stealth[length=5pt,width=4pt]}, line width=0.85pt,
+      draw=accent!70!black},
+    lab/.style={font=\FiraCodeNL\scriptsize, text=accent!75!black, inner sep=2pt},
+    ign/.style={mdom, draw=neutral!35!white, fill=neutral!5!white,
+      text=neutral!45!white, dashed, minimum height=0.5cm, minimum width=1.3cm},
+    cel/.style={mdom, minimum height=0.5cm, minimum width=1.3cm}]
+  \node[mdom, line width=1.4pt, draw=accent!70!black, minimum height=0.55cm] (el) at (0,0) {<elem>};
+  \node[cel] (c2) at (-1.45,-1.6) {<li>};
+  \node[cel] (c4) at (1.45,-1.6) {<li>};
+  \node[ign] (c1) at (-2.9,-1.6) {\#text};
+  \node[ign] (c3) at (0,-1.6) {\#comment};
+  \node[ign] (c5) at (2.9,-1.6) {\#text};
+  \draw[a] (el.south west) -- node[lab, above left]{firstElementChild} (c2.north);
+  \draw[a] (el.south east) -- node[lab, above right]{lastElementChild} (c4.north);
+  \draw[a] (c2.south) to[bend right=35] node[lab, below]{nextElementSibling} (c4.south);
+  \node[lab, anchor=south] at ([yshift=3pt]el.north) {children = [<li>, <li>]};
+\end{tikzpicture}
+\end{immagine}
+\end{affianco}
+
+\begin{affianco}[0.5][c]
+\codicepiccolo
+\begin{lstlisting}[style=html, name=solo-elementi.html]
+<main>
+  <h1>Hello DOM!</h1>
+  <!-- comment -->
+  <p>DOM is <em>Fun</em>!</p>
+</main>
+<script>
+  let main = document.querySelector("main");
+  console.log(main.childNodes);         // NodeList(7)
+  console.log(main.childElementCount);  // 2
+  console.log(main.children);           // HTMLCollection(2)
+</script>
+\end{lstlisting}
+\begin{console}
+NodeList(7) [ #text, h1, #text, <!-- comment -->,
+  #text, p, #text ]
+2
+HTMLCollection { 0: h1, 1: p, length: 2 }
+\end{console}
+\risultato
+\begin{immagine}[I sette \code{childNodes} di \code{<main>}: per
+                 \code{children}\\ contano solo i due elementi.]
+\begin{tikzpicture}[
+    r/.style={anchor=west, minimum height=0.45cm, minimum width=2.1cm},
+    ign/.style={mdom, r, draw=neutral!35!white, fill=neutral!5!white,
+      text=neutral!45!white, dashed},
+    el/.style={mdom, r, line width=1.2pt, draw=accent!70!black},
+    lab/.style={font=\FiraCodeNL\tiny, text=accent!75!black, anchor=west,
+      align=left},
+    a/.style={-{Stealth[length=4pt,width=3.5pt]}, line width=0.75pt,
+      draw=accent!70!black}]
+  \def\dy{0.58}
+  \foreach \t/\st [count=\i from 0] in {\#text/ign, <h1>/el, \#text/ign,
+      \#comment/ign, \#text/ign, <p>/el, \#text/ign} {
+    \node[\st] (n\i) at (0.7,-\i*\dy) {\t};
+    \node[mindice, anchor=east] at (0.6,-\i*\dy) {[\i]};
+  }
+  \node[lab] at ([xshift=4pt]n1.east) {children[0]\\firstElementChild};
+  \node[lab] at ([xshift=4pt]n5.east) {children[1]\\lastElementChild};
+  \draw[a] (n1.west) ++(-0.55,0) to[bend right=60]
+    node[lab, anchor=east, align=right, xshift=-2pt]{nextElement-\\Sibling}
+    ([xshift=-0.55cm]n5.west);
+  \node[mnota, anchor=west, text=neutral!45!black] at ([xshift=4pt]n3.east)
+    {ignorati: testo\\e commenti};
+\end{tikzpicture}
+\end{immagine}
+\end{affianco}
+
+Nella pratica si usano quasi sempre quelle della colonna di destra.
+
+\section{La gerarchia delle interfacce}
+
+Ogni nodo è un oggetto con un \textbf{tipo} (\textit{interfaccia}): un input
+è un \code{HTMLInputElement}, un testo un \code{Text}. Le interfacce formano
+una gerarchia: ogni livello aggiunge proprietà a quelle del livello sopra.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[
+      i/.style={draw=neutral!55!black, fill=white, line width=0.7pt,
+        rounded corners=2pt, font=\FiraCodeNL\scriptsize, minimum height=0.55cm,
+        minimum width=2.6cm},
+      e/.style={i, draw=primary!60!black, fill=primary!12!white},
+      tx/.style={i, draw=green-gradient-6, fill=green-gradient-1!45!white,
+        minimum width=2.0cm},
+      cmt/.style={i, draw=neutral!50!white, fill=neutral!10!white,
+        minimum width=2.0cm},
+      g/.style={-{Triangle[open, length=6pt, width=6pt]}, line width=0.7pt,
+        draw=neutral!50!black}]
+    \node[i] (et) at (0,0) {EventTarget};
+    \node[i] (n) at (0,-1.1) {Node};
+    \node[i] (d) at (-4.4,-2.3) {Document};
+    \node[e] (el) at (0,-2.3) {Element};
+    \node[i] (cd) at (4.4,-2.3) {CharacterData};
+    \node[e] (he) at (0,-3.4) {HTMLElement};
+    \node[tx] (t) at (3.25,-3.4) {Text};
+    \node[cmt] (c) at (5.55,-3.4) {Comment};
+    \node[e] (b) at (-4.5,-4.7) {HTMLBodyElement};
+    \node[e] (in) at (-1.5,-4.7) {HTMLInputElement};
+    \node[e] (an) at (1.5,-4.7) {HTMLAnchorElement};
+    \node[e, minimum width=1.2cm] (dots) at (3.8,-4.7) {\ldots};
+    \draw[g] (n) -- (et);
+    \foreach \x in {d, el, cd} \draw[g] (\x.north) |- ($(n.south)+(0,-0.3)$) -- (n.south);
+    \draw[g] (he) -- (el);
+    \foreach \x in {t, c} \draw[g] (\x.north) |- ($(cd.south)+(0,-0.25)$) -- (cd.south);
+    \foreach \x in {b, in, an, dots} \draw[g] (\x.north) |- ($(he.south)+(0,-0.35)$) -- (he.south);
+  \end{tikzpicture}
+  \caption{La gerarchia delle interfacce del DOM. La freccia con il triangolo
+           vuoto (la generalizzazione di UML) si legge \guillemotleft è un
+           tipo particolare di\guillemotright.}
+  \label{fig:dom-interfaces}
+\end{figure}
+
+Un input è insieme \code{HTMLInputElement}, \code{HTMLElement},
+\code{Element}, \code{Node} ed \code{EventTarget}, e ha le proprietà di
+tutti questi livelli. Un nodo di testo, invece, non è un \code{Element}: non
+ha \code{tagName} né \code{innerHTML}.
+
+\begin{affianco}[0.5][c]
+\codicepiccolo
+\begin{lstlisting}[style=html, name=gerarchia.html]
+<input type="text" value="ciao">
+<script>
+  let input = document.querySelector("input");
+
+  console.log(input instanceof HTMLInputElement); // true
+  console.log(input instanceof HTMLElement);      // true
+  console.log(input instanceof Element);          // true
+  console.log(input instanceof Node);             // true
+  console.log(input instanceof EventTarget);      // true
+  console.log(input instanceof Text);             // false
+
+  // proprieta' ereditate da livelli diversi
+  console.log(input.value);     // ciao   (HTMLInputElement)
+  console.log(input.tagName);   // INPUT  (Element)
+  console.log(input.nodeName);  // INPUT  (Node)
+</script>
+\end{lstlisting}
+\risultato
+\begin{immagine}[Ogni livello aggiunge qualcosa;\\
+                 l'\code{<input>} ha tutto, dall'alto in basso.]
+\begin{tikzpicture}[
+    i/.style={draw=neutral!55!black, fill=white, line width=0.7pt,
+      rounded corners=2pt, font=\FiraCodeNL\scriptsize, minimum height=0.5cm,
+      minimum width=3.0cm},
+    e/.style={i, draw=primary!60!black, fill=primary!12!white},
+    g/.style={-{Triangle[open, length=6pt, width=6pt]}, line width=0.7pt,
+      draw=neutral!50!black},
+    add/.style={font=\FiraCodeNL\tiny, text=neutral!25!black, anchor=west,
+      align=left}]
+  \node[i] (et) at (0,0) {EventTarget};
+  \node[i] (n) at (0,-1.05) {Node};
+  \node[e] (el) at (0,-2.1) {Element};
+  \node[e] (he) at (0,-3.15) {HTMLElement};
+  \node[e, line width=1.3pt, draw=accent!70!black] (in) at (0,-4.2) {HTMLInputElement};
+  \draw[g] (n) -- (et); \draw[g] (el) -- (n); \draw[g] (he) -- (el); \draw[g] (in) -- (he);
+  \node[add] at ([xshift=5pt]et.east) {addEventListener()};
+  \node[add] at ([xshift=5pt]n.east) {nodeName, childNodes,\\parentNode, textContent};
+  \node[add] at ([xshift=5pt]el.east) {tagName, id, classList,\\children, innerHTML,\\getAttribute()};
+  \node[add] at ([xshift=5pt]he.east) {innerText, style,\\onclick};
+  \node[add] at ([xshift=5pt]in.east) {value, type, checked};
+\end{tikzpicture}
+\end{immagine}
+\end{affianco}
+
+\section{Proprietà dei nodi}
+
+\subsection{Nome e tipo}
+
+\code{nodeName} esiste per ogni nodo, \code{tagName} solo per gli elementi
+(entrambe in sola lettura):
+
+\begin{affianco}[0.6][c]
+\begin{lstlisting}[style=html, name=nodename.html]
+<body>
+  <h1 id="h">Hello <em>DOM!</em></h1>
+  <!-- commento -->
+  <script>
+    let body = document.body;
+    console.log(body.firstChild.nodeName);          // #text
+    console.log(body.firstChild.tagName);           // undefined
+    console.log(body.childNodes[3].nodeName);       // #comment
+    console.log(body.firstElementChild.nodeName);   // H1
+    console.log(body.firstElementChild.tagName);    // H1
+  </script>
+</body>
+\end{lstlisting}
+\risultato
+\begin{immagine}[\code{childNodes} di \code{body}: gli elementi\\
+                 sono intervallati da nodi di testo.]
+\begin{tikzpicture}
+  \foreach \t/\st [count=\i from 0] in {\#text \textbackslash n/mtesto, H1/mdom,
+      \#text \textbackslash n/mtesto, \#comment/mcommento,
+      \#text \textbackslash n/mtesto, SCRIPT/mdom} {
+    \node[\st, anchor=west, minimum width=2.1cm] (n\i) at (0.9,-\i*0.6) {\t};
+    \node[mindice, anchor=east] at (0.8,-\i*0.6) {[\i]};
+  }
+  \node[mnota, anchor=west] at ([xshift=4pt]n0.east) {\code{firstChild}};
+  \node[mnota, anchor=west] at ([xshift=4pt]n1.east) {\code{firstElementChild}};
+  \node[mnota, anchor=west] at ([xshift=4pt]n3.east) {\code{childNodes[3]}};
+\end{tikzpicture}
+\end{immagine}
+\end{affianco}
+
+\begin{center}
+\renewcommand{\arraystretch}{1.35}
+\begin{tabular}{@{}l@{\hspace{1.2cm}}l@{\hspace{1.2cm}}l@{}}
+  \textbf{Nodo} & \textbf{nodeName} & \textbf{tagName} \\
+  elemento \tg{h1} & \code{"H1"}        & \code{"H1"} \\
+  nodo di testo    & \code{"\#text"}     & \code{undefined} \\
+  commento         & \code{"\#comment"}  & \code{undefined} \\
+  \code{document}  & \code{"\#document"} & \code{undefined} \\
+\end{tabular}
+\end{center}
+
+\subsection{Attributi}
+
+Per ogni attributo \textbf{standard} il browser crea una
+\textbf{proprietà} dell'oggetto DOM; per quelli non standard no, e si usano
+\code{getAttribute}, \code{setAttribute} e \code{removeAttribute}.
+All'attributo \code{class} corrispondono \code{className} (la stringa) e
+\code{classList} (la lista, con \code{add} e \code{remove}).
+
+\begin{affianco}[0.6][c]
+\begin{lstlisting}[style=html, name=attributi.html]
+<body>
+  <input id="x" class="inp ok" name="field" custom="y">
+  <script>
+    let i = document.body.firstElementChild;
+    console.log(i.id);          // x
+    console.log(i.classList);   // DOMTokenList ["inp", "ok"]
+    console.log(i.name);        // field
+    console.log(i.custom);      // undefined: custom non e' standard
+    console.log(i.getAttribute("custom"));   // y
+  </script>
+</body>
+\end{lstlisting}
+\risultato
+\begin{immagine}[Gli attributi standard diventano proprietà;\\
+                 \code{custom} resta solo un attributo.]
+\begin{tikzpicture}[
+    a/.style={-{Stealth[length=4pt,width=3.5pt]}, line width=0.75pt,
+      draw=neutral!45!black}]
+  \mchiave{1.05cm}
+  \oggetto[fill=neutral!12!white]{h}{(0,0)}{2.6cm}{attributi HTML}
+    {id/"x", class/"inp ok", name/"field", custom/"y"}
+  \oggetto{d}{(3.6,0)}{2.6cm}{proprietà DOM}
+    {id/"x", classList/[inp ok], name/"field", custom/undefined}
+  \foreach \i in {1,2,3} \draw[a] (h-\i.east) -- (d-\i.west);
+  \node at ($(h-4.east)!0.5!(d-4.west)$) {\merr};
+  \draw[mcerca] (h-4.south) to[bend right=25]
+    node[mnota, below, text=green-gradient-6!70!black]{\code{getAttribute("custom")}}
+    ($(h-4.south)+(2.2,-0.25)$);
+\end{tikzpicture}
+\end{immagine}
+\end{affianco}
+
+Le proprietà sono anche scrivibili:
+
+\begin{affianco}[0.52][c]
+\codicepiccolo
+\begin{lstlisting}[style=html, name=attributi-scrittura.html]
+<body>
+  <input id="x" class="inp ok" name="field" custom="y">
+  <script>
+    let i = document.body.firstElementChild;
+    i.id = "w";
+    i.classList.remove("ok");
+    i.classList.add("err");
+    i.setAttribute("custom", "k");
+    i.removeAttribute("name");
+  </script>
+</body>
+
+<!-- l'input dopo l'esecuzione dello script -->
+<input id="w" class="inp err" custom="k">
+\end{lstlisting}
+\risultato
+\begin{immagine}[Gli attributi prima e dopo lo script:\\
+                 in viola quelli cambiati.]
+\begin{tikzpicture}[
+    a/.style={-{Stealth[length=5pt,width=4pt]}, line width=0.8pt,
+      draw=neutral!45!black}]
+  \mchiave{1.05cm}
+  \oggetto[fill=neutral!12!white]{p}{(0,0)}{2.5cm}{prima}
+    {id/"x", class/"inp ok", name/"field", custom/"y"}
+  \oggetto{d}{(4.0,0)}{2.5cm}{dopo}
+    {id/\textcolor{accent!75!black}{"w"}, class/\textcolor{accent!75!black}{"inp err"},
+     name/\textcolor{merr}{\sout{"field"}}, custom/\textcolor{accent!75!black}{"k"}}
+  \draw[a] (p-box.east) -- (d-box.west);
+\end{tikzpicture}
+\end{immagine}
+\end{affianco}
+
+\subsection{innerHTML e outerHTML}
+
+\code{innerHTML} è l'HTML \textbf{contenuto} nell'elemento,
+\code{outerHTML} quello dell'\textbf{intero} elemento, tag compresi:
+
+\begin{affianco}[0.5][c]
+\begin{itemize}
+  \item \code{innerHTML} è il codice HTML \textbf{contenuto} nell'elemento: tutto
+        quello che sta fra il tag di apertura e quello di chiusura (riquadro
+        blu).
+  \item \code{outerHTML} è il codice HTML \textbf{dell'intero} elemento, tag di
+        apertura e di chiusura compresi (riquadro arancione).
+\end{itemize}
+\risultato
+\begin{immagine}
+\begin{tikzpicture}[
+    c/.style={font=\FiraCodeNL\small, inner sep=1.5pt, anchor=base west}]
+  \node[c, text=codetag] (o1) at (0,0) {<h1 id="h">};
+  \node[c] (i1) at ([xshift=6pt]o1.base east) {Hello <em>DOM!</em>};
+  \node[c, text=codetag] (o2) at ([xshift=6pt]i1.base east) {</h1>};
+  \begin{pgfonlayer}{background}
+    \node[fit=(i1), draw=primary!65!black, fill=primary!12!white, line width=1pt,
+          rounded corners=2pt, inner sep=2.5pt] (in) {};
+  \end{pgfonlayer}
+  \begin{pgfonlayer}{liv3}
+    \node[fit=(o1)(in)(o2), draw=orange-gradient-6, fill=orange-gradient-1!35!white,
+          line width=1pt, rounded corners=3pt, inner sep=5pt] (out) {};
+  \end{pgfonlayer}
+  \node[font=\FiraCodeNL\scriptsize\bfseries, text=primary!70!black, anchor=north]
+    at ([yshift=-7pt]in.south) {innerHTML};
+  \node[font=\FiraCodeNL\scriptsize\bfseries, text=orange-gradient-6!80!black,
+        anchor=south] at (out.north) {outerHTML};
+\end{tikzpicture}
+\end{immagine}
+\end{affianco}
+
+\begin{lstlisting}[style=html, name=innerhtml.html]
+<body>
+  <h1 id="h">Hello <em>DOM!</em></h1>
+  <script>
+    let body = document.body;
+    console.log(body.firstElementChild.innerHTML);  // Hello <em>DOM!</em>
+    console.log(body.firstChild.innerHTML);         // undefined (non e' un HTMLElement)
+    console.log(body.firstElementChild.outerHTML);  // <h1 id="h">Hello <em>DOM!</em></h1>
+  </script>
+</body>
+\end{lstlisting}
+
+Entrambe sono \textbf{scrivibili}: si cambia il contenuto della pagina.
+
+\begin{affianco}[0.58][c]
+\begin{lstlisting}[style=html, name=innerhtml-scrittura.html]
+<body>
+  <h1 id="h">Hello <em>DOM!</em></h1>
+  <script>
+    let elem = document.body.firstElementChild;
+
+    elem.innerHTML = "DOM: <em>Wow!</em>";
+    // cambiato il contenuto dell'elemento <h1>
+
+    elem.outerHTML = `<p>${elem.innerHTML}</p>`;
+    // ora l'<h1> e' diventato un <p>, con lo stesso contenuto
+  </script>
+</body>
+\end{lstlisting}
+\risultato
+\begin{browser}[all'inizio]
+  {\Lora\bfseries\Huge Hello \textit{DOM!}}
+\end{browser}
+\begin{browser}[dopo innerHTML]
+  {\Lora\bfseries\Huge DOM: \textit{Wow!}}
+\end{browser}
+\begin{browser}[dopo outerHTML]
+  DOM: \textit{Wow!}
+\end{browser}
+\wtnota{L'ultimo è un paragrafo: niente più stile da titolo.}
+\end{affianco}
+
+\warning{innerHTML e input dell'utente}{
+  Assegnare a \code{innerHTML} dati forniti dall'utente apre la porta al
+  \textbf{Cross-Site Scripting} (XSS): il browser interpreta come markup
+  tutto ciò che riceve. Per inserire solo testo si usano
+  \code{textContent} o \code{innerText}.}
+
+\section{Modificare la struttura del DOM}
+
+Si possono creare elementi, rimuoverli e cambiare la struttura dell'albero.
+Per aggiungere qualcosa servono due risposte: \textbf{dove} va il nuovo
+contenuto e \textbf{come} si crea il nuovo nodo.
+
+\subsection{Dove: i quattro punti di inserimento}
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[
+      c/.style={font=\FiraCodeNL\normalsize, inner sep=1pt, anchor=west},
+      a/.style={-{Stealth[length=6pt,width=5pt]}, line width=1.1pt},
+      den/.style={a, draw=primary!65!black},
+      fuo/.style={a, draw=orange-gradient-6},
+      lab/.style={font=\FiraCodeNL\small, inner sep=2pt}]
+    \node[c, text=codetag] (u1) at (0,0) {<ul>};
+    \node[c] (l1) at (0.6,-0.6) {\textcolor{codetag}{<li>}1\textcolor{codetag}{</li>}};
+    \node[c] (l2) at (0.6,-1.2) {\textcolor{codetag}{<li>}2\textcolor{codetag}{</li>}};
+    \node[c] (l3) at (0.6,-1.8) {\textcolor{codetag}{<li>}3\textcolor{codetag}{</li>}};
+    \node[c, text=codetag] (u2) at (0,-2.4) {</ul>};
+    \node[font=\FiraCodeNL\normalsize] (src) at (8.6,-1.2) {(\ldots nodi o stringhe)};
+    \draw[fuo] (src.north) to[out=90, in=10] node[lab, pos=0.55, above, text=orange-gradient-6!85!black]{ul.before} (-0.15,0.55);
+    \draw[den] ([xshift=-0.6cm]src.north) to[out=110, in=0] node[lab, pos=0.5, above, text=primary!70!black]{ul.prepend} (0.55,-0.3);
+    \draw[den] ([xshift=-0.6cm]src.south) to[out=-110, in=0] node[lab, pos=0.5, below, text=primary!70!black]{ul.append} (0.55,-2.1);
+    \draw[fuo] (src.south) to[out=-90, in=-10] node[lab, pos=0.55, below, text=orange-gradient-6!85!black]{ul.after} (-0.15,-2.95);
+  \end{tikzpicture}
+  \caption{I quattro punti di inserimento rispetto alla lista \code{ul}: in blu
+           \textbf{dentro} la lista, in arancione \textbf{fuori}, accanto a
+           essa.}
+  \label{fig:dom-insert}
+\end{figure}
+
+\begin{center}
+\renewcommand{\arraystretch}{1.4}
+\begin{tabular}{@{}l@{\hspace{0.9cm}}>{\raggedright\arraybackslash}p{9.6cm}@{}}
+  \textbf{Metodo} & \textbf{Dove finisce il nuovo contenuto} \\
+  \code{node.before(...)}  & \textbf{fuori}, subito prima di \code{node}: diventa
+                             il suo fratello precedente \\
+  \code{node.prepend(...)} & \textbf{dentro}, all'inizio: diventa il primo figlio
+                             di \code{node} \\
+  \code{node.append(...)}  & \textbf{dentro}, in fondo: diventa l'ultimo figlio
+                             di \code{node} \\
+  \code{node.after(...)}   & \textbf{fuori}, subito dopo \code{node}: diventa il
+                             suo fratello successivo \\
+\end{tabular}
+\end{center}
+
+\code{node.replaceWith(...)} sostituisce il nodo, \code{node.remove()} lo
+toglie dall'albero.
+
+\subsection{Come: creare i nodi}
+
+\code{document.createElement(tag)} crea un elemento,
+\code{document.createTextNode(testo)} un nodo di testo. Il nuovo nodo esiste
+solo in memoria finché non lo si \textbf{inserisce} nell'albero:
+
+\begin{affianco}[0.52][c]
+\codicepiccolo
+\begin{lstlisting}[style=html, name=crea.html]
+<body>
+  <script>
+    let heading = document.createElement("h1");  // 1
+    // il nuovo <h1> non e' ancora nel DOM
+
+    let title = document.createTextNode("Wow!"); // 1
+    // nemmeno il nodo di testo e' ancora nel DOM
+
+    heading.append(title);           // 2: il testo nell'<h1>
+    document.body.prepend(heading);  // 3: l'<h1> in cima al <body>
+  </script>
+</body>
+\end{lstlisting}
+\risultato
+\begin{immagine}[A sinistra il DOM della pagina, a destra i nodi\\
+                 che esistono solo in memoria.]
+\begin{tikzpicture}[
+    num/.style={circle, fill=accent!70!black, text=white, font=\Lato\tiny\bfseries,
+      inner sep=1pt, minimum size=11pt},
+    mem/.style={draw=neutral!45!white, dashed, line width=0.7pt, rounded corners=4pt,
+      fill=neutral!3!white, minimum width=2.9cm, minimum height=1.45cm}]
+  \node[mnota, font=\Lato\scriptsize\bfseries] at (0.9,0.55) {DOM};
+  \node[mnota, font=\Lato\scriptsize\bfseries] at (4.3,0.55) {solo in memoria};
+  % passo 1
+  \node[num] at (-0.55,-0.35) {1};
+  \node[mdom] (b1) at (0.9,0) {<body>};
+  \node[mdom] (s1) at (0.9,-0.75) {<script>};
+  \draw[mramo] (b1) -- (s1);
+  \node[mem] (m1) at (4.3,-0.4) {};
+  \node[mnuovo] at (3.75,-0.4) {<h1>};
+  \node[mnuovo] at (4.85,-0.4) {\#text Wow!};
+  % passo 2
+  \node[num] at (-0.55,-2.15) {2};
+  \node[mdom] (b2) at (0.9,-1.8) {<body>};
+  \node[mdom] (s2) at (0.9,-2.55) {<script>};
+  \draw[mramo] (b2) -- (s2);
+  \node[mem] (m2) at (4.3,-2.2) {};
+  \node[mnuovo] (h2) at (4.3,-1.85) {<h1>};
+  \node[mnuovo] (t2) at (4.3,-2.55) {\#text Wow!};
+  \draw[mramo] (h2) -- (t2);
+  % passo 3
+  \node[num] at (-0.55,-4.0) {3};
+  \node[mdom] (b3) at (0.9,-3.6) {<body>};
+  \node[mnuovo] (h3) at (0.25,-4.35) {<h1>};
+  \node[mdom] (s3) at (1.6,-4.35) {<script>};
+  \node[mnuovo] (t3) at (0.25,-5.05) {\#text Wow!};
+  \draw[mramo] (b3.south) -- (h3.north); \draw[mramo] (b3.south) -- (s3.north);
+  \draw[mramo] (h3) -- (t3);
+  \node[mem] (m3) at (4.3,-4.3) {};
+  \node[mnota, text=neutral!45!black] at (m3) {(vuota)};
+\end{tikzpicture}
+\end{immagine}
+\end{affianco}
+
+\begin{esempio}{Costruire una lista dinamicamente}
+\begin{lstlisting}[style=html, name=lista-dinamica.html]
+<body>
+  <ul>
+    <li class="kw">CSS</li>
+  </ul>
+</body>
+\end{lstlisting}
+
+\begin{affianco}[0.5][c]
+\begin{lstlisting}[style=js, name=lista-dinamica.js]
+let ul   = document.querySelector("ul");
+let html = ul.querySelector("li").cloneNode();
+let js   = document.createElement("li");
+
+html.innerHTML = "HTML";
+js.innerHTML   = "JavaScript";
+
+ul.before("Keywords:");
+ul.prepend(html);
+ul.append(js);
+ul.after("End of keyword list");
+\end{lstlisting}
+\risultato
+\begin{immagine}[Il \code{<body>} dopo lo script: accanto a ogni nuovo\\
+                 nodo, il metodo che l'ha inserito.]
+\begin{tikzpicture}[
+    r/.style={anchor=west, minimum height=0.45cm},
+    lab/.style={font=\FiraCodeNL\scriptsize, anchor=west},
+    fu/.style={lab, text=orange-gradient-6!85!black},
+    de/.style={lab, text=primary!70!black}]
+  \def\dy{0.55}
+  \node[mdom, r] (b) at (0,0) {<body>};
+  \node[mnuovo, r] (k) at (0.6,-1*\dy) {\#text Keywords:};
+  \node[mdom, r] (u) at (0.6,-2*\dy) {<ul>};
+  \node[mnuovo, r] (l1) at (1.2,-3*\dy) {<li class="kw"> HTML};
+  \node[mdom, r] (l2) at (1.2,-4*\dy) {<li class="kw"> CSS};
+  \node[mnuovo, r] (l3) at (1.2,-5*\dy) {<li> JavaScript};
+  \node[mnuovo, r] (e) at (0.6,-6*\dy) {\#text End of keyword list};
+  \foreach \c in {k,u,e} \draw[mramo] ([xshift=7pt]b.south west) |- (\c.west);
+  \foreach \c in {l1,l2,l3} \draw[mramo] ([xshift=7pt]u.south west) |- (\c.west);
+  \node[fu] at (5.1,-1*\dy) {before};
+  \node[de] at (5.1,-3*\dy) {prepend};
+  \node[mnota, anchor=west] at (5.1,-4*\dy) {(c'era già)};
+  \node[de] at (5.1,-5*\dy) {append};
+  \node[fu] at (5.1,-6*\dy) {after};
+\end{tikzpicture}
+\end{immagine}
+\end{affianco}
+
+Le due stringhe passate a \code{before} e \code{after} diventano nodi di testo,
+\textbf{fuori} dalla lista; i due \tg{li} finiscono \textbf{dentro}, uno
+all'inizio e uno in fondo. \code{cloneNode()} crea una copia del primo \tg{li}
+(con la sua classe \code{kw}), mentre \code{createElement} ne crea uno nuovo,
+senza attributi. Il risultato, nel DOM e nel browser:
+
+\begin{affianco}[0.5][c]
+\begin{lstlisting}[style=html, name=risultato.html]
+<body>
+  Keywords:
+  <ul>
+    <li class="kw">HTML</li>
+    <li class="kw">CSS</li>
+    <li>JavaScript</li>
+  </ul>
+  End of keyword list
+</body>
+\end{lstlisting}
+\risultato
+\begin{browser}[lista-dinamica.html]
+  Keywords:
+  \begin{itemize}[leftmargin=18pt, itemsep=0pt, topsep=2pt]
+    \item HTML
+    \item CSS
+    \item JavaScript
+  \end{itemize}
+  End of keyword list
+\end{browser}
+\end{affianco}
+\end{esempio}
+
+\begin{esempio}{Spostare e sostituire}
+\begin{affianco}[0.55][c]
+\begin{lstlisting}[style=js, name=sostituisci.js]
+let ul = document.querySelector("ul");
+let ol = document.createElement("ol");
+
+ol.append(ul.firstElementChild);   // sposta il <li> nell'<ol>
+ul.replaceWith(ol);                // l'<ol> sostituisce l'<ul>
+\end{lstlisting}
+\risultato
+\begin{immagine}[Il primo \code{<li>} viene spostato nell'\code{<ol>},\\
+                 che prende il posto dell'\code{<ul>}.]
+\begin{tikzpicture}[
+    a/.style={-{Stealth[length=5pt,width=4pt]}, line width=0.8pt,
+      draw=neutral!45!black}]
+  \node[mnota] at (0.6,0.6) {prima};
+  \node[mdom] (u) at (0.6,0) {<ul>};
+  \node[mnuovo] (l1) at (0,-1) {<li>};
+  \node[mdom] (l2) at (1.2,-1) {<li>};
+  \draw[mramo] (u.south) -- (l1.north); \draw[mramo] (u.south) -- (l2.north);
+  \node[mnota] at (4.0,0.6) {dopo};
+  \node[mnuovo] (o) at (4.0,0) {<ol>};
+  \node[mnuovo] (m1) at (4.0,-1) {<li>};
+  \draw[mramo] (o.south) -- (m1.north);
+  \draw[a] (1.9,-0.5) -- (3.2,-0.5);
+\end{tikzpicture}
+\end{immagine}
+\end{affianco}
+
+Da notare: \code{append} non copia il nodo, lo \textbf{sposta}. Un nodo può
+trovarsi in un solo punto dell'albero.
+\end{esempio}
+
+\subsection{Riepilogo dei metodi}
+
+\begin{center}
+\renewcommand{\arraystretch}{1.35}
+\begin{tabular}{@{}l@{\hspace{0.9cm}}>{\raggedright\arraybackslash}p{7.4cm}@{}}
+  \textbf{Metodo} & \textbf{Descrizione} \\
+  \code{document.createElement(tag)}   & crea un elemento con il tag dato \\
+  \code{document.createTextNode(val)}  & crea un nodo di testo (usato di rado) \\
+  \code{elem.cloneNode(deep)}          & clona l'elemento; con \code{deep=true}
+                                         anche i discendenti \\
+  \code{node.append(...)}              & inserisce dentro \code{node}, in fondo \\
+  \code{node.prepend(...)}             & inserisce dentro \code{node}, all'inizio \\
+  \code{node.before(...)}              & inserisce subito prima di \code{node} \\
+  \code{node.after(...)}               & inserisce subito dopo \code{node} \\
+  \code{node.replaceWith(...)}         & sostituisce \code{node} \\
+  \code{node.remove()}                 & rimuove il nodo \\
+\end{tabular}
+\end{center}
+
+\section{Interagire con l'utente}
+
+\code{alert}, \code{confirm} e \code{prompt} aprono una finestra di dialogo
+e \textbf{fermano lo script} finché l'utente non risponde:
+
+\begin{center}
+\renewcommand{\arraystretch}{1.4}
+\begin{tabular}{@{}l@{\hspace{0.7cm}}>{\raggedright\arraybackslash}p{4.6cm}@{\hspace{0.6cm}}>{\raggedright\arraybackslash}p{6.2cm}@{}}
+  \textbf{Funzione} & \textbf{Mostra} & \textbf{Restituisce} \\
+  \code{alert(msg)}   & il messaggio e il pulsante OK & niente
+    (\code{undefined}) \\
+  \code{confirm(msg)} & il messaggio, OK e Annulla & \mbox{}\code{true} se si preme OK,
+    \code{false} se si preme Annulla \\
+  \code{prompt(msg)}  & il messaggio, un campo di testo, OK e Annulla & il testo
+    digitato, \textbf{sempre come stringa}; \code{null} se si preme Annulla \\
+\end{tabular}
+\end{center}
+
+\begin{affianco}[0.56][c]
+\codicepiccolo
+\begin{lstlisting}[style=html, name=interazione.html]
+<ul></ul>
+<script>
+  alert("This page will ask for your input");
+
+  if (confirm("Do you want to continue?") === true) {
+    let name = prompt("State your name:");
+    let num  = parseInt(prompt("Insert a number:"));
+
+    for (let i = 0; i < num; i++) {
+      let li = document.createElement("li");
+      li.innerHTML = name;
+      document.querySelector("ul").append(li);
+    }
+  } else {
+    console.log("user cancelled");
+  }
+</script>
+\end{lstlisting}
+\risultato
+\begin{browser}[127.0.0.1:3000]
+  \begin{itemize}[leftmargin=18pt, itemsep=0pt, topsep=0pt]
+    \item Web Technologies
+    \item Web Technologies
+    \item Web Technologies
+  \end{itemize}
+\end{browser}
+\wtnota{La pagina finale, rispondendo OK,\\
+        \guillemotleft Web Technologies\guillemotright\ e 3.}
+\end{affianco}
+
+\code{prompt} restituisce sempre una \textbf{stringa}: per questo il numero
+passa per \code{parseInt}. Nelle applicazioni reali si preferiscono finestre
+costruite nel DOM.
+
+\section{Eventi}
+
+\dfn{Evento}{
+  Un \term{evento} è un segnale che qualcosa è accaduto.}
+
+Gli eventi riguardano il \textbf{comportamento dell'utente} (clic, tasti,
+mouse), i \textbf{form} (invio, fuoco) e il \textbf{documento} (caricamento,
+richieste completate).
+
+\begin{center}
+\renewcommand{\arraystretch}{1.35}
+\begin{tabular}{@{}l@{\hspace{1.0cm}}>{\raggedright\arraybackslash}p{7.6cm}@{}}
+  \textbf{Evento} & \textbf{Quando si verifica} \\[2pt]
+  \multicolumn{2}{@{}l}{\color{primary!80!black}\textbf{Mouse}} \\
+  \code{click}       & l'utente fa clic (o tocca) sull'elemento \\
+  \code{contextMenu} & clic con il tasto destro sull'elemento \\
+  \code{mouseover} / \code{mouseout} & il cursore entra o esce dall'elemento \\
+  \code{mousedown} / \code{mouseup}  & il tasto principale viene premuto o
+                                       rilasciato sull'elemento \\
+  \code{mousemove}   & il cursore si muove \\[4pt]
+  \multicolumn{2}{@{}l}{\color{primary!80!black}\textbf{Tastiera}} \\
+  \code{keydown} / \code{keyup} & un tasto viene premuto o rilasciato \\[4pt]
+  \multicolumn{2}{@{}l}{\color{primary!80!black}\textbf{Form}} \\
+  \code{submit}      & l'utente invia un form \\
+  \code{focus}       & l'utente dà il fuoco a un elemento (per esempio un
+                       \tg{input}) \\[4pt]
+  \multicolumn{2}{@{}l}{\color{primary!80!black}\textbf{Documento e finestra}} \\
+  \code{DOMContentLoaded} & l'HTML è stato analizzato, il DOM è completo \\
+  \code{load}        & la pagina è stata caricata e disegnata per intero \\
+\end{tabular}
+\end{center}
+
+\subsection{Gestori di eventi}
+
+Per reagire a un evento si definisce una funzione \textbf{gestore}
+(\textit{handler}). Il modo più semplice è l'attributo HTML
+\code{on<evento>}:
+
+\begin{affianco}[0.6][c]
+\begin{lstlisting}[style=html, name=handler-attributo.html]
+<input type="button" value="Click me" onclick="handleClick();">
+<script>
+  function handleClick() {
+    console.log("Click handled");
+  }
+</script>
+\end{lstlisting}
+\risultato
+\begin{browser}[handler.html]
+  \wtbottone{Click me}
+\end{browser}
+\begin{console}[Console, dopo un clic]
+Click handled
+\end{console}
+\end{affianco}
+
+Un gestore è una \textbf{callback}:
+
+\dfn{Callback}{
+  Una \term{callback} è una funzione passata come argomento a un'altra
+  funzione, con l'aspettativa che sia \textbf{quest'ultima} a invocarla, al
+  momento opportuno.}
+
+I gestori si possono registrare anche da JavaScript, con la proprietà
+\code{on<evento>} o con \code{addEventListener}:
+
+\begin{affianco}[0.58][c]
+\begin{lstlisting}[style=html, name=handler-dinamico.html]
+<input type="button" value="Click me" onclick="handleClick();">
+<script>
+  function handleClick() { console.log("Click handled"); }
+
+  let input = document.querySelector("input");
+
+  input.onclick = () => { console.log("Tap"); };
+  // sovrascrive il gestore definito nell'attributo HTML
+
+  input.addEventListener("click", handleClick);
+  // AGGIUNGE un nuovo gestore, senza rimuovere il precedente
+</script>
+\end{lstlisting}
+\risultato
+\begin{immagine}[\code{onclick} contiene un solo gestore;\\
+                 i listener si accumulano.]
+\begin{tikzpicture}
+  \mchiave{1.55cm}
+  \oggetto{i}{(0,0)}{3.5cm}{input}
+    {onclick/() => \{ \ldots Tap \}, listener/[handleClick]}
+  \node[mcod, text=neutral!50!black, anchor=west] (old) at ([xshift=6pt]i-1.east)
+    {\sout{handleClick();}};
+  \node[mnota, anchor=north west, text=merr] at (old.south west) {sovrascritto};
+\end{tikzpicture}
+\end{immagine}
+\begin{console}[Console, dopo un clic]
+Tap
+Click handled
+\end{console}
+\end{affianco}
+
+\code{on<evento>} contiene \textbf{un solo} gestore (assegnarne un altro
+cancella il precedente); con \code{addEventListener} se ne registrano quanti
+se ne vuole, e si tolgono con \code{removeEventListener}.
+
+\subsection{Chiamare o registrare}
+
+L'evento è un \textbf{fatto} prodotto dal browser; il gestore è una
+\textbf{funzione} nostra. Registrarla significa dire al browser di
+chiamarla quando l'evento accade:
+
+\begin{affianco}[0.54][c]
+\codicepiccolo
+\begin{lstlisting}[style=html, name=chiamare-o-registrare.html]
+<button>Salutami</button>
+<script>
+  let btn = document.querySelector("button");
+  function saluta() { console.log("Ciao!"); }
+
+  saluta();                                 // chiamata: subito
+  btn.addEventListener("click", saluta);    // registrazione
+  btn.addEventListener("click", saluta());  // ERRORE tipico
+</script>
+\end{lstlisting}
+\begin{console}[Console: caricamento, poi un clic]
+Ciao!        <- saluta(), riga 6
+Ciao!        <- saluta(), riga 8
+Ciao!        <- il clic: solo la riga 7
+\end{console}
+\risultato
+\begin{immagine}[Prima registrare, poi è il browser a chiamare,\\
+                 una volta per ogni clic.]
+\begin{tikzpicture}[
+    a/.style={-{Stealth[length=5pt,width=4pt]}, line width=0.8pt,
+      draw=neutral!45!black},
+    ev/.style={circle, fill=accent!70!black, inner sep=2pt},
+    lab/.style={font=\Lato\scriptsize, align=center}]
+  \draw[a] (0,0) -- (6.6,0) node[mnota, right]{tempo};
+  \node[mfun, anchor=south] at (0.6,0.25) {addEventListener};
+  \draw[neutral!45!black] (0.6,0.25) -- (0.6,-0.1);
+  \node[lab, anchor=north] at (0.6,-0.2) {caricamento:\\registrazione};
+  \foreach \x/\n in {3.3/1, 5.5/2} {
+    \node[ev] at (\x,0) {};
+    \node[lab, anchor=south] at (\x,0.2) {clic \n};
+    \node[mcod, anchor=north, text=accent!75!black] at (\x,-0.2) {saluta(event)};
+  }
+  \node[lab, text=neutral!45!black, anchor=north] at (4.4,-0.75)
+    {chiamate fatte dal browser};
+\end{tikzpicture}
+\end{immagine}
+\end{affianco}
+
+\code{addEventListener("click", saluta())} esegue \code{saluta} subito e
+registra il suo risultato, \code{undefined}: va passata la funzione,
+\textbf{senza parentesi}.
+
+\begin{center}
+\renewcommand{\arraystretch}{1.45}
+\begin{tabular}{@{}l@{\hspace{0.6cm}}>{\raggedright\arraybackslash}p{3.2cm}@{\hspace{0.5cm}}>{\raggedright\arraybackslash}p{4.2cm}@{\hspace{0.5cm}}l@{}}
+  \textbf{Modo} & \textbf{Si scrive} & \textbf{Parentesi?} & \textbf{Gestori} \\
+  \code{onclick="saluta()"} & codice JavaScript, come stringa
+    & \textbf{sì}: è il codice da eseguire al clic & uno \\
+  \code{btn.onclick = saluta} & una funzione
+    & \textbf{no}: si assegna la funzione & uno \\
+  \code{btn.addEventListener("click", saluta)} & una funzione
+    & \textbf{no}: si passa la funzione & quanti si vuole \\
+\end{tabular}
+\end{center}
+
+\subsection{Il valore di this e l'oggetto evento}
+
+Dentro un gestore, \code{this} è l'elemento a cui il gestore è assegnato:
+
+\begin{affianco}[0.6][c]
+\codicepiccolo
+\begin{lstlisting}[style=html, name=this-handler.html]
+<input type="button" value="Click me">
+<p>Hello Events!</p>
+<script>
+  function handleClick() {
+    console.log(this.outerHTML);
+  }
+
+  document.querySelector("input").addEventListener("click", handleClick);
+  // <input type="button" value="Click me">
+
+  document.querySelector("p").addEventListener("click", handleClick);
+  // <p>Hello Events!</p>
+</script>
+\end{lstlisting}
+\risultato
+\begin{browser}[this.html]
+  \wtbottone{Click me}\\[6pt]
+  Hello Events!
+\end{browser}
+\begin{console}[Console, clic sul pulsante e poi sul testo]
+<input type="button" value="Click me">
+<p>Hello Events!</p>
+\end{console}
+\end{affianco}
+
+I dettagli dell'evento (il tasto premuto, le coordinate del clic,
+\ldots) sono in un \textbf{oggetto evento}, passato automaticamente al
+gestore:
+
+\begin{affianco}[0.62][c]
+\begin{lstlisting}[style=html, name=oggetto-evento.html]
+<input type="text" placeholder="Write here" autofocus>
+<script>
+  function handler(event) {
+    console.log(`You pressed ${event.key}`);
+  }
+
+  document.querySelector("input").addEventListener("keyup", handler);
+</script>
+\end{lstlisting}
+\risultato
+\begin{browser}[evento.html]
+  \wtcampo[4cm][white]{JS\textbar}
+\end{browser}
+\begin{console}[Console, digitando J e poi S]
+You pressed J
+You pressed S
+\end{console}
+\end{affianco}
+
+\section{Propagazione degli eventi}
+
+\subsection{Bubbling}
+
+\dfn{Event bubbling}{
+  Quando un evento scatta su un elemento, vengono eseguiti prima tutti i gestori
+  registrati su quell'elemento, poi tutti quelli registrati sul suo genitore, e
+  così via risalendo fino alla radice del DOM. Questo meccanismo si chiama
+  \term{event bubbling} (\guillemotleft ribollimento\guillemotright).}
+
+Vale per la maggior parte degli eventi (non per \code{focus}).
+
+\begin{esempio}{Il percorso di un clic}
+Ogni elemento del documento ha un gestore. Facendo clic sul \tg{p}, i gestori
+vengono eseguiti risalendo l'albero (a destra, nell'ordine numerato), e la
+console mostra le quattro righe:
+
+\begin{affianco}[0.55][c]
+\begin{lstlisting}[style=html, name=bubbling.html]
+<body>
+  <section onclick="console.log('section');">
+    <article onclick="console.log('article');">
+      <p onclick="console.log('p');">Bubbling</p>
+    </article>
+  </section>
+  <script>
+    document.onclick = () => console.log("document");
+  </script>
+</body>
+\end{lstlisting}
+\risultato
+\begin{immagine}[In viola i nodi con un gestore, in grigio quelli senza:\\
+                 l'evento li attraversa tutti, risalendo.]
+\begin{tikzpicture}[y=0.78cm,
+    hnd/.style={mnuovo},
+    no/.style={mcommento},
+    num/.style={circle, fill=accent!70!black, text=white,
+      font=\Lato\tiny\bfseries, inner sep=1pt, minimum size=10pt},
+    up/.style={-{Stealth[length=5pt,width=4pt]}, line width=1pt, draw=accent!70!black}]
+  \node[hnd] (d) at (0,0)  {document};
+  \node[no]  (h) at (0,-1) {<html>};
+  \node[no]  (b) at (0,-2) {<body>};
+  \node[hnd] (s) at (0,-3) {<section>};
+  \node[hnd] (a) at (0,-4) {<article>};
+  \node[hnd, line width=1.3pt] (p) at (0,-5) {<p>};
+  \node[mtesto] (t) at (0,-6) {\#text "Bubbling"};
+  \foreach \u/\v in {d/h, h/b, b/s, s/a, a/p, p/t} \draw[mramo] (\u) -- (\v);
+  % la risalita
+  \draw[up] (1.5,-5) -- (1.5,0.3);
+  \foreach \y/\n/\c in {-5/1/p, -4/2/article, -3/3/section, 0/4/document} {
+    \node[num] at (1.5,\y) {\n};
+    \node[mcod, anchor=west, text=neutral!35!black] at (1.75,\y) {\c};
+  }
+  \node[mnota, anchor=west, text=neutral!45!black] at (1.75,-1.5)
+    {nessun gestore:\\ si passa oltre};
+  \node[mnota, anchor=east, text=accent!65!black] at ([xshift=-6pt]p.west)
+    {clic qui\\ \code{event.target}};
+\end{tikzpicture}
+\end{immagine}
+\begin{console}
+p
+article
+section
+document
+\end{console}
+\end{affianco}
+
+Un solo clic, quattro gestori eseguiti, dal più interno al più esterno.
+\end{esempio}
+
+\subsection{Delegazione degli eventi}
+
+Invece di un gestore per ogni elemento, se ne mette \textbf{uno solo}
+sull'antenato comune; \code{event.target} dice su quale elemento l'evento è
+nato.
+
+\begin{esempio}{Un solo gestore per tutta la tabella}
+\begin{affianco}[0.58][c]
+\begin{lstlisting}[style=html, name=delegazione.html]
+<table onclick="handler(event);">
+  <tr><th>Col</th><th>Col</th></tr>
+  <tr><td>1</td><td>2</td></tr>
+  <tr><td>3</td><td>4</td></tr>
+  <tr><td>5</td><td>6</td></tr>
+</table>
+<script>
+  function handler(event) {
+    if (event.target.nodeName === "TD") {
+      let oldValue = parseInt(event.target.innerHTML);
+      event.target.innerHTML = ++oldValue;
+    }
+  }
+</script>
+\end{lstlisting}
+\risultato
+\begin{browser}[delegazione.html]
+  \renewcommand{\arraystretch}{1.25}%
+  \begin{tabular}{|c|c|}
+    \hline \textbf{Col} & \textbf{Col} \\
+    \hline 1 & \colorbox{accent!18!white}{3} \\
+    \hline 3 & 4 \\
+    \hline 5 & 6 \\ \hline
+  \end{tabular}
+\end{browser}
+\wtnota{Dopo un clic sul 2, la cella vale 3.\\
+        \code{event.target} è la \code{<td>},\\ il gestore è sulla \code{<table>}.}
+\end{affianco}
+
+Un solo gestore serve sei celle. Il vantaggio non è solo la brevità: se in
+seguito si aggiungessero righe alla tabella \textbf{dinamicamente}, queste
+funzionerebbero subito, senza bisogno di registrare nuovi gestori.
+\end{esempio}
+
+\subsection{Fermare il bubbling}
+
+\code{event.stopPropagation()} ferma la risalita dell'evento (da usare con
+parsimonia: un antenato potrebbe aver bisogno dell'evento).
+
+\begin{affianco}[0.55][c]
+\begin{lstlisting}[style=html, name=stop-propagation.html]
+<body>
+  <section onclick="console.log('section');">
+    <article>
+      <p onclick="console.log('p');">Bubbling</p>
+    </article>
+  </section>
+  <script>
+    let art = document.querySelector("article");
+    art.addEventListener("click", handler);
+
+    function handler(event) {
+      console.log(this.tagName);
+      event.stopPropagation();   // non arriva a <section>
+    }
+  </script>
+</body>
+\end{lstlisting}
+\risultato
+\begin{immagine}[La risalita si interrompe all'\code{<article>}:\\
+                 il gestore di \code{<section>} non viene eseguito.]
+\begin{tikzpicture}[y=0.78cm,
+    hnd/.style={mnuovo},
+    num/.style={circle, fill=accent!70!black, text=white,
+      font=\Lato\tiny\bfseries, inner sep=1pt, minimum size=10pt},
+    up/.style={-{Stealth[length=5pt,width=4pt]}, line width=1pt, draw=accent!70!black}]
+  \node[mcommento] (b) at (0,-2) {<body>};
+  \node[hnd, draw=neutral!45!white, fill=neutral!5!white, text=neutral!45!black,
+        dashed] (s) at (0,-3) {<section>};
+  \node[hnd] (a) at (0,-4) {<article>};
+  \node[hnd, line width=1.3pt] (p) at (0,-5) {<p>};
+  \node[mtesto] (t) at (0,-6) {\#text "Bubbling"};
+  \foreach \u/\v in {b/s, s/a, a/p, p/t} \draw[mramo] (\u) -- (\v);
+  \draw[mramo, dashed] (b.north) -- ++(0,0.35);
+  % la risalita, fermata sopra article
+  \draw[up] (1.5,-5) -- (1.5,-3.55);
+  \node[num] at (1.5,-5) {1};
+  \node[mcod, anchor=west, text=neutral!35!black] at (1.75,-5) {p};
+  \node[num] at (1.5,-4) {2};
+  \node[mcod, anchor=west, text=neutral!35!black] at (1.75,-4)
+    {ARTICLE + \code{stopPropagation()}};
+  \node at (1.5,-3.4) {\merr};
+  \node[mnota, anchor=west, text=merr] at (1.75,-3)
+    {non eseguito};
+  \node[mnota, anchor=east, text=accent!65!black] at ([xshift=-6pt]p.west)
+    {clic qui};
+\end{tikzpicture}
+\end{immagine}
+\begin{console}[Console, dopo un clic sul paragrafo]
+p
+ARTICLE
+\end{console}
+\end{affianco}
+
+\subsection{Generare eventi da JavaScript}
+
+Con \code{dispatchEvent} si generano eventi; per quelli artificiali
+\code{isTrusted} vale \code{false}.
+
+\begin{affianco}[0.6][c]
+\begin{lstlisting}[style=html, name=dispatch.html]
+<input type="button" value="Click me">
+<script>
+  function handler(event) {
+    console.log(`${event.type} event. Trusted: ${event.isTrusted}`);
+  }
+
+  let input = document.querySelector("input");
+  input.onclick = handler;
+
+  let click = new Event("click");
+  input.dispatchEvent(click);   // isTrusted vale false
+</script>
+\end{lstlisting}
+\risultato
+\begin{console}[Console, al caricamento]
+click event. Trusted: false
+\end{console}
+\wtnota{Un clic vero darebbe invece\\ \code{Trusted: true}.}
+\end{affianco}
+
+\section{Ordine di esecuzione degli script}
+
+\begin{itemize}
+  \item Gli script vengono scaricati ed eseguiti \textbf{nell'ordine in cui
+        compaiono}, e intanto l'analisi della pagina è \textbf{sospesa}.
+  \item Con \code{defer} gli script esterni si scaricano in parallelo e si
+        eseguono \textbf{dopo} l'analisi completa della pagina.
+  \item Con \code{async} si scaricano in parallelo e si eseguono
+        \textbf{appena pronti}.
+  \item Gli script modulo sono \code{defer} per impostazione predefinita, e
+        possono essere \code{async}.
+\end{itemize}
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[font=\Lato\scriptsize,
+      bar/.style={minimum height=0.4cm, anchor=west, inner sep=0pt},
+      sp/.style={bar, fill=primary!22!white, draw=primary!55!black, line width=0.5pt},
+      sf/.style={bar, fill=yellow-gradient-3!60!white, draw=yellow-gradient-6,
+                 line width=0.5pt},
+      sx/.style={bar, fill=accent!25!white, draw=accent!60!black, line width=0.5pt},
+      lb/.style={font=\FiraCodeNL\scriptsize, anchor=east,
+                 text=neutral!25!black}]
+
+    % ─── legenda ───
+    \node[sp, minimum width=0.7cm] at (0,1.35) {};
+    \node[font=\Lato\scriptsize, anchor=west, text=neutral!30!black] at (0.8,1.35)
+      {analisi della pagina};
+    \node[sf, minimum width=0.7cm] at (3.5,1.35) {};
+    \node[font=\Lato\scriptsize, anchor=west, text=neutral!30!black] at (4.3,1.35)
+      {download dello script};
+    \node[sx, minimum width=0.7cm] at (7.3,1.35) {};
+    \node[font=\Lato\scriptsize, anchor=west, text=neutral!30!black] at (8.1,1.35)
+      {esecuzione};
+
+    % ─── momento in cui il tag viene incontrato ───
+    \draw[dashed, draw=neutral!45!white, line width=0.6pt] (1.2,0.65) -- (1.2,-5.0);
+    \node[font=\Lato\scriptsize, text=neutral!35!black, anchor=south] at (1.2,0.7)
+      {il tag \code{script} viene incontrato};
+
+    % ─── 1: script classico ───
+    \node[lb] at (-0.2,0.2) {<script>};
+    \node[sp, minimum width=1.2cm] at (0,0.2) {};
+    \node[sf, minimum width=1.6cm] at (1.2,0.2) {};
+    \node[sx, minimum width=1.0cm] at (2.8,0.2) {};
+    \node[sp, minimum width=2.2cm] at (3.8,0.2) {};
+
+    % ─── 2: defer ───
+    \node[lb] at (-0.2,-0.9) {defer};
+    \node[sp, minimum width=1.2cm] at (0,-0.9) {};
+    \node[sp, minimum width=3.4cm] at (1.2,-0.9) {};
+    \node[sf, minimum width=1.6cm] at (1.2,-1.35) {};
+    \node[sx, minimum width=1.0cm] at (4.6,-0.9) {};
+
+    % ─── 3: async ───
+    \node[lb] at (-0.2,-2.0) {async};
+    \node[sp, minimum width=1.2cm] at (0,-2.0) {};
+    \node[sp, minimum width=1.6cm] at (1.2,-2.0) {};
+    \node[sf, minimum width=1.6cm] at (1.2,-2.45) {};
+    \node[sx, minimum width=1.0cm] at (2.8,-2.0) {};
+    \node[sp, minimum width=2.2cm] at (3.8,-2.0) {};
+
+    % ─── 4: script di tipo modulo ───
+    \node[lb] at (-0.2,-3.1) {type="module"};
+    \node[sp, minimum width=1.2cm] at (0,-3.1) {};
+    \node[sp, minimum width=3.4cm] at (1.2,-3.1) {};
+    \node[sf, minimum width=1.6cm] at (1.2,-3.55) {};
+    \node[sx, minimum width=1.0cm] at (4.6,-3.1) {};
+
+    % ─── 5: modulo async ───
+    \node[lb] at (-0.2,-4.2) {type="module" async};
+    \node[sp, minimum width=1.2cm] at (0,-4.2) {};
+    \node[sp, minimum width=1.6cm] at (1.2,-4.2) {};
+    \node[sf, minimum width=1.6cm] at (1.2,-4.65) {};
+    \node[sx, minimum width=1.0cm] at (2.8,-4.2) {};
+    \node[sp, minimum width=2.2cm] at (3.8,-4.2) {};
+  \end{tikzpicture}
+  \caption{Quando viene scaricato ed eseguito uno script, a seconda degli
+           attributi.}
+  \label{fig:script-order}
+\end{figure}
+
+\begin{esempio}{Perché l'ordine conta}
+Consideriamo lo script \code{load.js} (a sinistra), che cerca un \tg{h1} nel
+\tg{body}, e la pagina che lo include nell'\tg{head} (a destra):
+
+\begin{affianco}[0.45]
+\begin{lstlisting}[style=js, name=load.js]
+let h1 = document.body.querySelector("h1");
+console.log(h1.innerText);
+\end{lstlisting}
+\risultato
+\begin{lstlisting}[style=html, name=pagina.html]
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+    <title>Events</title>
+    <script src="load.js"></script>
+  </head>
+  <body>
+    <h1>JavaScript</h1>
+  </body>
+</html>
+\end{lstlisting}
+\end{affianco}
+
+Che cosa compare in console dipende da \textbf{come} lo script è incluso.
+
+\begin{affianco}[0.45][c]
+\begin{lstlisting}[style=html]
+<script src="load.js"></script>
+\end{lstlisting}
+\risultato
+\begin{console}
+Uncaught TypeError: document.body is null
+\end{console}
+\end{affianco}
+
+Lo script viene eseguito appena il parser lo incontra, nell'\tg{head}: il
+\tg{body} non è ancora stato creato, quindi \code{document.body} vale
+\code{null}, e chiamare un metodo su \code{null} genera un \code{TypeError}
+(Chrome lo scrive come \textit{Cannot read properties of null}).
+
+\begin{affianco}[0.45][c]
+\begin{lstlisting}[style=html]
+<script defer src="load.js"></script>
+\end{lstlisting}
+\risultato
+\begin{console}
+JavaScript
+\end{console}
+\end{affianco}
+
+Con \attr{defer} lo script viene eseguito dopo l'analisi completa della pagina,
+quando l'\tg{h1} esiste.
+
+\begin{affianco}[0.45][c]
+\begin{lstlisting}[style=html]
+<script async src="load.js"></script>
+\end{lstlisting}
+\risultato
+\begin{immagine}
+\tikz\node[fill=orange-gradient-6, text=white, rounded corners=3pt, inner sep=6pt,
+  text width=7.2cm, align=center, font=\Lato\small]
+  {Non si può sapere con certezza: dipende da quanto tempo serve a scaricare
+   lo script.};
+\end{immagine}
+\end{affianco}
+
+L'alternativa che funziona sempre, indipendentemente da dove si trova il tag, è
+attendere l'evento \code{DOMContentLoaded}:
+
+\begin{affianco}[0.6][c]
+\begin{lstlisting}[style=js, name=load.js]
+document.addEventListener("DOMContentLoaded", () => {
+  let h1 = document.body.querySelector("h1");
+  console.log(h1.innerText);
+});
+\end{lstlisting}
+\risultato
+\begin{console}
+JavaScript
+\end{console}
+\end{affianco}
+\end{esempio}

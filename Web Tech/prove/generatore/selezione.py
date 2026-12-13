@@ -16,11 +16,11 @@ SERIE = 10
 
 # L'ultimo capitolo della dispensa coperto dalla banca: le prove, se non si
 # scelgono i capitoli, pescano da 1 a ULTIMO.
-ULTIMO = 20
+ULTIMO = 25
 
 # Quanto spesso un capitolo compare fra le domande chiuse (peso relativo).
 PESI = {1: 2, 2: 2, 3: 3, 4: 2, 5: 3, 6: 3, 7: 3, 8: 3, 9: 2, 10: 1, 11: 2, 12: 2, 13: 2,
-        14: 2, 15: 3, 16: 1, 17: 2, 18: 1, 19: 2, 20: 2}
+        14: 2, 15: 3, 16: 1, 17: 2, 18: 1, 19: 2, 20: 2, 21: 2, 22: 2, 23: 2, 24: 2, 25: 2}
 
 TITOLI = {
     1: "Introduzione al Web", 2: "HTML", 3: "CSS", 4: "Layout e Responsive Design",
@@ -29,7 +29,9 @@ TITOLI = {
     10: "Il lato server del Web", 11: "Node.js", 12: "Applicazioni web con Node.js",
     13: "Gestione delle sessioni", 14: "CSS moderno e adattivo", 15: "Express",
     16: "Una web app con Express", 17: "Il paradigma REST", 18: "API pronte per la produzione",
-    19: "TypeScript", 20: "Strumenti di front-end",
+    19: "TypeScript", 20: "Strumenti di front-end", 21: "Single Page Application",
+    22: "Angular", 23: "Angular avanzato", 24: "Sicurezza delle applicazioni web",
+    25: "Testing di applicazioni web",
 }
 
 

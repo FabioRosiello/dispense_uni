@@ -29,6 +29,7 @@ STRICT = 'Si assuma la presenza di `"use strict";`.'
 FONTE_2024 = "prima prova intercorso del 23 aprile 2024"
 FONTE_AULA = "facsimile mostrato in aula"
 FONTE_2026 = "prima prova intercorso del 2026"
+FONTE_FAC2 = "facsimile della seconda prova intercorso"
 
 
 class Err:
