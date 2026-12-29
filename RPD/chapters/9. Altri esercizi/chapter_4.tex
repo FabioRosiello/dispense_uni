@@ -1,0 +1,287 @@
+\chapter{Altri esercizi: il livello di trasporto}
+\titolobreve{Altri esercizi: trasporto}
+
+Esercizi sulla Parte IV: demultiplexing, checksum, code, finestre e numeri di sequenza, timeout, controllo di flusso e di
+congestione. Le regole usate per la finestra di congestione sono quelle del capitolo sul controllo di congestione, e sono ripetute nel
+testo dove servono.
+
+% ══════════════════════════════════════════════════════════════
+\section{UDP, porte e code}
+% ══════════════════════════════════════════════════════════════
+
+\begin{esercizio}{Stesse porte, host diversi}
+Il server S (indirizzo \texttt{s}) ha un server Web sulla porta 80 e un resolver DNS sulla porta 53 (UDP). L'host A (\texttt{a}) apre
+due connessioni al server Web, dalle porte 50001 e 50002; l'host B (\texttt{b}) ne apre una, anche lui dalla porta 50001. Poi A e B
+inviano ciascuno una query DNS, entrambi dalla porta 40000.
+\begin{enumerate}[label=(\alph*)]
+    \item Quanti socket TCP ha aperti S, e da quale quaterna è identificato ciascun socket connesso? La porta 50001 usata da entrambi
+          crea confusione?
+    \item Quanti socket UDP ricevono le due query? Come fa il resolver a rispondere all'host giusto?
+    \item Quali porte sorgente e destinazione porta la risposta HTTP diretta alla seconda connessione di A?
+\end{enumerate}
+
+\svolgimento
+\begin{enumerate}[label=(\alph*)]
+    \item Quattro: quello in ascolto sulla porta 80 e i tre connessi, (\texttt{a}, 50001, \texttt{s}, 80), (\texttt{a}, 50002,
+          \texttt{s}, 80) e (\texttt{b}, 50001, \texttt{s}, 80). Nessuna confusione: le quaterne di A e di B differiscono
+          nell'indirizzo sorgente, e TCP smista i segmenti con tutti e quattro i numeri.
+    \item Uno solo, quello legato alla porta 53: UDP smista solo per (indirizzo, porta) di destinazione. Il resolver legge da
+          \texttt{recvfrom} indirizzo e porta del mittente di ogni datagramma, (\texttt{a}, 40000) e (\texttt{b}, 40000), e li usa
+          come destinazione delle risposte.
+    \item Sorgente 80, destinazione 50002: nella risposta le porte si scambiano.
+\end{enumerate}
+\ripasso{cap:udp}{sezione ``Multiplexing e demultiplexing in azione''}
+\end{esercizio}
+
+\begin{esercizio}{Il checksum a 16 bit}
+Un segmento UDP, header compreso, è fatto di quattro parole da 16 bit: \texttt{0x1F90}, \texttt{0x0035}, \texttt{0x001C},
+\texttt{0xE5A1} (lo pseudo-header si trascura).
+\begin{enumerate}[label=(\alph*)]
+    \item Calcolare il checksum: somma a 16 bit con riporto circolare, poi complemento a uno.
+    \item Che cosa calcola il ricevente, e che cosa deve ottenere?
+    \item Trovare un errore su due bit che il checksum non rileva.
+\end{enumerate}
+
+\svolgimento
+\begin{enumerate}[label=(\alph*)]
+    \item $\texttt{1F90} + \texttt{0035} = \texttt{1FC5}$; $+ \texttt{001C} = \texttt{1FE1}$; $+ \texttt{E5A1} = \texttt{1\,0582}$: il
+          riporto oltre i 16 bit si somma in fondo, $\texttt{0582} + 1 = \texttt{0583}$. Il checksum è il complemento:
+          \texttt{FA7C}.
+    \item Somma, con lo stesso riporto circolare, le quattro parole e il checksum: deve ottenere \texttt{FFFF}. Qui
+          $\texttt{0583} + \texttt{FA7C} = \texttt{FFFF}$.
+    \item Basta che due bit di uguale peso, in due parole diverse, cambino in versi opposti: per esempio la prima parola diventa
+          \texttt{1F91} e la seconda \texttt{0034}. Uno aggiunge 1, l'altro toglie 1, la somma non cambia e il ricevente ottiene ancora
+          \texttt{FFFF}.
+\end{enumerate}
+\ripasso{cap:udp}{sezione ``Il checksum UDP''}
+\end{esercizio}
+
+\begin{esercizio}{Raffiche in coda}
+A un router arrivano raffiche di 10 pacchetti da 1500 byte, tutti nello stesso istante, una raffica ogni 10 ms; il collegamento d'uscita
+va a 20 Mb/s.
+\begin{enumerate}[label=(\alph*)]
+    \item Qual è l'intensità di traffico? La coda si svuota fra una raffica e l'altra?
+    \item Qual è il ritardo di coda medio di un pacchetto? Perché non è zero, se l'intensità è minore di 1?
+    \item Le raffiche arrivano ora ogni 5 ms. Intensità? Il buffer contiene al più 100 pacchetti: dopo quanto tempo comincia a perdere,
+          e quale frazione dei pacchetti perde poi?
+\end{enumerate}
+
+\svolgimento
+\begin{enumerate}[label=(\alph*)]
+    \item Arrivano 1000 pacchetti al secondo: $La/R = 1000 \cdot 12\,000 / (20 \cdot 10^6) = 0{,}6$. Un pacchetto dura 0,6 ms, una raffica
+          6 ms: la coda si svuota 4 ms prima della raffica successiva.
+    \item Il $k$-esimo pacchetto della raffica aspetta i $k - 1$ davanti a lui: $(k-1) \cdot 0{,}6$ ms. In media
+          $4{,}5 \cdot 0{,}6 = 2{,}7$ ms. L'intensità misura la media, non la contemporaneità: dieci pacchetti che arrivano insieme
+          devono comunque mettersi in fila.
+    \item Intensità 1,2. Ogni raffica porta 6 ms di lavoro ogni 5 ms: l'arretrato cresce di 1 ms per raffica. Cento pacchetti sono 60 ms
+          di lavoro, raggiunti dopo 60 raffiche, cioè 300 ms. Da lì il collegamento trasmette al massimo 5/6 di ciò che arriva: si perde
+          circa un pacchetto su sei, il 16,7\%. Con intensità maggiore di 1 nessun buffer basta: cambia solo quando cominciano le
+          perdite.
+\end{enumerate}
+\ripasso{cap:udp}{sezione ``Sotto il trasporto: ritardi, code e perdite''}
+\end{esercizio}
+
+% ══════════════════════════════════════════════════════════════
+\section{Trasferimento affidabile}
+% ══════════════════════════════════════════════════════════════
+
+\begin{esercizio}{Un satellite e una finestra}
+Un collegamento via satellite geostazionario va a 10 Mb/s, con RTT di 540 ms. I pacchetti sono di 1000 byte e gli ACK hanno tempo di
+trasmissione trascurabile.
+\begin{enumerate}[label=(\alph*)]
+    \item Con stop-and-wait, quanto vale l'utilizzazione del mittente? E il throughput?
+    \item Si usa Selective Repeat con numeri di sequenza su 3 bit. Qual è la finestra massima? Utilizzazione e throughput?
+    \item Quanti pacchetti dovrebbero stare in volo per tenere il collegamento sempre occupato, e quanti bit servirebbero allora per il
+          numero di sequenza?
+    \item Con 3 bit e una finestra di 5, mostrare uno scenario in cui il ricevente accetta un pacchetto vecchio come nuovo.
+\end{enumerate}
+
+\svolgimento
+\begin{enumerate}[label=(\alph*)]
+    \item $L/R = 8000/10^7 = 0{,}8$ ms. $U = 0{,}8 / 540{,}8 \approx 0{,}15\%$: throughput di circa 14,8 kb/s su un collegamento da
+          10 Mb/s.
+    \item Otto valori di sequenza: la finestra può essere al più $8/2 = 4$. $U = 4 \cdot 0{,}8 / 540{,}8 \approx 0{,}59\%$, circa 59,2
+          kb/s: quattro volte meglio, ma ancora poco.
+    \item $N \cdot 0{,}8 \geq 540{,}8$, quindi $N \geq 676$ pacchetti in volo; servono almeno $2 \cdot 676 = 1352$ valori di sequenza,
+          cioè 11 bit (2048 valori).
+    \item Il mittente invia 0, 1, 2, 3, 4; arrivano tutti, e la finestra del ricevente avanza su 5, 6, 7, 0, 1. Tutti gli ACK si perdono:
+          scade il timer e il mittente ritrasmette il \textbf{vecchio} 0. Per il ricevente 0 è dentro la finestra: lo accetta come nuovo.
+          Con una finestra di 4, invece, il mittente può inviare solo 0, 1, 2, 3; la finestra del ricevente avanza su 4, 5, 6, 7, e un
+          vecchio 0 ritrasmesso cade fuori: il ricevente lo riconosce come duplicato e lo riscontra di nuovo.
+\end{enumerate}
+\ripasso{cap:rdt}{sezioni ``Le prestazioni dello stop-and-wait'' e ``Il vincolo sui numeri di sequenza''}
+\end{esercizio}
+
+% ══════════════════════════════════════════════════════════════
+\section{TCP}
+% ══════════════════════════════════════════════════════════════
+
+\begin{esercizio}{Dall'handshake alla chiusura}
+Un client apre una connessione TCP con numero di sequenza iniziale 1000; il server sceglie 5000. Il client invia una richiesta di 300
+byte insieme alla conferma dell'handshake, il server risponde con 1200 byte in un solo segmento; poi chiude prima il client, e subito
+dopo il server. Nessuna perdita, ogni segmento confermato appena arriva.
+\begin{enumerate}[label=(\alph*)]
+    \item Scrivere tutti i segmenti: chi li invia, flag, numero di sequenza, numero di riscontro, byte di dati.
+    \item Scrivere la sequenza degli stati di ciascun estremo.
+    \item Perché il client passa per TIME WAIT e il server no?
+\end{enumerate}
+
+\svolgimento
+\begin{enumerate}[label=(\alph*)]
+    \item Nove segmenti (SYN e FIN consumano un numero di sequenza, una conferma senza dati no):
+\begin{center}
+\small
+\begin{tabular}{clllll}
+\toprule
+& \textbf{Da} & \textbf{Flag} & \textbf{Seq} & \textbf{Ack} & \textbf{Dati} \\
+\midrule
+1 & client & SYN & 1000 & --- & 0 \\
+2 & server & SYN, ACK & 5000 & 1001 & 0 \\
+3 & client & ACK & 1001 & 5001 & 300 (la richiesta) \\
+4 & server & ACK & 5001 & 1301 & 1200 (la risposta) \\
+5 & client & ACK & 1301 & 6201 & 0 \\
+6 & client & FIN, ACK & 1301 & 6201 & 0 \\
+7 & server & ACK & 6201 & 1302 & 0 \\
+8 & server & FIN, ACK & 6201 & 1302 & 0 \\
+9 & client & ACK & 1302 & 6202 & 0 \\
+\bottomrule
+\end{tabular}
+\end{center}
+    \item Client: CLOSED, SYN SENT, ESTABLISHED, FIN WAIT 1, FIN WAIT 2, TIME WAIT, CLOSED. Server: LISTEN, SYN RECEIVED, ESTABLISHED,
+          CLOSE WAIT, LAST ACK, CLOSED.
+    \item Il TIME WAIT tocca a chi chiude per primo. Se la sua ultima conferma (il segmento 9) si perde, il server rimanda il FIN, e il
+          client deve essere ancora lì per confermarlo; e l'attesa lascia morire in rete i segmenti vecchi prima che la stessa quaterna
+          possa servire a una connessione nuova. Il server, che chiude per secondo, riceve l'ultima conferma e ha finito.
+\end{enumerate}
+\ripasso{cap:connessione}{sezioni ``L'apertura della connessione'', ``La chiusura della connessione'' e ``TIME WAIT''}
+\end{esercizio}
+
+\begin{esercizio}{Una conferma ambigua}
+Un mittente TCP ha EstimatedRTT $= 100$ ms e DevRTT $= 10$ ms. All'istante 0 invia un segmento; la conferma non arriva in tempo, il
+segmento viene ritrasmesso, e una conferma che lo copre arriva all'istante 200 ms.
+\begin{enumerate}[label=(\alph*)]
+    \item Quanto vale il timeout del primo invio? Quando avviene la ritrasmissione, e quanto vale il timeout dopo di essa?
+    \item Quale SampleRTT si otterrebbe misurando dalla prima trasmissione, e quale dalla seconda? Quale dei due è giusto?
+    \item Che cosa fa TCP con quella misura, e quale timeout usa per il segmento successivo, inviato a 200 ms?
+    \item Se invece non tornasse nulla per molto tempo, a quali istanti avverrebbero le prime tre ritrasmissioni?
+\end{enumerate}
+
+\svolgimento
+\begin{enumerate}[label=(\alph*)]
+    \item TimeoutInterval $= 100 + 4 \cdot 10 = 140$ ms. La ritrasmissione avviene a 140 ms, e il timeout successivo raddoppia:
+          280 ms, cioè scadrebbe a 420 ms.
+    \item 200 ms dalla prima trasmissione, 60 ms dalla seconda. Non si può sapere: la conferma porta un numero di byte, non dice a
+          quale copia risponde. Se la prima copia era arrivata e solo la sua conferma era lenta, 200 ms è giusto; se la prima si era
+          persa, è giusto 60.
+    \item Niente: per la regola di Karn un segmento ritrasmesso non si campiona mai, ed EstimatedRTT resta 100 ms. Arrivata una
+          conferma, si torna alla stima: il segmento successivo usa di nuovo 140 ms.
+    \item A 140 ms, poi a $140 + 280 = 420$ ms, poi a $420 + 560 = 980$ ms: le attese raddoppiano finché non torna qualcosa.
+\end{enumerate}
+\ripasso{cap:tcp}{sezioni ``Il timeout di ritrasmissione'' e ``La stima dell'RTT''}
+\end{esercizio}
+
+\begin{esercizio}{Fast retransmit contro timeout}
+A invia di seguito sei segmenti da 1000 byte, con numeri di sequenza 1, 1001, 2001, 3001, 4001 e 5001; il secondo si perde. L'RTT è di
+100 ms, il timeout di 1 s, i tempi di trasmissione sono trascurabili, e B conferma ogni segmento appena arriva conservando quelli fuori
+ordine.
+\begin{enumerate}[label=(\alph*)]
+    \item Quali numeri di riscontro invia B, nell'ordine?
+    \item Quando ritrasmette A grazie al fast retransmit? Quando riceve la conferma di tutti e sei i segmenti, e quale numero porta?
+    \item Quanto tempo si sarebbe perso aspettando il timeout?
+    \item Se A avesse avuto solo tre segmenti da inviare, con lo stesso secondo segmento perso, che cosa sarebbe cambiato?
+\end{enumerate}
+
+\svolgimento
+\begin{enumerate}[label=(\alph*)]
+    \item 1001 (dopo il primo segmento), poi ancora 1001 per ciascuno dei segmenti 3, 4, 5 e 6, che arrivano fuori ordine: un ACK e
+          quattro duplicati.
+    \item Al terzo duplicato, cioè quando arriva la conferma del quinto segmento: circa a 100 ms. Il segmento 1001 arriva a B a 150 ms;
+          B, che aveva conservato tutto il resto, risponde 6001, che arriva ad A a 200 ms.
+    \item Il timer, avviato a 0 sul segmento più vecchio non confermato, scade a 1 s: ritrasmissione a 1 s e conferma a 1,1 s. Il fast
+          retransmit ha fatto risparmiare circa 0,9 s.
+    \item Il terzo segmento produce un solo duplicato: non si arriva mai a tre, e A deve aspettare il timeout. È il motivo per cui una
+          perdita fra gli ultimi segmenti di un trasferimento costa più di una perdita nel mezzo.
+\end{enumerate}
+\ripasso{cap:tcp}{sezione ``Fast retransmit''}
+\end{esercizio}
+
+\begin{esercizio}{Il buffer del ricevente e la finestra}
+\begin{enumerate}[label=(\alph*)]
+    \item Il buffer di ricezione di B è di 8000 byte. B ha ricevuto fino al byte 6000 e l'applicazione ha letto fino al 2500. Quanto vale
+          rwnd? Se A ha avuto la conferma di tutto ciò che ha inviato, quanti byte può inviare ancora?
+    \item L'applicazione di B smette di leggere. Che cosa succede alla finestra e al mittente? Come scopre A, più tardi, che lo spazio si
+          è liberato, se B non ha dati da inviare?
+    \item Il campo finestra è di 16 bit. Su un percorso con RTT di 100 ms, qual è il massimo throughput che una connessione può
+          raggiungere senza l'opzione window scale?
+    \item Per riempire un percorso da 1 Gb/s con lo stesso RTT, di quanti bit va spostato il valore del campo?
+\end{enumerate}
+
+\svolgimento
+\begin{enumerate}[label=(\alph*)]
+    \item $\text{rwnd} = 8000 - (6000 - 2500) = 4500$ byte, e A può inviarne ancora 4500.
+    \item Il buffer si riempie e B annuncia $\text{rwnd} = 0$: A si ferma. A finestra zero, A continua a inviare periodicamente segmenti
+          di un byte (le sonde di finestra), e le risposte di B riportano la finestra aggiornata appena l'applicazione legge.
+    \item Al più una finestra per RTT: $65\,535 \cdot 8 / 0{,}1 \approx 5{,}24$ Mb/s, qualunque cosa valga il collegamento.
+    \item In volo devono stare $10^9 \cdot 0{,}1 / 8 = 12{,}5$ MB, circa 191 volte 65\,535: servono $2^8 = 256$, cioè uno spostamento di
+          8 bit (finestra massima circa 16,8 MB), concordato nei SYN.
+\end{enumerate}
+\ripasso{cap:congestione}{sezioni ``Il controllo di flusso'' e ``Sedici bit non bastano più''}
+\end{esercizio}
+
+\begin{esercizio}{Reno giro per giro}
+Un mittente TCP Reno parte con cwnd $= 1$ MSS e ssthresh $= 16$ MSS. Si conta cwnd all'inizio di ogni giro di trasmissione, con queste
+regole: in slow start cwnd raddoppia a ogni giro, fino a ssthresh; in congestion avoidance cresce di 1 MSS per giro; dopo tre ACK
+duplicati ssthresh $=$ cwnd$/2$ e al giro successivo cwnd $=$ ssthresh $+ 3$, poi crescita lineare (come nella figura del capitolo);
+dopo un timeout ssthresh $=$ cwnd$/2$ e cwnd $= 1$. Alla fine del giro 9 arrivano tre ACK duplicati; alla fine del giro 13 scade un
+timeout.
+\begin{enumerate}[label=(\alph*)]
+    \item Scrivere cwnd per i giri da 1 a 18.
+    \item In quali giri il mittente è in slow start, in quali in congestion avoidance?
+    \item In quale giro parte il 50º segmento?
+    \item Con MSS di 1460 byte e RTT di 50 ms, che throughput ha il mittente nei giri da 6 a 9?
+    \item Un mittente Tahoe, con gli stessi eventi, che cwnd avrebbe al giro 10?
+\end{enumerate}
+
+\svolgimento
+\begin{enumerate}[label=(\alph*)]
+    \item \begin{tabular}[t]{l*{9}{c}}
+          Giro & 1 & 2 & 3 & 4 & 5 & 6 & 7 & 8 & 9 \\
+          cwnd & 1 & 2 & 4 & 8 & 16 & 17 & 18 & 19 & 20 \\[2pt]
+          Giro & 10 & 11 & 12 & 13 & 14 & 15 & 16 & 17 & 18 \\
+          cwnd & 13 & 14 & 15 & 16 & 1 & 2 & 4 & 8 & 9
+          \end{tabular}
+
+          Dopo il giro 9: ssthresh $= 10$, cwnd $= 13$. Dopo il giro 13: ssthresh $= 8$, cwnd $= 1$.
+    \item Slow start nei giri 1--4 e 14--16; congestion avoidance nei giri 5--13 (al giro 5 cwnd ha raggiunto ssthresh) e da 17 in poi.
+    \item I segmenti inviati fino al giro 6 sono $1 + 2 + 4 + 8 + 16 + 17 = 48$: il 50º parte nel giro 7.
+    \item Da 17 a 20 segmenti ogni 50 ms: da $17 \cdot 1460 \cdot 8 / 0{,}05 \approx 3{,}97$ a $4{,}67$ Mb/s.
+    \item 1 MSS: Tahoe non ha la fast recovery, e dopo qualsiasi evento di perdita riparte da 1 (con ssthresh $= 10$).
+\end{enumerate}
+\ripasso{cap:congestione}{sezioni ``Le fasi dell'algoritmo'' e ``La macchina a stati del controllo di congestione''}
+\end{esercizio}
+
+\begin{esercizio}{Un attacco che non consuma banda}
+Un server tiene al più 256 connessioni mezze aperte, e ne libera una dopo 60 s se il terzo segmento dell'handshake non arriva. Un SYN
+occupa 60 byte sul filo.
+\begin{enumerate}[label=(\alph*)]
+    \item Quanti SYN al secondo bastano per tenere la coda sempre piena? Quanta banda servono all'attaccante?
+    \item Perché l'attaccante falsifica gli indirizzi sorgente?
+    \item Con i SYN cookie, che cosa conserva il server dopo aver risposto al SYN? Come riconosce, al terzo segmento, un client
+          legittimo?
+    \item Con i SYN cookie, che cosa resta da fare a un attaccante?
+\end{enumerate}
+
+\svolgimento
+\begin{enumerate}[label=(\alph*)]
+    \item $256/60 \approx 4{,}3$ SYN al secondo, cioè $4{,}3 \cdot 60 \cdot 8 \approx 2$ kb/s: meno di una connessione telefonica degli
+          anni Novanta. Si esaurisce una coda, non la banda.
+    \item Così i SYNACK vanno ad altri, l'attaccante non deve mai rispondere e non si fa trovare; e il server non può filtrare un
+          indirizzo, perché ogni SYN ne ha uno diverso.
+    \item Niente: il suo numero di sequenza iniziale non è casuale ma un hash dei due indirizzi, delle due porte e di un segreto. Il
+          client legittimo restituisce quel numero più uno nel campo di riscontro; il server ricalcola l'hash, confronta, e solo allora
+          crea la connessione.
+    \item Il SYN da solo non occupa più nulla: per fare danni deve completare l'handshake (con il proprio indirizzo vero, quindi
+          rintracciabile) o inviare abbastanza traffico da saturare la banda, un attacco molto più costoso.
+\end{enumerate}
+\ripasso{cap:connessione}{sezione ``Il SYN flood e i SYN cookie''}
+\end{esercizio}
