@@ -1,0 +1,203 @@
+\chapter{Altri esercizi: collegamento e fisico}
+\titolobreve{Altri esercizi: collegamento e fisico}
+
+Esercizi sulla Parte VI: framing, rilevazione e correzione degli errori, accesso multiplo, il frame Ethernet, modulazione e
+multiplexing. Le convenzioni (CRC con aritmetica modulo 2, codice di Hamming con i controlli nelle posizioni potenze di due e parità
+pari) sono quelle dei capitoli.
+
+% ══════════════════════════════════════════════════════════════
+\section{Framing ed errori}
+% ══════════════════════════════════════════════════════════════
+
+\begin{esercizio}{Un conteggio sbagliato}
+Un collegamento delimita i frame con il conteggio dei byte: il primo byte di ogni frame dice quanti byte è lungo il frame, se stesso
+compreso. Il ricevente vede il flusso
+\begin{center}
+\texttt{5 A B C D 3 E F 4 G H I 2 J}
+\end{center}
+\begin{enumerate}[label=(\alph*)]
+    \item Dividere il flusso in frame.
+    \item Un errore trasforma il secondo conteggio, 3, in 5. Come divide ora il flusso il ricevente?
+    \item Perché un solo errore fa più danni che con i byte di flag?
+\end{enumerate}
+
+\svolgimento
+\begin{enumerate}[label=(\alph*)]
+    \item Quattro frame: \texttt{A B C D}, \texttt{E F}, \texttt{G H I}, \texttt{J}.
+    \item Il primo resta giusto. Il secondo diventa \texttt{5 E F 4 G}: il ricevente consegna \texttt{E F 4 G}, e prende come conteggio
+          il byte successivo, \texttt{H}, che vale 72 in ASCII: legge un ``frame'' di 72 byte fatto dei frame che seguono, e così via.
+    \item Il conteggio sbagliato non solo rovina il proprio frame: sposta il punto in cui il ricevente cerca il conteggio successivo, e da
+          lì in poi non c'è modo di ritrovare l'inizio di un frame. Con i flag un errore rovina al più i frame vicini: il flag successivo
+          rimette le cose a posto. Per questo il conteggio da solo non si usa quasi mai.
+\end{enumerate}
+\ripasso{cap:framing}{sezione ``I metodi di framing''}
+\end{esercizio}
+
+\begin{esercizio}{Il CRC dalla parte del ricevente}
+Il generatore è $G = \texttt{1101}$ ($x^3 + x^2 + 1$).
+\begin{enumerate}[label=(\alph*)]
+    \item Calcolare i bit CRC per i dati $D = \texttt{101101}$ e scrivere il frame inviato.
+    \item Il ricevente riceve il frame con il quarto bit invertito. Che cosa calcola, e che cosa ottiene?
+    \item Il frame arriva invece con un errore che inverte i bit dal terzo al sesto secondo lo schema \texttt{1101}. Che cosa succede?
+          In generale, quali errori sfuggono a un CRC?
+\end{enumerate}
+
+\svolgimento
+\begin{enumerate}[label=(\alph*)]
+    \item Si accodano tre zeri, \texttt{101101000}, e si divide modulo 2 per \texttt{1101}: il resto è \texttt{010}. Si invia
+          \texttt{101101\,010}.
+    \item Divide tutto il frame ricevuto, \texttt{101001010}, per $G$: il resto è \texttt{011}, non nullo. Errore rilevato, il frame
+          viene scartato.
+    \item Il frame diventa \texttt{100000010}, e il resto della divisione è \texttt{000}: l'errore passa inosservato. L'errore è
+          $E(x) = x^3 G(x)$, un multiplo del generatore, e il ricevente non può distinguerlo da un frame corretto. Sfuggono esattamente
+          gli errori il cui polinomio è divisibile per $G(x)$: per questo i generatori si scelgono in modo che nessun errore probabile
+          (un bit, due bit, un numero dispari, una raffica corta) lo sia.
+\end{enumerate}
+\ripasso{cap:errori}{sezione ``Il CRC''}
+\end{esercizio}
+
+\begin{esercizio}{Hamming su quattro bit}
+Si proteggono quattro bit di dati con il codice di Hamming (7, 4): controlli nelle posizioni 1, 2, 4, dati nelle posizioni 3, 5, 6, 7,
+parità pari.
+\begin{enumerate}[label=(\alph*)]
+    \item Codificare i dati \texttt{1011}.
+    \item La parola arriva con il bit 5 invertito. Calcolare la sindrome e correggere.
+    \item La parola arriva con i bit 2 e 5 invertiti. Che cosa fa il ricevente? Che cosa dice il risultato sulla distanza di Hamming del
+          codice?
+\end{enumerate}
+
+\svolgimento
+\begin{enumerate}[label=(\alph*)]
+    \item Dati: posizione 3 $= 1$, 5 $= 0$, 6 $= 1$, 7 $= 1$. $p_1$ copre 1, 3, 5, 7: dati 1, 0, 1, due uni, $p_1 = 0$. $p_2$ copre 2, 3, 6,
+          7: dati 1, 1, 1, tre uni, $p_2 = 1$. $p_4$ copre 4, 5, 6, 7: dati 0, 1, 1, $p_4 = 0$. Parola: \texttt{0110011}.
+    \item Si riceve \texttt{0110111}. Controllo 1 (posizioni 1, 3, 5, 7: 0, 1, 1, 1): dispari, fallisce. Controllo 2 (2, 3, 6, 7: 1, 1,
+          1, 1): pari, passa. Controllo 4 (4, 5, 6, 7: 0, 1, 1, 1): fallisce. Sindrome $4 + 1 = 5$: si inverte il bit 5 e si ritrova
+          \texttt{0110011}.
+    \item Si riceve \texttt{0010111}: falliscono tutti e tre i controlli, sindrome 7. Il ricevente ``corregge'' il bit 7 e consegna una
+          parola con tre bit sbagliati. Il codice ha distanza 3: corregge un errore singolo, ma due errori portano la parola più vicino a
+          un'altra parola valida, e la correzione peggiora le cose.
+\end{enumerate}
+\ripasso{cap:errori}{sezioni ``La distanza di Hamming'' e ``I codici di Hamming''}
+\end{esercizio}
+
+% ══════════════════════════════════════════════════════════════
+\section{Accesso multiplo ed Ethernet}
+% ══════════════════════════════════════════════════════════════
+
+\begin{esercizio}{Slotted ALOHA con quattro stazioni}
+Quattro stazioni sempre pronte condividono un canale slotted ALOHA; in ogni slot ciascuna trasmette con probabilità $p = 0{,}1$, in
+modo indipendente.
+\begin{enumerate}[label=(\alph*)]
+    \item Con quale probabilità uno slot porta esattamente un frame? Con quale resta vuoto, e con quale c'è una collisione?
+    \item Con quale probabilità la stazione A trasmette con successo in un certo slot? Con quale probabilità il suo primo successo
+          arriva esattamente al terzo slot?
+    \item Quale valore di $p$ rende massima l'efficienza, e quanto vale?
+\end{enumerate}
+
+\svolgimento
+\begin{enumerate}[label=(\alph*)]
+    \item Successo: $4 \cdot 0{,}1 \cdot 0{,}9^3 \approx 0{,}292$. Vuoto: $0{,}9^4 \approx 0{,}656$. Collisione: il resto, circa
+          $0{,}052$. Due slot su tre sono sprecati perché nessuno parla.
+    \item A trasmette e le altre tre tacciono: $0{,}1 \cdot 0{,}9^3 \approx 0{,}073$. Primo successo al terzo slot: due slot senza successo
+          e poi uno con, $(1 - 0{,}073)^2 \cdot 0{,}073 \approx 0{,}063$.
+    \item $p = 1/N = 0{,}25$: $4 \cdot 0{,}25 \cdot 0{,}75^3 \approx 0{,}42$. Con poche stazioni si sta sopra il limite asintotico
+          $1/e \approx 0{,}37$, verso cui l'efficienza scende al crescere di $N$.
+\end{enumerate}
+\ripasso{cap:mac}{sezione ``Slotted ALOHA''}
+\end{esercizio}
+
+\begin{esercizio}{Quanto può essere lungo il cavo}
+Si usa la formula del corso per l'efficienza del CSMA/CD, $1/(1 + 5\,d_{\text{prop}}/d_{\text{trans}})$, con una velocità di
+propagazione di $2 \cdot 10^8$ m/s.
+\begin{enumerate}[label=(\alph*)]
+    \item Su una rete a 100 Mb/s con frame da 1500 byte, quanto può essere lungo al massimo il mezzo condiviso perché l'efficienza sia
+          almeno del 90\%?
+    \item E a 1 Gb/s, con gli stessi frame?
+    \item E a 100 Mb/s con frame da 64 byte?
+    \item Che cosa ha fatto Ethernet, di fronte a questi numeri?
+\end{enumerate}
+
+\svolgimento
+\begin{enumerate}[label=(\alph*)]
+    \item $1/(1 + 5a) \geq 0{,}9$ vuol dire $a = d_{\text{prop}}/d_{\text{trans}} \leq 1/45$. Un frame da 12\,000 bit dura 120 $\mu$s, quindi
+          $d_{\text{prop}} \leq 2{,}67\ \mu$s: circa 533 m.
+    \item Il frame dura dieci volte meno, 12 $\mu$s: circa 53 m.
+    \item 512 bit durano 5,12 $\mu$s: circa 23 m. A parità di velocità, sono i frame corti a far crollare l'efficienza.
+    \item Ha smesso di condividere il mezzo: con gli switch e i collegamenti full-duplex ogni cavo ha due soli estremi che non collidono
+          mai, e la lunghezza non dipende più dalla rilevazione delle collisioni.
+\end{enumerate}
+\ripasso{cap:mac}{sezione ``Quanto rende il CSMA/CD''}
+\end{esercizio}
+
+\begin{esercizio}{Una conferma in un frame Ethernet}
+Un segmento TCP che porta solo una conferma (header TCP e IP di 20 byte ciascuno, nessun dato) viaggia su Ethernet.
+\begin{enumerate}[label=(\alph*)]
+    \item Quanti byte di riempimento servono? Quanti byte occupa il frame sul cavo, preambolo compreso?
+    \item Quale frazione di quei byte è il datagramma IP? E per un datagramma di 1500 byte?
+    \item Il ricevente consegna a IP 46 byte. Come fa IP a sapere che gli ultimi 6 non fanno parte del datagramma?
+\end{enumerate}
+
+\svolgimento
+\begin{enumerate}[label=(\alph*)]
+    \item Il datagramma è di 40 byte, il campo dati ne vuole almeno 46: 6 byte di riempimento. Sul cavo: preambolo 8, indirizzi e tipo 14,
+          dati 46, CRC 4, in tutto 72 byte.
+    \item $40/72 \approx 56\%$. Con 1500 byte di datagramma il frame è di 1526 byte, e il datagramma ne è il 98,3\%. Nei frame piccoli
+          quasi metà dei byte sul cavo è contorno (preambolo, indirizzi, riempimento, CRC): in proporzione costano molto più di quelli
+          pieni.
+    \item Dal campo lunghezza totale dell'header IP, che vale 40: il riempimento non appartiene a nessun livello sopra Ethernet, e IP lo
+          scarta.
+\end{enumerate}
+\ripasso{cap:lan}{sezione ``Il frame Ethernet''}
+\end{esercizio}
+
+% ══════════════════════════════════════════════════════════════
+\section{Livello fisico}
+% ══════════════════════════════════════════════════════════════
+
+\begin{esercizio}{Quanti punti nella costellazione}
+Un collegamento radio ha una banda di 10 MHz e invia 10 milioni di simboli al secondo.
+\begin{enumerate}[label=(\alph*)]
+    \item Che velocità in bit ottiene con QPSK, QAM-16, QAM-64 e QAM-256?
+    \item Con un rapporto segnale/rumore di 20 dB, qual è la capacità di Shannon del canale? Quali delle quattro modulazioni sono
+          possibili, almeno in teoria?
+    \item E con 30 dB?
+    \item In una costellazione con codice di Gray il ricevente scambia un simbolo con un suo vicino. Quanti bit sbaglia?
+    \item Con il codice 4B/5B si inviano i dati \texttt{1000 0001}. Quali bit partono? Usando la tabella del capitolo, mostrare che non
+          compaiono mai più di tre 0 di seguito.
+\end{enumerate}
+
+\svolgimento
+\begin{enumerate}[label=(\alph*)]
+    \item 2, 4, 6 e 8 bit per simbolo: 20, 40, 60 e 80 Mb/s.
+    \item 20 dB sono un rapporto di 100: $C = 10^7 \log_2 101 \approx 66{,}6$ Mb/s. Fino a QAM-64 (60 Mb/s) si resta sotto il limite;
+          QAM-256 (80 Mb/s) lo supera, e nessuna codifica la renderebbe affidabile con quel rumore.
+    \item 30 dB sono un rapporto di 1000: $C \approx 99{,}7$ Mb/s, e anche QAM-256 diventa possibile. Con più rumore si usano meno punti:
+          è ciò che fa un modem quando cambia modulazione secondo il segnale.
+    \item Uno: i vicini differiscono in un solo bit, e l'errore più probabile, scambiare un punto con quello accanto, costa un bit invece
+          che fino a $\log_2 M$.
+    \item \texttt{10010\,01001}. Nella tabella nessun codice comincia con più di uno 0 e nessuno finisce con più di due: anche accostando
+          la fine di un codice all'inizio del successivo, al più tre 0 di seguito.
+\end{enumerate}
+\ripasso{cap:fisico}{sezioni ``I due tetti: Nyquist e Shannon'', ``4B/5B'' e ``I diagrammi di costellazione''}
+\end{esercizio}
+
+\begin{esercizio}{Dividere un mezzo}
+\begin{enumerate}[label=(\alph*)]
+    \item Dodici canali vocali da 4 kHz devono stare sullo stesso cavo con FDM, separati da bande di guardia di 1 kHz. Quanta banda
+          serve, e quale frazione porta voce?
+    \item La linea europea E1 intercala con TDM 32 slot da 8 bit ogni 125 $\mu$s; due slot servono alla sincronizzazione e alla
+          segnalazione, trenta portano voce. Qual è la sua velocità? Quale frazione porta voce? Confrontare con la T1 del capitolo.
+    \item Dodici utenti di una rete aziendale parlano a raffiche, ciascuno in media per il 5\% del tempo. Perché qui non conviene né
+          l'FDM né il TDM fisso?
+\end{enumerate}
+
+\svolgimento
+\begin{enumerate}[label=(\alph*)]
+    \item $12 \cdot 4 + 11 \cdot 1 = 59$ kHz (le bande di guardia stanno fra canali vicini), di cui 48 di voce: l'81\%.
+    \item $32 \cdot 8 = 256$ bit ogni 125 $\mu$s, cioè $256 \cdot 8000 = 2{,}048$ Mb/s; la voce ne usa $30 \cdot 64 = 1920$ kb/s, il 93,75\%.
+          La T1 porta 24 canali con un solo bit di trama ogni 193: il 99,5\%, ma meno canali.
+    \item Con una divisione fissa ogni utente ha la sua parte anche quando tace, cioè il 95\% del tempo: la capacità resta vuota mentre
+          chi parla potrebbe usarla. Serve il TDM statistico, cioè la commutazione di pacchetto: gli slot vanno a chi li chiede.
+\end{enumerate}
+\ripasso{cap:fisico}{sezione ``Il multiplexing''}
+\end{esercizio}

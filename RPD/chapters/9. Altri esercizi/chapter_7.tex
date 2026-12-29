@@ -1,0 +1,227 @@
+\chapter{Altri esercizi: sicurezza e privatezza}
+\titolobreve{Altri esercizi: sicurezza}
+
+Esercizi sulla Parte VII: attacchi, crittografia con numeri piccoli, integrità e firme, autenticazione, certificati, firewall e
+anonimato. Con i numeri piccoli i conti si fanno a mano: le potenze modulari conviene calcolarle per quadrati successivi.
+
+% ══════════════════════════════════════════════════════════════
+\section{Attacchi e crittografia}
+% ══════════════════════════════════════════════════════════════
+
+\begin{esercizio}{Riflettere e amplificare}
+Un attaccante dispone di 20 Mb/s in uscita e invia query DNS da 60 byte a migliaia di resolver aperti, con l'indirizzo della vittima come
+sorgente. In media una risposta è 55 volte più grande della query.
+\begin{enumerate}[label=(\alph*)]
+    \item Quanto traffico arriva alla vittima? E con NTP, che amplifica di circa 500 volte?
+    \item Perché la vittima non può semplicemente bloccare l'attaccante?
+    \item Dove si ferma questo attacco, e chi deve farlo?
+\end{enumerate}
+
+\svolgimento
+\begin{enumerate}[label=(\alph*)]
+    \item $20 \cdot 55 = 1100$ Mb/s, circa 1,1 Gb/s; con NTP $20 \cdot 500 = 10$ Gb/s. Bastano una connessione domestica e un'amplificazione
+          per saturare il collegamento di un'azienda.
+    \item Il traffico arriva da migliaia di server legittimi, non dall'attaccante: non c'è un indirizzo da bloccare, e bloccare tutti i
+          resolver taglierebbe anche il DNS della vittima. Riflessione vuol dire proprio questo.
+    \item Alla sorgente: la rete da cui parte l'attaccante dovrebbe scartare i pacchetti in uscita con un indirizzo sorgente che non le
+          appartiene (\emph{egress filtering}). Funziona solo se lo fanno tutti, ed è il motivo per cui l'attacco è ancora possibile.
+\end{enumerate}
+\ripasso{cap:cripto}{sezioni ``Gli attacchi DoS'' e ``Riflessione e amplificazione''}
+\end{esercizio}
+
+\begin{esercizio}{Lo stesso pad due volte}
+Alice cifra \texttt{SI} e, per risparmiare, anche \texttt{NO} con lo stesso pad di 16 bit, \texttt{10011010 00111100}. In ASCII
+\texttt{S} $=$ \texttt{01010011}, \texttt{I} $=$ \texttt{01001001}, \texttt{N} $=$ \texttt{01001110}, \texttt{O} $=$
+\texttt{01001111}.
+\begin{enumerate}[label=(\alph*)]
+    \item Calcolare i due cifrati $C_1$ e $C_2$.
+    \item Trudy intercetta entrambi. Che cosa ottiene facendone lo XOR, senza conoscere il pad?
+    \item Trudy indovina che il primo messaggio è \texttt{SI}. Che cosa ricava?
+\end{enumerate}
+
+\svolgimento
+\begin{enumerate}[label=(\alph*)]
+    \item $C_1 = \texttt{01010011 01001001} \oplus \texttt{10011010 00111100} = \texttt{11001001 01110101}$;\\
+          $C_2 = \texttt{01001110 01001111} \oplus \texttt{10011010 00111100} = \texttt{11010100 01110011}$.
+    \item $C_1 \oplus C_2 = \texttt{00011101 00000110}$, che è esattamente $P_1 \oplus P_2$: il pad si è annullato. Trudy non legge
+          ancora i messaggi, ma ha in mano una relazione fra due testi in chiaro, e le statistiche della lingua fanno il resto.
+    \item Facendo lo XOR di $C_1 \oplus C_2$ con \texttt{SI} ottiene \texttt{01001110 01001111}, cioè \texttt{NO}; e facendo lo XOR di
+          $C_1$ con \texttt{SI} ottiene il pad stesso, che decifra qualunque altro messaggio cifrato con lui. Un pad usato due volte non è
+          più un one-time pad.
+\end{enumerate}
+\ripasso{cap:cripto}{sezione ``Il one-time pad''}
+\end{esercizio}
+
+\begin{esercizio}{Firmare con RSA, a mano}
+RSA con $p = 7$, $q = 11$ ed $e = 7$.
+\begin{enumerate}[label=(\alph*)]
+    \item Calcolare $n$, $z$ e la chiave privata $d$. Perché $e = 7$ va bene?
+    \item Alice firma un messaggio il cui hash vale $h = 9$. Calcolare la firma.
+    \item Bob verifica la firma con la chiave pubblica di Alice. Fare il conto.
+    \item Trudy cambia il messaggio, e il nuovo hash vale 10. Perché la vecchia firma non va più bene, e perché Trudy non sa farne una
+          nuova?
+\end{enumerate}
+
+\svolgimento
+\begin{enumerate}[label=(\alph*)]
+    \item $n = 77$, $z = (p-1)(q-1) = 60$. $e = 7$ è minore di $n$ e non ha fattori comuni con 60. $d = 43$, perché $7 \cdot 43 = 301 = 5
+          \cdot 60 + 1$.
+    \item $s = 9^{43} \bmod 77$. Per quadrati: $9^2 = 81 \equiv 4$, $9^4 \equiv 16$, $9^8 = 256 \equiv 25$, $9^{16} = 625 \equiv 9$,
+          $9^{32} \equiv 4$. Con $43 = 32 + 8 + 2 + 1$: $4 \cdot 25 \cdot 4 \cdot 9 = 3600 \equiv 58$. La firma è 58.
+    \item $58^7 \bmod 77$: $58^2 = 3364 \equiv 53$, $58^4 \equiv 53^2 = 2809 \equiv 37$, e $58^7 = 58^4 \cdot 58^2 \cdot 58 \equiv 37 \cdot
+          53 \cdot 58$; $37 \cdot 53 = 1961 \equiv 36$, $36 \cdot 58 = 2088 \equiv 9$. Bob ottiene 9, l'hash del messaggio: la firma è
+          valida.
+    \item Bob calcola l'hash del messaggio cambiato, 10, e lo confronta con ciò che la firma restituisce, 9: diversi, firma rifiutata.
+          Per firmare 10 serve $10^{43} \bmod 77$, cioè la chiave privata $d$, che solo Alice possiede (con numeri veri, ricavarla da
+          $n$ ed $e$ richiede di fattorizzare $n$).
+\end{enumerate}
+\ripasso{cap:cripto}{sezione ``RSA''; e capitolo~\ref{cap:tls}, sezione ``Le firme digitali''}
+\end{esercizio}
+
+\begin{esercizio}{Diffie-Hellman con Trudy nel mezzo}
+Alice e Bob usano Diffie-Hellman con $p = 23$ e $g = 5$; Alice sceglie $S_A = 6$, Bob $S_B = 15$.
+\begin{enumerate}[label=(\alph*)]
+    \item Calcolare i valori pubblici e la chiave condivisa.
+    \item Trudy sta in mezzo: intercetta i valori pubblici e al posto di ciascuno invia il proprio, con il segreto $S_T = 3$. Quale chiave
+          calcola Alice, quale Bob, e quali Trudy?
+    \item Che cosa manca al protocollo perché l'attacco non riesca?
+\end{enumerate}
+
+\svolgimento
+\begin{enumerate}[label=(\alph*)]
+    \item $T_A = 5^6 \bmod 23 = 8$, $T_B = 5^{15} \bmod 23 = 19$. Chiave: $19^6 \bmod 23 = 8^{15} \bmod 23 = 2$.
+    \item Trudy invia a entrambi $T_T = 5^3 \bmod 23 = 10$. Alice calcola $10^6 \bmod 23 = 6$, e Trudy la stessa chiave come $8^3 \bmod 23 =
+          6$; Bob calcola $10^{15} \bmod 23 = 5$, e Trudy come $19^3 \bmod 23 = 5$. Alice e Bob credono di condividere una chiave; in realtà
+          ciascuno ne condivide una con Trudy, che decifra, legge e cifra di nuovo tutto ciò che passa.
+    \item L'autenticazione dei valori pubblici: se Alice e Bob firmano $T_A$ e $T_B$ con chiavi garantite da un certificato, Trudy non può
+          sostituirli senza che la firma fallisca. Diffie-Hellman da solo protegge da chi ascolta, non da chi sta in mezzo.
+\end{enumerate}
+\ripasso{cap:cripto}{sezione ``Lo scambio delle chiavi Diffie-Hellman''}
+\end{esercizio}
+
+% ══════════════════════════════════════════════════════════════
+\section{Integrità e autenticazione}
+% ══════════════════════════════════════════════════════════════
+
+\begin{esercizio}{Un hash non basta}
+Alice invia a Bob \emph{versa 100 euro a Carlo} insieme a un valore di controllo. Trudy può intercettare e sostituire i messaggi.
+\begin{enumerate}[label=(\alph*)]
+    \item Il valore di controllo è il checksum di Internet del messaggio. Come lo inganna Trudy?
+    \item È invece $H(m)$, con $H$ una funzione hash crittografica nota a tutti. Che cosa fa Trudy?
+    \item È $H(m \,\|\, s)$, con $s$ un segreto che solo Alice e Bob conoscono. Che cosa può fare ancora Trudy, e che cosa no?
+\end{enumerate}
+
+\svolgimento
+\begin{enumerate}[label=(\alph*)]
+    \item Il checksum è una somma: Trudy modifica il messaggio e lo compensa (per esempio scambiando due parole da 16 bit, o cambiando due
+          caratteri in versi opposti), e il checksum resta lo stesso. Rileva gli errori del canale, non un avversario.
+    \item Sostituisce il messaggio con \emph{versa 900 euro a Trudy} e calcola lei stessa il nuovo $H$: la funzione è pubblica, e Bob
+          trova un valore corretto.
+    \item Senza $s$ non può calcolare il valore giusto per un messaggio diverso: il MAC protegge l'integrità e dice che il messaggio viene
+          da chi conosce $s$. Può però ancora \textbf{ripetere} un messaggio vecchio e valido (lo stesso versamento due volte): contro la
+          ripetizione servono numeri di sequenza o nonce.
+\end{enumerate}
+\ripasso{cap:cripto}{sezione ``L'integrità dei messaggi''}
+\end{esercizio}
+
+\begin{esercizio}{Che cosa basta a Trudy}
+Per ciascun protocollo con cui Alice si autentica presso Bob, dire quale di queste capacità basta a Trudy per spacciarsi per Alice:
+(i) solo inviare messaggi; (ii) inviare datagrammi con un indirizzo sorgente falso; (iii) ascoltare il traffico e ripeterlo più tardi.
+\begin{enumerate}[label=(\arabic*)]
+    \item Alice dice \emph{sono Alice}.
+    \item Alice dice \emph{sono Alice}, da un datagramma con l'indirizzo IP di Alice.
+    \item Alice invia \emph{sono Alice} e la propria password, in chiaro.
+    \item Alice invia \emph{sono Alice} e la password cifrata con una chiave condivisa con Bob.
+    \item Bob invia un nonce $R$, e Alice lo restituisce cifrato con la chiave condivisa.
+\end{enumerate}
+
+\svolgimento
+(1) Basta (i): chiunque può scrivere quella frase. (2) Basta (ii): l'indirizzo sorgente lo scrive il mittente. (3) Basta (iii): chi
+ascolta legge la password e la riusa. (4) Basta ancora (iii): Trudy non sa decifrare la password, ma non ne ha bisogno, le basta
+\textbf{ripetere} il messaggio cifrato registrato (attacco a ripetizione). (5) Nessuna delle tre: il nonce è nuovo a ogni esecuzione, e
+una risposta registrata vale solo per il nonce di allora. Resta l'attenzione al protocollo nei due versi, dove Trudy può far rispondere
+un estremo alla propria domanda.
+\ripasso{cap:tls}{sezioni ``Tentativi progressivi di autenticazione'' e ``La soluzione: il nonce''}
+\end{esercizio}
+
+\begin{esercizio}{Una catena di certificati}
+Il browser di Bob si collega a \texttt{banca.it} e riceve due certificati: quello di \texttt{banca.it}, firmato dalla CA intermedia X, e
+quello di X, firmato dalla CA radice R, che è nell'elenco preinstallato nel browser.
+\begin{enumerate}[label=(\alph*)]
+    \item Che cosa controlla il browser, e in quale ordine?
+    \item Trudy, in mezzo, presenta un certificato per \texttt{banca.it} firmato da una CA creata da lei. Che cosa succede?
+    \item La chiave privata di X viene rubata. Che cosa può fare chi la possiede?
+    \item Un certificato valido prova che si sta parlando con la banca?
+\end{enumerate}
+
+\svolgimento
+\begin{enumerate}[label=(\alph*)]
+    \item Che il nome nel certificato sia \texttt{banca.it}; che la firma del certificato della banca si verifichi con la chiave pubblica
+          di X (presa dal certificato di X); che la firma del certificato di X si verifichi con la chiave pubblica di R, già presente nel
+          browser; che nessuno sia scaduto. Poi, nell'handshake, che il server possieda davvero la chiave privata del certificato.
+    \item La catena non arriva a una radice fidata: il browser rifiuta il certificato o mostra un avviso. Se l'utente lo accetta lo
+          stesso, Trudy diventa l'uomo nel mezzo.
+    \item Firmare certificati validi per \emph{qualunque} nome, che tutti i browser accetteranno finché X non viene revocata: una catena è
+          solida quanto la CA meno attenta che il browser accetta.
+    \item Prova che la chiave appartiene al nome scritto nel certificato. Che \texttt{banca.it} sia davvero la banca, e non un nome simile,
+          lo deve controllare chi lo digita.
+\end{enumerate}
+\ripasso{cap:tls}{sezione ``Le firme digitali'', in particolare ``I certificati, e chi firma il firmatario''}
+\end{esercizio}
+
+% ══════════════════════════════════════════════════════════════
+\section{Firewall e anonimato}
+% ══════════════════════════════════════════════════════════════
+
+\begin{esercizio}{Una lista di controllo e il suo limite}
+La rete interna è \texttt{222.22.0.0/16}. Si vuole un filtro di pacchetti \emph{stateless} che permetta agli host interni di navigare su
+HTTPS (porta 443) e di usare il resolver esterno \texttt{8.8.8.8}, permetta a chiunque di consegnare posta al server
+\texttt{222.22.0.25} (porta 25), e blocchi tutto il resto.
+\begin{enumerate}[label=(\alph*)]
+    \item Scrivere la lista, nel formato del corso: azione, IP sorgente, IP destinazione, protocollo, porte, flag.
+    \item Un host esterno invia a \texttt{222.22.3.4}, porta 5000, un segmento TCP dalla porta 443 con il bit ACK acceso, senza che ci
+          sia alcuna connessione. Passa? Che cosa ci guadagna l'attaccante?
+    \item Che cosa cambia con un filtro stateful?
+\end{enumerate}
+
+\svolgimento
+\begin{enumerate}[label=(\alph*)]
+    \item \begin{tabular}[t]{lllllll}
+          \toprule
+          \textbf{Azione} & \textbf{Sorgente} & \textbf{Destinazione} & \textbf{Prot.} & \textbf{Porta s.} & \textbf{Porta d.} &
+          \textbf{Flag} \\
+          \midrule
+          allow & 222.22/16 & esterno & TCP & $>$ 1023 & 443 & qualsiasi \\
+          allow & esterno & 222.22/16 & TCP & 443 & $>$ 1023 & ACK \\
+          allow & 222.22/16 & 8.8.8.8 & UDP & $>$ 1023 & 53 & --- \\
+          allow & 8.8.8.8 & 222.22/16 & UDP & 53 & $>$ 1023 & --- \\
+          allow & esterno & 222.22.0.25 & TCP & $>$ 1023 & 25 & qualsiasi \\
+          allow & 222.22.0.25 & esterno & TCP & 25 & $>$ 1023 & ACK \\
+          deny & tutto & tutto & tutto & tutto & tutto & tutto \\
+          \bottomrule
+          \end{tabular}
+    \item Passa: corrisponde alla seconda riga, che guarda solo porte e flag. Il filtro non sa che quella connessione non esiste.
+          L'attaccante può sondare la rete interna (gli host vivi rispondono con un reset) e far arrivare pacchetti dove il filtro
+          pensava di aver chiuso tutto. Il bit ACK serviva a escludere le aperture dall'esterno, non a riconoscere le risposte vere.
+    \item Il filtro tiene una tabella delle connessioni aperte dall'interno: un segmento con ACK in entrata passa solo se appartiene a una
+          di esse (stessa quaterna). Il segmento di (b) viene scartato.
+\end{enumerate}
+\ripasso{cap:tls}{sezioni ``Le access control list'', ``Il limite: il filtraggio è stateless'' e ``Il filtraggio stateful''}
+\end{esercizio}
+
+\begin{esercizio}{Chi vede che cosa}
+Alice apre \texttt{https://esempio.org} in tre modi: (1) direttamente; (2) attraverso una VPN commerciale; (3) con Tor, circuito di tre
+relay. Per ciascun caso, chi conosce l'indirizzo IP di Alice, chi sa che il sito è \texttt{esempio.org}, e chi può leggere il contenuto
+delle pagine: l'ISP di Alice, il fornitore della VPN (o i relay di Tor), il sito?
+
+\svolgimento
+(1) L'ISP conosce l'indirizzo di Alice e vede il nome del sito (dalle query DNS e dal nome che TLS lascia in chiaro), non il contenuto;
+il sito conosce indirizzo e contenuto. (2) L'ISP vede solo che Alice parla con la VPN, cifrato; il fornitore della VPN conosce
+l'indirizzo di Alice e vede il sito, come prima l'ISP; il sito vede l'indirizzo della VPN. La fiducia si è spostata dall'ISP al
+fornitore, che è un uomo nel mezzo scelto da Alice. (3) L'ISP vede che Alice usa Tor; il relay d'ingresso conosce l'indirizzo di Alice
+ma non il sito; quello d'uscita vede il sito ma non Alice; quello di mezzo nessuno dei due; il sito vede l'indirizzo del relay d'uscita.
+In tutti e tre i casi il contenuto lo leggono solo Alice e il sito, grazie a TLS; e in nessuno il sito ignora ciò che Alice gli dice di
+sé (un login, un cookie).
+\ripasso{cap:anonimato}{sezioni ``Che cosa lascia trapelare ogni livello'', ``Un hop: il proxy anonimizzante e la VPN'' e ``Tor: un
+circuito di tre relay''}
+\end{esercizio}

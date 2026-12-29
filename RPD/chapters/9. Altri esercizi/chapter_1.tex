@@ -1,0 +1,209 @@
+\chapter{Altri esercizi: reti e strati}
+\titolobreve{Altri esercizi: fondamenti}
+% nomi di dominio e indirizzi in \texttt non si spezzano: un po' di elasticità in più nelle righe, per tutta la Parte IX
+\emergencystretch=3em
+
+Questo capitolo e i sei successivi raccolgono \textbf{esercizi nuovi}, uno per ciascuna delle parti I--VII della dispensa.
+\textbf{Non vengono dalle slide}: sono scritti per allenarsi dopo le esercitazioni E1--E4 della Parte VIII, sugli stessi argomenti e
+con domande del tipo che chiede l'esame, senza ripetere quelle delle esercitazioni. Ogni svolgimento finisce con il capitolo da
+ripassare (il numero è un collegamento). I conti sono stati rifatti con un programma, e i frammenti di codice C della parte di
+programmazione sono stati compilati ed eseguiti: dove un risultato dipende dall'ordine in cui il sistema esegue i processi o i
+thread, lo svolgimento lo dice.
+
+Come per le esercitazioni, conviene provarci prima di leggere lo svolgimento: un numero trovato da soli e poi confrontato vale più di
+dieci svolgimenti letti.
+
+% ══════════════════════════════════════════════════════════════
+\section{Velocità, pacchetti e circuiti}
+% ══════════════════════════════════════════════════════════════
+
+\begin{esercizio}{Byte, bit e collo di bottiglia}
+Un file di 1,5 GB si scarica su una linea venduta come 100 Mb/s.
+\begin{enumerate}[label=(\alph*)]
+    \item Nel caso migliore, quanto dura il download? Attenzione a byte e bit.
+    \item Il sistema operativo intende 1,5 GB come $1{,}5 \cdot 2^{30}$ byte. Di quanto cambia il tempo?
+    \item Il percorso è fatto di tre collegamenti: il Wi-Fi di casa a 300 Mb/s, la linea a 100 Mb/s e il collegamento del server a
+          1 Gb/s. Quale dei tre decide il tempo? E se il collegamento del server fosse diviso in parti uguali fra 20 download
+          contemporanei?
+\end{enumerate}
+
+\svolgimento
+\begin{enumerate}[label=(\alph*)]
+    \item Il file è di $1{,}5 \cdot 10^9 \cdot 8 = 1{,}2 \cdot 10^{10}$ bit, la linea porta $10^8$ bit al secondo: $120$ s. I prefissi
+          delle velocità sono sempre decimali (1 Mb/s $= 10^6$ b/s), e la ``b'' minuscola è il bit.
+    \item $1{,}5 \cdot 2^{30} \cdot 8 = 12\,884\,901\,888$ bit: $128{,}8$ s, il 7,4\% in più. Lo stesso file sembra più grande o più
+          piccolo secondo chi lo misura; la linea no.
+    \item Il throughput è limitato dal collegamento più lento del cammino, il \textbf{collo di bottiglia}: la linea da 100 Mb/s, e il
+          tempo resta di 120 s; il Wi-Fi e il server più veloci non servono a nulla. Se i 20 download si dividono 1 Gb/s, a ciascuno
+          toccano 50 Mb/s: il collo di bottiglia diventa il server, e il download dura 240 s. Il collo di bottiglia non è una
+          proprietà dei cavi ma anche del traffico che li condivide.
+\end{enumerate}
+\ripasso{cap:reti}{sezione ``Rate, banda e throughput''}
+\end{esercizio}
+
+\begin{esercizio}{Store-and-forward con più pacchetti}
+Un messaggio di 15\,000 byte va da A a B attraverso due router, quindi su tre collegamenti, tutti da 2 Mb/s. Si trascurano
+propagazione, elaborazione e code.
+\begin{enumerate}[label=(\alph*)]
+    \item Il messaggio viaggia come un unico pacchetto, con header trascurabile. Quanto impiega ad arrivare tutto a B?
+    \item Ora viene diviso in 10 pacchetti da 1500 byte, inviati uno dietro l'altro. Quando arriva a B il primo pacchetto? E l'ultimo?
+    \item Generalizzare: $P$ pacchetti di $L$ bit su $N$ collegamenti di rate $R$.
+    \item Ogni pacchetto porta in realtà un header di 40 byte. Il numero di pacchetti che rende minimo il tempo è 1, 10, o un altro?
+          Perché non conviene dividere all'infinito?
+\end{enumerate}
+
+\svolgimento
+\begin{enumerate}[label=(\alph*)]
+    \item $L = 120\,000$ bit, e ogni router deve ricevere tutto il pacchetto prima di inoltrarlo: $3 \cdot L/R = 3 \cdot 120\,000 / (2
+          \cdot 10^6) = 180$ ms.
+    \item Un pacchetto da 12\,000 bit dura 6 ms su ogni collegamento. Il primo arriva dopo $3 \cdot 6 = 18$ ms. Mentre il primo
+          attraversa il secondo collegamento, il secondo pacchetto attraversa il primo: i collegamenti lavorano in parallelo, come una
+          catena di montaggio, e da lì in poi arriva un pacchetto ogni 6 ms. L'ultimo arriva a $18 + 9 \cdot 6 = 72$ ms.
+    \item $(N + P - 1) \cdot L/R$: $N$ trasmissioni per il primo pacchetto, più una per ciascuno dei $P - 1$ che lo seguono.
+    \item Con l'header, $T(P) = (P + 2)\,(120\,000/P + 320)/R$. Con $P = 1$ vale 180,5 ms, con $P = 10$ 73,9 ms. Il minimo è vicino a
+          $P = 27$ (pacchetti da circa 556 byte di dati): 69,1 ms, e fra 25 e 30 pacchetti non cambia quasi nulla. Oltre, il tempo
+          risale: con 120 pacchetti si torna a 80,5 ms, perché ogni pacchetto in più porta un altro header, e i byte di header
+          crescono mentre il guadagno del parallelismo si esaurisce.
+\end{enumerate}
+\ripasso{cap:reti}{sezione ``Pacchetti e store-and-forward''}
+\end{esercizio}
+
+\begin{esercizio}{Un file su un circuito}
+Una rete a commutazione di circuito usa TDM con 24 slot per trama su collegamenti da 1,536 Mb/s. Prima di trasmettere serve stabilire
+il circuito, e questo richiede 500 ms.
+\begin{enumerate}[label=(\alph*)]
+    \item Quanto impiega l'invio di un file di 640\,000 bit, dalla richiesta del circuito all'ultimo bit?
+    \item Cambierebbe qualcosa se la rete usasse FDM con 24 bande uguali?
+    \item Il file è l'unico traffico in quel momento. Quale frazione della capacità del collegamento resta inutilizzata durante il
+          trasferimento? Quanto durerebbe l'invio se il file potesse usare tutto il collegamento, come in una rete a pacchetti scarica?
+\end{enumerate}
+
+\svolgimento
+\begin{enumerate}[label=(\alph*)]
+    \item Ogni circuito ha uno slot su 24: $1{,}536 \cdot 10^6 / 24 = 64$ kb/s. Il file richiede $640\,000 / 64\,000 = 10$ s, più il
+          mezzo secondo per stabilire il circuito: 10,5 s.
+    \item No: con FDM il circuito ha sempre una banda di frequenze sua invece di uno slot di tempo, ma la velocità è la stessa,
+          64 kb/s.
+    \item I 23 slot degli altri circuiti restano vuoti anche se nessuno li usa: il 95,8\% della capacità è sprecata. Con tutto il
+          collegamento il file passerebbe in $640\,000 / 1{,}536 \cdot 10^6 \approx 0{,}42$ s, e senza tempo di setup. È il prezzo
+          della garanzia: il circuito riserva la banda anche quando non serve.
+\end{enumerate}
+\ripasso{cap:reti}{sezione ``Commutazione di circuito e commutazione di pacchetto''}
+\end{esercizio}
+
+\begin{esercizio}{La voce a pacchetti}
+L'host A trasforma la voce in un flusso di bit a 64 kb/s e la invia a B in pacchetti da 56 byte, su un collegamento da 2 Mb/s con un
+ritardo di propagazione di 10 ms. Appena riceve un pacchetto intero, B lo trasforma di nuovo in suono.
+\begin{enumerate}[label=(\alph*)]
+    \item Quanto passa da quando A produce il primo bit di un pacchetto a quando B lo riproduce? Quale componente pesa di più?
+    \item Ogni pacchetto porta in realtà 40 byte di header. Confrontare pacchetti da 56 e da 28 byte di voce: ritardo per riempire il
+          pacchetto, frazione del collegamento occupata da header, velocità effettiva sul filo.
+\end{enumerate}
+
+\svolgimento
+\begin{enumerate}[label=(\alph*)]
+    \item Prima di inviare, A deve \textbf{riempire} il pacchetto: $448$ bit a 64 kb/s sono 7 ms. Poi la trasmissione,
+          $448 / (2 \cdot 10^6) = 0{,}224$ ms, e la propagazione, 10 ms: in tutto 17,224 ms. Pesano la propagazione e il riempimento; il
+          tempo di trasmissione, su un collegamento veloce, è trascurabile.
+    \item Con 56 byte di voce: 7 ms di riempimento, header il $40/96 = 41{,}7$\% del pacchetto, e sul filo $64 \cdot 96/56 = 109{,}7$
+          kb/s. Con 28 byte: 3,5 ms, header il $40/68 = 58{,}8$\%, e 155,4 kb/s. Pacchetti più piccoli riducono il ritardo ma sprecano
+          più banda in header: per la voce, dove il ritardo conta, si accetta lo spreco.
+\end{enumerate}
+\ripasso{cap:reti}{sezioni ``Rate, banda e throughput'' e ``Pacchetti e store-and-forward''}
+\end{esercizio}
+
+% ══════════════════════════════════════════════════════════════
+\section{Servizi e strati}
+% ══════════════════════════════════════════════════════════════
+
+\begin{esercizio}{Sei servizi, sei applicazioni}
+Per ciascuna di queste comunicazioni, quale dei sei tipi di servizio visti nel corso è il più adatto?
+\begin{enumerate}[label=(\arabic*)]
+    \item Il backup notturno di un disco da 10 GB.
+    \item Una telefonata su Internet.
+    \item Chiedere a un server l'indirizzo che corrisponde a un nome.
+    \item Un messaggio di chat che deve mostrare la spunta di consegna.
+    \item Le pagine di un manuale, inviate una per una, nell'ordine, senza perderne nessuna.
+    \item Una pubblicità inviata a migliaia di indirizzi, senza preoccuparsi di chi la riceve.
+\end{enumerate}
+Che differenza c'è fra il servizio scelto per (1) e quello scelto per (5)? Quali dei sei si possono costruire sopra un servizio a
+datagram inaffidabile come IP?
+
+\svolgimento
+(1) \textbf{Flusso di byte affidabile}: conta che arrivino tutti i byte, nell'ordine; dove cadono i confini non interessa. (2)
+\textbf{Connessione inaffidabile}: un flusso continuo, ma un pezzo perso è meglio di un pezzo che arriva in ritardo. (3)
+\textbf{Richiesta-risposta}: una domanda e una risposta, senza aprire una connessione. (4) \textbf{Datagram con conferma}: un messaggio
+isolato, ma il mittente vuole sapere che è arrivato. (5) \textbf{Flusso di messaggi affidabile}. (6) \textbf{Datagram inaffidabile}.
+
+Il flusso di messaggi conserva i \textbf{confini}: il destinatario riceve le pagine una per una, come sono state inviate. Il flusso di
+byte no: chi riceve il backup vede una sequenza di byte, e se servono dei confini deve metterli l'applicazione. Tutti e sei si possono
+costruire sopra un datagram inaffidabile: i servizi affidabili aggiungono numeri di sequenza, conferme e ritrasmissioni, come fa TCP
+sopra IP.
+\ripasso{cap:strati}{sezioni ``Servizi con e senza connessione'' e ``Sei tipi di servizio''}
+\end{esercizio}
+
+\begin{esercizio}{Le primitive, passo per passo}
+Un client chiede l'ora a un server usando le sei primitive di un servizio orientato alla connessione: \texttt{LISTEN},
+\texttt{CONNECT}, \texttt{ACCEPT}, \texttt{RECEIVE}, \texttt{SEND}, \texttt{DISCONNECT}.
+\begin{enumerate}[label=(\alph*)]
+    \item Scrivere, nell'ordine, le primitive chiamate da ciascuno e i pacchetti che passano fra i due.
+    \item Quanti pacchetti servono per una richiesta? E per dieci richieste sulla stessa connessione? E per dieci richieste aprendo
+          ogni volta una connessione nuova?
+    \item Quanti ne servirebbero con un servizio richiesta-risposta senza connessione?
+    \item Il server chiama \texttt{RECEIVE} prima che la richiesta arrivi. Che cosa succede?
+\end{enumerate}
+
+\svolgimento
+\begin{enumerate}[label=(\alph*)]
+    \item Server: \texttt{LISTEN}. Client: \texttt{CONNECT}, che invia la richiesta di connessione (1). Server: \texttt{ACCEPT}, che
+          risponde che la connessione è accettata (2). Client: \texttt{SEND} della richiesta (3), ricevuta dalla \texttt{RECEIVE} del
+          server. Server: \texttt{SEND} della risposta (4), ricevuta dalla \texttt{RECEIVE} del client. Client: \texttt{DISCONNECT} (5);
+          server: \texttt{DISCONNECT}, che conferma il rilascio (6).
+    \item Sei per una richiesta: due per aprire, due di dati, due per chiudere. Per dieci richieste sulla stessa connessione $2 + 20 + 2
+          = 24$; aprendo ogni volta una connessione nuova $10 \cdot 6 = 60$. Aprire e chiudere costa quattro pacchetti: conviene farlo
+          una volta sola (è la stessa idea delle connessioni persistenti di HTTP).
+    \item Due: la richiesta e la risposta.
+    \item Niente di male: \texttt{RECEIVE} è bloccante, il server si ferma finché la richiesta non arriva. È il motivo per cui un
+          server che serve un client alla volta deve stare attento a chi non scrive mai.
+\end{enumerate}
+\ripasso{cap:strati}{sezione ``Le primitive di servizio''}
+\end{esercizio}
+
+\begin{esercizio}{Quale strato?}
+A quale strato del modello OSI appartiene ciascuna di queste funzioni?
+\begin{enumerate}[label=(\arabic*)]
+    \item Decidere per quale strada mandare un pacchetto verso una rete lontana.
+    \item Delimitare i blocchi di bit su un cavo e accorgersi se uno è arrivato danneggiato su quel cavo.
+    \item Tradurre i dati da una codifica dei caratteri a un'altra, e comprimerli.
+    \item Consegnare i dati al programma giusto sull'host di destinazione.
+    \item Far riprendere un lungo scambio, interrotto da una caduta, dall'ultimo punto di sincronizzazione.
+    \item Stabilire con quale livello di tensione si rappresenta un 1.
+    \item Il protocollo con cui un browser chiede una pagina.
+\end{enumerate}
+Nella pila a cinque strati usata nel corso, dove finiscono le funzioni (3) e (5)?
+
+\svolgimento
+(1) Rete, (2) collegamento, (3) presentazione, (4) trasporto, (5) sessione, (6) fisico, (7) applicazione. Nella pila a cinque strati
+sessione e presentazione non esistono: i loro compiti, quando servono, li svolgono le applicazioni stesse (una libreria che comprime o
+cifra, un programma che riprende un download da dove si era fermato), e lo strato applicativo corrisponde agli strati OSI 5, 6 e 7.
+\ripasso{cap:strati}{sezioni ``I sette strati, uno per uno'' e ``I cinque strati usati nel resto del corso''}
+\end{esercizio}
+
+\begin{esercizio}{Incapsulamento con un limite}
+Un'applicazione consegna a TCP un messaggio di 4000 byte, che viaggia su IPv4 ed Ethernet. Gli header TCP e IP sono di 20 byte
+ciascuno, Ethernet aggiunge 14 byte davanti e 4 in fondo, e un frame Ethernet porta al massimo 1500 byte.
+\begin{enumerate}[label=(\alph*)]
+    \item Quanto valgono qui la MTU e la MSS, e che relazione le lega?
+    \item Quanti frame servono, e quanti byte di dati applicativi porta ciascuno?
+    \item Quanti byte escono dalla scheda di rete in tutto, preambolo escluso? Quale frazione sono dati dell'applicazione?
+\end{enumerate}
+
+\svolgimento
+\begin{enumerate}[label=(\alph*)]
+    \item MTU $= 1500$ byte, il massimo che un frame può portare; MSS $=$ MTU $- 40 = 1460$ byte, i dati che stanno in un segmento
+          quando gli si aggiungono gli header TCP e IP.
+    \item Tre: 1460, 1460 e 1080 byte di dati. L'applicazione non sa dove cadono i tagli: ha consegnato un messaggio, TCP lo ha diviso.
+    \item Ogni frame aggiunge $20 + 20 + 14 + 4 = 58$ byte: $1518 + 1518 + 1138 = 4174$ byte, di cui 4000 dell'applicazione, il 95,8\%.
+\end{enumerate}
+\ripasso{cap:strati}{sezione ``Incapsulamento e decapsulamento''; e capitolo~\ref{cap:tcp}, sezione ``La Maximum Segment Size (MSS)''}
+\end{esercizio}

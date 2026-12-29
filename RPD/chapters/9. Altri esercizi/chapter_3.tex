@@ -1,0 +1,379 @@
+\chapter{Altri esercizi: programmazione di rete}
+\titolobreve{Altri esercizi: programmazione}
+
+Esercizi sulla Parte III. I frammenti di codice sono stati compilati con \texttt{gcc} ed eseguiti su Linux; dove il risultato dipende
+dall'ordine in cui il sistema esegue processi e thread, lo svolgimento riporta che cosa è successo in più esecuzioni. Gli
+\texttt{\#include} sono omessi.
+
+% ══════════════════════════════════════════════════════════════
+\section{Indirizzi e ordine dei byte}
+% ══════════════════════════════════════════════════════════════
+
+\begin{esercizio}{Un indirizzo in memoria}
+Su una macchina x86 (little-endian):
+\begin{lstlisting}[language={[POSIX]C}]
+struct sockaddr_in s;
+inet_pton(AF_INET, "192.168.1.10", &s.sin_addr);
+s.sin_port = htons(8080);
+printf("%x\n", s.sin_addr.s_addr);
+printf("%d %d\n", s.sin_port, ntohs(s.sin_port));
+\end{lstlisting}
+\begin{enumerate}[label=(\alph*)]
+    \item Quali quattro byte scrive \texttt{inet\_pton}, nell'ordine in memoria? Che cosa stampa il primo \texttt{printf}? E su una
+          macchina big-endian?
+    \item Quali due byte contiene \texttt{sin\_port}? Che cosa stampa il secondo \texttt{printf}?
+    \item Un programmatore scrive \texttt{s.sin\_port = 8080;} senza \texttt{htons} e fa \texttt{bind}. Su quale porta ascolta davvero
+          il server, su x86?
+\end{enumerate}
+
+\svolgimento
+\begin{enumerate}[label=(\alph*)]
+    \item \texttt{c0 a8 01 0a}: l'indirizzo è già in ordine di rete, il byte più significativo (192) per primo. Letti come intero da una
+          macchina little-endian, quei byte valgono \texttt{0x0a01a8c0}: il programma stampa \texttt{a01a8c0}. Su una macchina
+          big-endian stamperebbe \texttt{c0a8010a}. I byte sono gli stessi: cambia solo come la CPU li legge come numero.
+    \item $8080 = \texttt{0x1F90}$, e \texttt{htons} lo mette in ordine di rete: \texttt{1f 90}. Letto senza \texttt{ntohs} su x86 vale
+          \texttt{0x901F}: stampa \texttt{36895 8080}.
+    \item In memoria finiscono i byte \texttt{90 1f}, che il kernel legge in ordine di rete: porta \texttt{0x901F} $= 36\,895$. Il server
+          parte senza errori, ma su una porta che nessun client conosce; su una macchina big-endian lo stesso codice funzionerebbe per
+          caso.
+\end{enumerate}
+\ripasso{cap:indirizzi}{sezione ``L'ordine dei byte''}
+\end{esercizio}
+
+% ══════════════════════════════════════════════════════════════
+\section{Processi}
+% ══════════════════════════════════════════════════════════════
+
+\begin{esercizio}{Quanti processi}
+Ogni processo, alla fine, stampa una riga e aspetta i propri figli.
+\begin{lstlisting}[language={[POSIX]C}]
+/* (a) */  fork() && fork() || fork();
+/* (b) */  for (i = 0; i < 3; i++) if (fork() == 0) break;
+/* (c) */  for (i = 0; i < 3; i++) fork();
+\end{lstlisting}
+Per ciascun frammento, quanti processi esistono alla fine, contando il primo? Disegnare l'albero di (a). In (b), che valore di
+\texttt{i} stampa ciascun processo, e a che cosa serve quel \texttt{break} in un server?
+
+\svolgimento
+(a) \textbf{Cinque}. Il primo processo P esegue la prima \texttt{fork}: nel figlio C1 vale 0, l'\texttt{\&\&} si ferma e resta da
+valutare l'\texttt{||}, quindi C1 fa la terza \texttt{fork} e crea C1a. In P la prima \texttt{fork} vale il pid di C1, si esegue la
+seconda: in P vale il pid del nuovo figlio C2 e l'espressione è vera, nessuna terza \texttt{fork}; in C2 vale 0, quindi C2 esegue la
+terza e crea C2a. Albero: P con figli C1 e C2, C1 con figlio C1a, C2 con figlio C2a. Eseguito: cinque righe, con esattamente questi
+legami di parentela.
+
+(b) \textbf{Quattro}: solo il genitore continua il ciclo, ogni figlio esce subito con il \texttt{break}. I figli stampano 0, 1 e 2, il
+genitore 3. È lo schema per creare \emph{esattamente} $n$ figli, per esempio un server che ne prepara in anticipo $n$ che chiamano
+\texttt{accept}. (c) \textbf{Otto}: ogni processo esistente raddoppia a ogni giro, $2^3$.
+\ripasso{cap:processi}{sezione ``fork: una chiamata, due ritorni''}
+\end{esercizio}
+
+\begin{esercizio}{Un figlio che diventa un altro programma}
+\begin{lstlisting}[language={[POSIX]C}]
+printf("prima della fork\n");
+pid_t p = fork();
+if (p == 0) {
+    execlp(prog, prog, "sono il figlio", (char *) NULL);
+    printf("exec fallita\n");
+    _exit(127);
+}
+int st;
+waitpid(p, &st, 0);
+printf("figlio uscito con %d\n", WEXITSTATUS(st));
+\end{lstlisting}
+\begin{enumerate}[label=(\alph*)]
+    \item Che cosa stampa, lanciato da un terminale, con \texttt{prog} uguale a \texttt{"echo"}? E con \texttt{"ehco"}?
+    \item Perché dopo \texttt{execlp} c'è una \texttt{\_exit} e non un semplice proseguimento?
+    \item Il processo che chiama \texttt{exec} è un server con il socket di ascolto aperto sulla porta 8080. Che cosa ne eredita il
+          programma lanciato, e che cosa succede se il server termina mentre quel programma è ancora in esecuzione?
+\end{enumerate}
+
+\svolgimento
+\begin{enumerate}[label=(\alph*)]
+    \item Con \texttt{echo}: \texttt{prima della fork}, \texttt{sono il figlio}, \texttt{figlio uscito con 0}. Con \texttt{ehco}
+          l'\texttt{execlp} fallisce e ritorna: \texttt{prima della fork}, \texttt{exec fallita}, \texttt{figlio uscito con 127}.
+          Entrambe le esecuzioni sono state provate.
+    \item Una \texttt{exec} riuscita non ritorna mai: il codice dopo di lei gira solo se è fallita. Senza \texttt{\_exit} il figlio
+          proseguirebbe con il codice del genitore (qui la \texttt{waitpid} e la stampa finale, in un server il ciclo di
+          \texttt{accept}). 127 è il valore che la shell usa per ``comando non trovato''.
+    \item Tutti i descriptor aperti, socket di ascolto compreso: pid e descriptor restano, cambia solo il programma. Se il server
+          termina, la porta 8080 resta occupata finché il programma lanciato non chiude o non finisce, e un server riavviato non riesce a
+          fare \texttt{bind}. Il rimedio è marcare il socket di ascolto \emph{close-on-exec} (\texttt{FD\_CLOEXEC}).
+\end{enumerate}
+\ripasso{cap:processi}{sezione ``exec: il processo diventa un altro programma''}
+\end{esercizio}
+
+\begin{esercizio}{I figli che nessuno raccoglie}
+\begin{lstlisting}[language={[POSIX]C}]
+void handler(int sig) { wait(NULL); }
+
+int main(void) {
+    signal(SIGCHLD, handler);
+    for (int i = 0; i < 5; i++)
+        if (fork() == 0) _exit(0);      /* i cinque figli escono subito */
+    /* ... il genitore continua a lavorare per ore ... */
+}
+\end{lstlisting}
+\begin{enumerate}[label=(\alph*)]
+    \item Dopo qualche secondo, quanti zombie possono restare? Perché non sempre zero?
+    \item Correggere l'handler.
+\end{enumerate}
+
+\svolgimento
+\begin{enumerate}[label=(\alph*)]
+    \item Da zero a quattro. I cinque figli muoiono quasi insieme; mentre l'handler gira, o prima che parta, altri \texttt{SIGCHLD}
+          arrivano, ma un segnale standard \textbf{non si accoda}: ``in attesa'' è un flag, non un contatore. Cinque morti possono
+          produrre una sola esecuzione dell'handler, che con una sola \texttt{wait} raccoglie un solo figlio. Eseguito sei volte, il
+          programma ha lasciato 2, 2, 0, 2, 0 e 1 zombie.
+    \item A ogni segnale si raccolgono \emph{tutti} i figli già terminati, senza bloccarsi:
+\begin{lstlisting}[language={[POSIX]C}]
+void handler(int sig) {
+    while (waitpid(-1, NULL, WNOHANG) > 0)
+        ;
+}
+\end{lstlisting}
+          Con questa versione, in tutte le prove, zero zombie.
+\end{enumerate}
+\ripasso{cap:processi}{sezioni ``Gli zombie'' e ``Raccogliere i figli con SIGCHLD''}
+\end{esercizio}
+
+\begin{esercizio}{Dove va a finire la scrittura}
+\begin{lstlisting}[language={[POSIX]C}]
+int fd = open("out.txt", O_WRONLY | O_CREAT | O_TRUNC, 0644);
+write(1, "uno\n", 4);
+int salva = dup(1);
+dup2(fd, 1);
+close(fd);
+write(1, "due\n", 4);
+dup2(salva, 1);
+close(salva);
+write(1, "tre\n", 4);
+\end{lstlisting}
+\begin{enumerate}[label=(\alph*)]
+    \item Lanciato da un terminale, che cosa compare sullo schermo e che cosa nel file?
+    \item Dopo \texttt{close(fd)} il file è chiuso? Perché la seconda \texttt{write} ci arriva lo stesso?
+    \item Un server, dopo \texttt{fork}, fa nel figlio \texttt{dup2(c, 0)}, \texttt{dup2(c, 1)} e poi \texttt{exec} di un programma che
+          legge da tastiera e scrive con \texttt{printf}. Con chi parla quel programma?
+\end{enumerate}
+
+\svolgimento
+\begin{enumerate}[label=(\alph*)]
+    \item Sullo schermo \texttt{uno} e \texttt{tre}; nel file \texttt{due}. Provato.
+    \item No: \texttt{dup2(fd, 1)} ha fatto puntare anche il descriptor 1 al file, e un file resta aperto finché c'è almeno un
+          descriptor che lo riferisce. \texttt{close(fd)} toglie solo il numero 3 (o quello che era); il 1 è ancora lì.
+          \texttt{salva} conserva una copia del terminale per poterlo rimettere al suo posto.
+    \item Con il client: il suo descriptor 0 e il suo descriptor 1 sono il socket connesso, e \texttt{exec} li conserva. Il programma
+          non sa di essere in rete, legge e scrive ``sul terminale'' come sempre. È il modo in cui un server può offrire in rete
+          qualunque programma a riga di comando.
+\end{enumerate}
+\ripasso{cap:concorrenti}{sezione ``dup e dup2''}
+\end{esercizio}
+
+% ══════════════════════════════════════════════════════════════
+\section{Thread e sincronizzazione}
+% ══════════════════════════════════════════════════════════════
+
+\begin{esercizio}{Due incrementi, quanti risultati}
+Due thread eseguono ciascuno due volte \texttt{x = x + 1} sulla stessa variabile globale, che parte da 0, senza alcun lock. Ogni
+incremento è in realtà una lettura di \texttt{x} in un registro e una scrittura del registro più uno.
+\begin{enumerate}[label=(\alph*)]
+    \item Quali valori finali sono possibili? Trovare l'ordine di esecuzione che dà il più piccolo.
+    \item Con $n$ incrementi per thread, il valore minimo cambia?
+    \item Con un milione di incrementi per thread, che cosa ci si deve aspettare? Come lo si corregge?
+\end{enumerate}
+
+\svolgimento
+\begin{enumerate}[label=(\alph*)]
+    \item 2, 3 e 4. Il minimo, 2: T1 legge 0; T2 esegue un intero incremento ($x = 1$); T1 scrive 1; T2 legge 1 per il suo secondo
+          incremento; T1 esegue il suo secondo incremento intero ($x = 2$); T2 scrive $1 + 1 = 2$. Tre incrementi su quattro sono andati
+          persi o sovrascritti.
+    \item No: con $n \geq 2$ il minimo resta 2 e il massimo è $2n$, e tutti i valori in mezzo sono possibili (lo si è verificato
+          enumerando tutti gli intrecci per $n = 2, 3, 5$). La sequenza di (a) si allunga facendo eseguire a T2, prima della scrittura di
+          T1, tutti gli incrementi tranne l'ultimo.
+    \item Un valore minore di due milioni, diverso a ogni esecuzione: su una macchina con quattro core tre prove hanno dato circa
+          1,38, 1,02 e 1,13 milioni. Si corregge con un mutex attorno all'incremento (o con un'operazione atomica): lettura e scrittura
+          diventano un'unica azione che nessun altro thread può spezzare.
+\end{enumerate}
+\ripasso{cap:thread}{sezione ``Il contatore che perde gli incrementi''}
+\end{esercizio}
+
+\begin{esercizio}{Due bonifici in senso opposto}
+\begin{lstlisting}[language={[POSIX]C}]
+typedef struct { int id; long saldo; pthread_mutex_t m; } conto;
+
+void trasferisci(conto *da, conto *a, long x) {
+    pthread_mutex_lock(&da->m);
+    pthread_mutex_lock(&a->m);
+    da->saldo -= x;
+    a->saldo  += x;
+    pthread_mutex_unlock(&a->m);
+    pthread_mutex_unlock(&da->m);
+}
+\end{lstlisting}
+Il thread 1 esegue \texttt{trasferisci(\&A, \&B, 10)}, il thread 2 \texttt{trasferisci(\&B, \&A, 20)}.
+\begin{enumerate}[label=(\alph*)]
+    \item Mostrare un ordine di esecuzione in cui nessuno dei due finisce mai.
+    \item Correggere la funzione senza aggiungere altri lock.
+    \item Con la correzione, che cosa fa \texttt{trasferisci(\&A, \&A, 5)}?
+\end{enumerate}
+
+\svolgimento
+\begin{enumerate}[label=(\alph*)]
+    \item T1 prende \texttt{A.m}; T2 prende \texttt{B.m}; T1 aspetta \texttt{B.m}, che è di T2; T2 aspetta \texttt{A.m}, che è di T1.
+          Deadlock: ciascuno tiene ciò che serve all'altro. Provato con una breve pausa fra i due lock, che allarga la finestra: il
+          programma si è bloccato a ogni esecuzione.
+    \item Si prendono i due lock sempre nello stesso ordine, per esempio per \texttt{id} crescente: \texttt{conto *p = da->id < a->id
+          ? da : a}, \texttt{conto *s} l'altro; si blocca prima \texttt{p->m}, poi \texttt{s->m}. Con un ordine unico, chi tiene il
+          primo lock non aspetta mai qualcuno che lo vuole. Con la stessa pausa, il programma corretto termina sempre (A $= 110$,
+          B $= 90$).
+    \item Cerca di bloccare due volte lo stesso mutex dallo stesso thread: con un mutex di tipo predefinito è un deadlock con se stesso
+          (provato: il programma resta fermo). Va escluso il caso all'inizio: \texttt{if (da == a) return;}.
+\end{enumerate}
+\ripasso{cap:sincro}{sezioni ``Due lock, due thread, nessun progresso'' e ``Tipi di mutex, e mutex fra processi''}
+\end{esercizio}
+
+\begin{esercizio}{Tre conversioni alla volta}
+Un server converte immagini; ogni conversione dura 5 secondi e se ne vogliono al più tre contemporanee:
+\begin{lstlisting}[language={[POSIX]C}]
+sem_t slot;                          /* sem_init(&slot, 0, 3) */
+
+void *servi(void *arg) {
+    sem_wait(&slot);
+    converti(arg);                   /* 5 secondi */
+    sem_post(&slot);
+    return NULL;
+}
+\end{lstlisting}
+Cinque richieste arrivano agli istanti 0, 1, 2, 3 e 4 s, ciascuna con il suo thread.
+\begin{enumerate}[label=(\alph*)]
+    \item Quando inizia e quando finisce ciascuna conversione?
+    \item Quanto vale il semaforo, e quanti thread aspettano, agli istanti 3,5 s e 7,5 s?
+    \item Qualcuno aggiunge \texttt{if (errore) return NULL;} subito dopo \texttt{converti}. Che cosa succede al server dopo tre
+          errori?
+\end{enumerate}
+
+\svolgimento
+\begin{enumerate}[label=(\alph*)]
+    \item R1 0--5 s, R2 1--6 s, R3 2--7 s. R4 arriva a 3 s, trova il semaforo a zero e aspetta fino a 5 s, quando R1 restituisce il
+          permesso: 5--10 s. R5 aspetta il permesso di R2: 6--11 s. Eseguito con un ``secondo'' ridotto a 0,2 s, il programma ha
+          misurato esattamente questi istanti.
+    \item A 3,5 s il semaforo vale 0 e aspetta un thread (R4). A 7,5 s sono in conversione R4 e R5 e il semaforo vale 1: il permesso di R3,
+          restituito a 7 s, non serve a nessuno.
+    \item Ogni errore porta via un permesso senza restituirlo: dopo tre errori il semaforo resta a zero per sempre, e ogni nuova
+          richiesta aspetta all'infinito. Il permesso va restituito su \textbf{ogni} strada d'uscita, errori compresi.
+\end{enumerate}
+\ripasso{cap:sincro}{sezioni ``I semafori'' e ``Limitare la concorrenza con un semaforo contatore''}
+\end{esercizio}
+
+% ══════════════════════════════════════════════════════════════
+\section{Server}
+% ══════════════════════════════════════════════════════════════
+
+\begin{esercizio}{Che cosa dice select}
+Un server a eventi aspetta in \texttt{select} su \texttt{allset}, che contiene il socket di ascolto (descriptor 3) e due client, A sul
+4 e B sul 5. Mentre è bloccato: si collega un nuovo client, A invia \texttt{"ciao\textbackslash n"}, B chiude la connessione.
+\begin{enumerate}[label=(\alph*)]
+    \item Che cosa restituisce \texttt{select}, e quali descriptor risultano pronti?
+    \item Che cosa restituiscono \texttt{accept} sul 3, \texttt{read} sul 4 e \texttt{read} sul 5? Che cosa deve fare il server con il 5?
+    \item Subito dopo si collega un altro client. Quale numero di descriptor riceve?
+    \item A invia ora solo \texttt{"ci"}, senza a capo. Perché il server non deve chiamare \texttt{read} sul 4 finché non arriva
+          l'a capo?
+\end{enumerate}
+
+\svolgimento
+\begin{enumerate}[label=(\alph*)]
+    \item 3: tre descriptor pronti in lettura, il 3, il 4 e il 5. Per un socket di ascolto ``pronto in lettura'' vuol dire che c'è una
+          connessione da accettare; per B la chiusura è anch'essa un evento di lettura.
+    \item \texttt{accept} restituisce subito il nuovo descriptor, il 6 (il più basso libero: 0--5 sono occupati), senza bloccarsi;
+          \texttt{read} sul 4 restituisce i byte arrivati, qui 5; \texttt{read} sul 5 restituisce 0, la fine del flusso: il server fa
+          \texttt{close(5)} e \texttt{FD\_CLR(5, \&allset)}, altrimenti \texttt{select} lo segnalerebbe pronto per sempre.
+    \item Il 5, ora il più basso libero. Il massimo descriptor da passare a \texttt{select} resta 6.
+    \item Perché nel ciclo di un server a eventi nulla può bloccarsi: una seconda \texttt{read} sul 4 aspetterebbe un byte che non
+          arriva, e intanto tutti gli altri client sarebbero fermi. Si legge ciò che c'è, lo si accoda nel buffer di A, e si torna a
+          \texttt{select}; la riga si completa quando arriva il resto.
+\end{enumerate}
+\ripasso{cap:select}{sezioni ``Quando un descriptor è pronto'' e ``In questo ciclo nulla può bloccarsi''}
+\end{esercizio}
+
+\begin{esercizio}{Quale forma di server}
+Per ciascun caso scegliere fra un processo per client, un thread per client, un server a eventi con \texttt{select} e un pool di
+thread, e motivare.
+\begin{enumerate}[label=(\arabic*)]
+    \item Una chat con 5000 client collegati, quasi sempre in silenzio.
+    \item Un servizio che per ogni richiesta lavora 2 secondi di CPU, su una macchina con 8 core, con picchi di centinaia di richieste.
+    \item Un servizio che esegue per ogni client codice poco affidabile, che può andare in crash.
+    \item Un server di prova per tre compagni di corso, da scrivere in un pomeriggio.
+\end{enumerate}
+
+\svolgimento
+(1) \textbf{A eventi}: un solo thread tiene migliaia di connessioni ferme a costo quasi nullo; un thread o un processo per ciascuna
+consumerebbe memoria per aspettare. (2) \textbf{Pool di thread}: il lavoro è CPU, e più thread che core non lo accelerano; un pool di
+circa otto worker con una coda assorbe i picchi senza creare centinaia di thread. Un server a eventi da solo userebbe un core su otto.
+(3) \textbf{Un processo per client}: lo spazio di indirizzi separato fa sì che un crash uccida solo quel figlio; un thread in crash
+porta con sé tutto il processo. (4) Il più semplice da scrivere e da capire: \textbf{un processo per client} (o un thread per client):
+per tre client il costo non conta.
+\ripasso{cap:select}{sezione ``Tre forme di server''; e capitolo~\ref{cap:concorrenti}, sezione ``Processi o thread, per un server''}
+\end{esercizio}
+
+\begin{esercizio}{Il server che muore da solo}
+Un server con \texttt{fork} raccoglie i figli con un handler di \texttt{SIGCHLD} corretto, installato con \texttt{sigaction} e
+\texttt{sa\_flags = 0} come nel capitolo, e accetta così:
+\begin{lstlisting}[language={[POSIX]C}]
+int c = accept(ls, NULL, NULL);
+if (c < 0) { perror("accept"); exit(1); }
+\end{lstlisting}
+\begin{enumerate}[label=(\alph*)]
+    \item Il server termina con \texttt{accept: Interrupted system call} la prima volta che un client se ne va. Perché? Correggere.
+    \item Corretto il primo difetto, il server muore di nuovo, senza messaggi e con stato di uscita 141, quando un client chiude la
+          connessione mentre il server gli sta inviando una risposta lunga. Perché proprio 141? Correggere.
+    \item Dopo la chiusura del client, la prima \texttt{write} del server riesce e solo la seconda lo uccide. Perché?
+\end{enumerate}
+
+\svolgimento
+\begin{enumerate}[label=(\alph*)]
+    \item Quando il figlio termina arriva \texttt{SIGCHLD}; se il genitore è bloccato in \texttt{accept}, l'handler gira e
+          \texttt{accept} ritorna $-1$ con \texttt{errno} uguale a \texttt{EINTR}. Non è un errore: si riprova,
+          \texttt{if (c < 0) \{ if (errno == EINTR) continue; perror("accept"); exit(1); \}}. Provato: senza la correzione
+          \texttt{accept} restituisce \emph{Interrupted system call}. (Con il flag \texttt{SA\_RESTART} in \texttt{sa\_flags} il
+          kernel riprenderebbe da solo la chiamata: è l'altro modo di rimediare.)
+    \item Scrivere su una connessione che il peer ha chiuso genera \texttt{SIGPIPE}, la cui azione predefinita è terminare il processo;
+          la shell riporta $128 + 13 = 141$, perché \texttt{SIGPIPE} è il segnale 13. Si ignora il segnale all'avvio,
+          \texttt{signal(SIGPIPE, SIG\_IGN)}, e la \texttt{write} restituisce invece $-1$ con \texttt{EPIPE}, che il server tratta
+          chiudendo quella connessione.
+    \item La prima \texttt{write} copia i dati nel buffer e ritorna: il kernel non sa ancora che dall'altra parte non c'è nessuno. Quei
+          dati partono, l'host del client risponde con un reset, e la \texttt{write} successiva trova la connessione distrutta. Provato:
+          la prima scrittura restituisce 5, la seconda uccide il processo (o, con \texttt{SIGPIPE} ignorato, restituisce $-1$,
+          \emph{Broken pipe}).
+\end{enumerate}
+\ripasso{cap:protocolli}{sezioni ``Una chiamata bloccante interrotta da un segnale'' e ``La write che uccide il server''}
+\end{esercizio}
+
+% ══════════════════════════════════════════════════════════════
+\section{Protocolli e UDP}
+% ══════════════════════════════════════════════════════════════
+
+\begin{esercizio}{Una risposta in ritardo}
+Un client UDP numera le richieste e aspetta la risposta con un timeout di 100 ms; l'RTT è di solito 30 ms, 15 ms per verso. Il server
+esegue l'operazione richiesta, per esempio \emph{preleva 50 euro}. All'istante 0 il client invia la richiesta 7; la risposta del server,
+partita a 15 ms, resta bloccata in una coda e arriva al client solo a 150 ms.
+\begin{enumerate}[label=(\alph*)]
+    \item Che cosa fa il client a 100 ms? Che cosa deve fare il server quando riceve di nuovo la richiesta 7, e perché non deve
+          ``semplicemente rispondere''?
+    \item Quando riceve il client la prima risposta valida? Che cosa deve fare con la risposta che arriva a 150 ms, se nel frattempo ha
+          già inviato la richiesta 8?
+    \item Perché il timeout non si può fissare una volta per tutte a 40 ms, poco sopra l'RTT tipico?
+\end{enumerate}
+
+\svolgimento
+\begin{enumerate}[label=(\alph*)]
+    \item Scade il timeout e ritrasmette la richiesta 7, che arriva al server a 115 ms. Il server riconosce il numero 7 come già
+          eseguito: \textbf{non} deve prelevare di nuovo, ma deve rispondere ancora, con la risposta che aveva già calcolato (per questo
+          la conserva). Scartare il duplicato senza rispondere lascerebbe il client a ritrasmettere per sempre.
+    \item La risposta al duplicato parte a 115 ms e arriva a 130 ms, prima di quella originale: il client accetta la risposta 7 e invia
+          la 8. A 150 ms arriva la vecchia risposta 7: il client la riconosce dal numero e la scarta; senza numeri anche nelle
+          risposte la scambierebbe per la risposta alla richiesta 8.
+    \item Perché l'RTT cambia con il carico: con 40 ms ogni piccola coda in più farebbe scadere il timeout, e il client ritrasmetterebbe
+          di continuo richieste che non si erano perse, caricando ancora di più la rete. Il timeout va stimato dall'RTT misurato, come
+          fa TCP.
+\end{enumerate}
+\ripasso{cap:protocolli}{sezione ``Affidabilità scritta a mano''; e capitolo~\ref{cap:tcp}, sezione ``La stima dell'RTT''}
+\end{esercizio}

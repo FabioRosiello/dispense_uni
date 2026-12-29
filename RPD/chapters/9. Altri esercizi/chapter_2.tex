@@ -1,0 +1,271 @@
+\chapter{Altri esercizi: il livello applicativo}
+\titolobreve{Altri esercizi: applicazione}
+
+Esercizi sulla Parte II: le esigenze delle applicazioni, HTTP con i tempi di trasmissione, cookie, cache e GET condizionale, la posta e
+il DNS. Dove l'esercitazione E1 trascurava i tempi di trasmissione, qui li si conta.
+
+% ══════════════════════════════════════════════════════════════
+\section{Applicazioni e trasporto}
+% ══════════════════════════════════════════════════════════════
+
+\begin{esercizio}{Che cosa chiede ogni applicazione}
+Per ciascuna applicazione, dire se tollera le perdite, che throughput le serve e se è sensibile al tempo; poi scegliere fra TCP e UDP.
+\begin{enumerate}[label=(\arabic*)]
+    \item Un sensore che ogni minuto invia la temperatura di una stanza, pochi byte alla volta.
+    \item Il \emph{cloud gaming}: il gioco gira su un server, il giocatore riceve il video e invia i comandi.
+    \item Il download di un aggiornamento del sistema operativo da 2 GB.
+    \item Un esame online: le risposte vengono consegnate alla fine, e intanto la webcam trasmette in diretta.
+    \item Un bonifico dall'app della banca.
+\end{enumerate}
+Perché un'applicazione che tollera le perdite ma è sensibile al tempo di solito evita TCP?
+
+\svolgimento
+(1) Una lettura persa viene sostituita da quella del minuto dopo: tollera le perdite, throughput minimo, non sensibile al tempo; vanno
+bene entrambi, e UDP risparmia la connessione per pochi byte. (2) Il video tollera qualche perdita, chiede megabit al secondo ed è
+sensibilissimo al tempo (decine di millisecondi fra comando e immagine): UDP, con il recupero affidato all'applicazione. (3) Nessuna
+perdita, throughput elastico, nessuna fretta al millisecondo: TCP. (4) Due flussi diversi: le risposte non tollerano perdite (TCP), il
+video sì ed è in diretta (UDP). (5) Nessuna perdita, throughput elastico, e soprattutto sicurezza: TCP con TLS sopra.
+
+TCP ritrasmette ciò che si perde e, se la rete è congestionata, rallenta il mittente: un pezzo di voce o di video che arriva in
+ritardo è inutile, e aspettare la sua ritrasmissione blocca anche quello che viene dopo. Meglio perderlo e andare avanti.
+\ripasso{cap:app}{sezione ``I servizi di trasporto disponibili alle applicazioni''}
+\end{esercizio}
+
+% ══════════════════════════════════════════════════════════════
+\section{HTTP}
+% ══════════════════════════════════════════════════════════════
+
+\begin{esercizio}{Una pagina, otto immagini, e i tempi di trasmissione}
+Una pagina è fatta di un file HTML da 50 KB e di otto immagini da 125 KB ciascuna, tutte sullo stesso server. L'RTT fra client e server
+è di 50 ms e il collo di bottiglia del percorso è un collegamento da 10 Mb/s; 1 KB $=$ 1000 byte, e le richieste e le conferme hanno
+tempo di trasmissione trascurabile.
+\begin{enumerate}[label=(\alph*)]
+    \item Quanto passa dal clic all'ultima immagine con HTTP non persistente e senza connessioni parallele?
+    \item Con una connessione persistente senza pipelining?
+    \item Con una connessione persistente con pipelining (le otto richieste partono insieme, appena arrivato l'HTML)?
+    \item Con HTTP non persistente e otto connessioni parallele per le immagini, che si dividono il collegamento?
+    \item Ripetere (a) e (c) con un RTT di 200 ms. Perché il guadagno di (c) su (a) è più grande ora?
+\end{enumerate}
+
+\svolgimento
+L'HTML è di 400\,000 bit, 40 ms sul collegamento; ogni immagine è di 1\,000\,000 bit, 100 ms. Ogni oggetto con una connessione nuova
+costa $2\,\text{RTT} + t_{\text{trasmissione}}$; su una connessione già aperta, $\text{RTT} + t_{\text{trasmissione}}$.
+\begin{enumerate}[label=(\alph*)]
+    \item HTML: $100 + 40 = 140$ ms; ogni immagine $100 + 100 = 200$ ms; in tutto $140 + 8 \cdot 200 = 1740$ ms.
+    \item Apertura 50 ms, HTML $50 + 40$, ogni immagine $50 + 100$: $50 + 90 + 8 \cdot 150 = 1340$ ms.
+    \item L'HTML come in (b), 140 ms; poi un solo RTT per le otto richieste e le otto risposte una dietro l'altra:
+          $50 + 8 \cdot 100 = 850$ ms. In tutto 990 ms.
+    \item HTML 140 ms; poi le otto connessioni aprono e chiedono insieme (2 RTT, 100 ms) e si dividono il collegamento: 8 Mbit a 10 Mb/s
+          sono 800 ms comunque. In tutto 1040 ms.
+    \item Con RTT di 200 ms: (a) $440 + 8 \cdot 500 = 4440$ ms, (c) $200 + 240 + 200 + 800 = 1440$ ms. Il pipelining risparmia
+          \textbf{RTT}, non tempo di trasmissione: con un RTT piccolo e oggetti grandi conta soprattutto il collegamento (la pagina non
+          può arrivare prima di $8{,}4\ \text{Mbit}/10\ \text{Mb/s} = 840$ ms), con un RTT grande contano i round trip risparmiati.
+\end{enumerate}
+\ripasso{cap:http}{sezioni ``Il costo in RTT'' e ``Connessioni persistenti e pipelining''}
+\end{esercizio}
+
+\begin{esercizio}{Il carrello di Alice}
+Alice usa il sito \texttt{shop.it}:
+\begin{itemize}
+    \item lunedì lo visita per la prima volta dal portatile, e mette due libri nel carrello;
+    \item martedì torna dal portatile e compra, inserendo nome e indirizzo di spedizione;
+    \item mercoledì lo apre dal telefono, senza entrare nel proprio account;
+    \item giovedì cancella i dati del browser del portatile e torna sul sito.
+\end{itemize}
+\begin{enumerate}[label=(\alph*)]
+    \item Per ogni giorno, quali richieste portano una riga \texttt{Cookie} e quali risposte una riga \texttt{Set-cookie}?
+    \item Giovedì sera, quante righe ha creato il server nel proprio database per Alice? Quali sa collegare a lei, e perché?
+    \item HTTP è stateless: chi ha conservato lo stato in questa storia?
+\end{enumerate}
+
+\svolgimento
+\begin{enumerate}[label=(\alph*)]
+    \item Lunedì la prima richiesta non ha \texttt{Cookie}; la risposta porta \texttt{Set-cookie}, per esempio \texttt{4321}, e le
+          richieste successive (i due libri) portano \texttt{Cookie: 4321}. Martedì il file dei cookie c'è ancora: tutte le richieste
+          portano \texttt{Cookie: 4321}. Mercoledì il telefono ha un altro file dei cookie, vuoto per \texttt{shop.it}: la prima risposta
+          porta un nuovo \texttt{Set-cookie}, per esempio \texttt{5555}. Giovedì il portatile non ha più il cookie: nuovo
+          \texttt{Set-cookie}, \texttt{6789}.
+    \item Tre righe: 4321, 5555 e 6789. Il server sa che 4321 è Alice, perché martedì, con quel cookie, ha comprato dando nome e
+          indirizzo: tutta la cronologia legata a 4321 ha acquistato un'identità. 5555 e 6789 per ora sono visitatori anonimi; basterà
+          che Alice entri nell'account da quei dispositivi perché vengano collegati anche loro. Il carrello di 4321 resta nel database,
+          ma dal portatile ripulito non lo si raggiunge più.
+    \item Gli estremi: il file dei cookie nel browser (la chiave) e il database sul server (la riga). Il protocollo ha solo trasportato
+          due righe di intestazione.
+\end{enumerate}
+\ripasso{cap:httpmsg}{sezione ``I cookie''}
+\end{esercizio}
+
+\begin{esercizio}{Una cache contro un collegamento saturo}
+Un'università ha una rete locale veloce e un collegamento d'accesso a Internet da 20 Mb/s. Dai suoi browser partono 12 richieste al
+secondo, per oggetti in media di 2 Mbit, e un oggetto preso dall'altra parte di Internet arriva in media dopo 3 s.
+\begin{enumerate}[label=(\alph*)]
+    \item Qual è l'intensità di traffico sul collegamento d'accesso? Che cosa succede alle code?
+    \item Il gestore vuole tenere l'intensità sotto 0,8. Quale hit rate minimo deve avere una cache nella rete locale?
+    \item Con una cache di hit rate 0,5, quanto vale circa il tempo medio per ottenere un oggetto?
+    \item In alternativa si porta il collegamento a 30 Mb/s, senza cache. Intensità e tempo medio?
+\end{enumerate}
+
+\svolgimento
+\begin{enumerate}[label=(\alph*)]
+    \item La domanda è $12 \cdot 2 = 24$ Mb/s su un collegamento da 20: intensità 1,2. Arrivano più bit di quanti se ne possano
+          trasmettere, la coda cresce senza limite e i pacchetti in eccesso vengono scartati: i tempi non sono più di secondi ma di
+          minuti, se le richieste arrivano.
+    \item Escono solo i miss: $24 \cdot (1 - h) \leq 0{,}8 \cdot 20 = 16$, quindi $h \geq 1/3$.
+    \item Esce metà delle richieste, 12 Mb/s (intensità 0,6, code brevi). Metà degli oggetti arriva dalla cache in pochi millisecondi,
+          metà da Internet in 3 s: in media circa $0{,}5 \cdot 3 = 1{,}5$ s.
+    \item Intensità $24/30 = 0{,}8$, e tutte le richieste escono: in media circa 3 s, più l'attesa in una coda ormai non più
+          trascurabile. La cache costa meno, alleggerisce il collegamento e dimezza il tempo medio.
+\end{enumerate}
+\ripasso{cap:httpmsg}{sezione ``Il caching Web''}
+\end{esercizio}
+
+\begin{esercizio}{Il logo che non cambia}
+Una cache istituzionale conserva \texttt{logo.png} (200\,000 byte), preso lunedì con \texttt{Last-Modified: Fri, 05 Dec 2025 09:00:00
+GMT}. Per sicurezza la cache controlla l'oggetto a ogni richiesta.
+\begin{enumerate}[label=(\alph*)]
+    \item Martedì un client chiede il logo. Scrivere la riga di richiesta e l'intestazione che la cache aggiunge per controllarlo.
+          Che cosa risponde il server, e con quanti byte di corpo?
+    \item Mercoledì il logo viene sostituito. Che cosa succede alla richiesta di giovedì?
+    \item In una settimana passano dalla cache 1000 richieste al giorno per il logo, che cambia una volta sola. Quanti byte di corpo
+          escono dal server, contro quanti senza cache?
+    \item Quale codice di stato risponde il server se: la pagina chiesta è stata spostata per sempre; la richiesta è malformata; la
+          pagina non esiste; il client chiede una versione di HTTP che il server non conosce?
+\end{enumerate}
+
+\svolgimento
+\begin{enumerate}[label=(\alph*)]
+    \item \texttt{GET /logo.png HTTP/1.1}, con \texttt{Host:} e \texttt{If-Modified-Since: Fri, 05 Dec 2025 09:00:00 GMT}, cioè la data
+          ricevuta lunedì, restituita tale e quale. L'oggetto non è cambiato: \texttt{304 Not Modified}, senza corpo.
+    \item La richiesta condizionale è la stessa, ma ora l'oggetto è più recente di quella data: \texttt{200 OK}, con il nuovo logo nel
+          corpo e un nuovo \texttt{Last-Modified}, che la cache conserva per i controlli successivi.
+    \item Due corpi interi, lunedì e giovedì: 400 kB; le altre 6998 risposte sono \texttt{304} di qualche centinaio di byte
+          d'intestazione (meno di 2 MB in tutto). Senza cache: $7000 \cdot 200\,000 = 1{,}4$ GB. Il controllo costa un RTT, ma non il
+          corpo.
+    \item \texttt{301 Moved Permanently} (con il nuovo indirizzo in \texttt{Location}), \texttt{400 Bad Request},
+          \texttt{404 Not Found}, \texttt{505 HTTP Version Not Supported}.
+\end{enumerate}
+\ripasso{cap:httpmsg}{sezioni ``I codici di stato'' e ``Il GET condizionale''}
+\end{esercizio}
+
+% ══════════════════════════════════════════════════════════════
+\section{Posta elettronica}
+% ══════════════════════════════════════════════════════════════
+
+\begin{esercizio}{Due messaggi, tre destinatari, una connessione}
+Il server di posta di \texttt{crepes.fr} deve consegnare al server di \texttt{hamburger.edu} due messaggi di Alice: il primo per
+\texttt{bob@hamburger.edu} e \texttt{carol@hamburger.edu}, il secondo solo per Bob.
+\begin{enumerate}[label=(\alph*)]
+    \item Scrivere i comandi del client SMTP e i codici delle risposte del server, dall'apertura alla chiusura, usando una sola
+          connessione.
+    \item Quante connessioni TCP servono? Quante volte compaiono \texttt{MAIL FROM}, \texttt{RCPT TO} e \texttt{DATA}? Quante copie del
+          primo messaggio viaggiano?
+    \item Il primo messaggio ha in allegato un'immagine da 3 MB. SMTP porta solo ASCII a 7 bit: l'immagine viene trasformata in
+          caratteri, ciascuno dei quali porta 6 bit dell'originale. Quanto diventa grande?
+\end{enumerate}
+
+\svolgimento
+\begin{enumerate}[label=(\alph*)]
+    \item \texttt{220} (saluto del server); \texttt{HELO crepes.fr}, \texttt{250}; \texttt{MAIL FROM: <alice@crepes.fr>}, \texttt{250};
+          \texttt{RCPT TO: <bob@hamburger.edu>}, \texttt{250}; \texttt{RCPT TO: <carol@hamburger.edu>}, \texttt{250}; \texttt{DATA},
+          \texttt{354}; il primo messaggio, chiuso da una riga con il solo punto, \texttt{250}; \texttt{MAIL FROM: <alice@crepes.fr>},
+          \texttt{250}; \texttt{RCPT TO: <bob@hamburger.edu>}, \texttt{250}; \texttt{DATA}, \texttt{354}; il secondo messaggio e il
+          punto, \texttt{250}; \texttt{QUIT}, \texttt{221}.
+    \item Una sola connessione, persistente: \texttt{MAIL FROM} due volte, \texttt{RCPT TO} tre volte, \texttt{DATA} due volte. Il primo
+          messaggio viaggia \textbf{una} volta: è il server di \texttt{hamburger.edu} a metterlo in entrambe le caselle.
+    \item Ogni 3 byte (24 bit) diventano 4 caratteri: $3 \cdot 4/3 = 4$ MB, un terzo in più. È il motivo per cui un allegato occupa più
+          spazio del file originale.
+\end{enumerate}
+\ripasso{cap:posta}{sezioni ``Dettagli del protocollo'' e ``Il messaggio e il suo passato a 7 bit''}
+\end{esercizio}
+
+\begin{esercizio}{La stessa casella da tre dispositivi}
+Bob legge la posta dal portatile, dal telefono e dal PC dell'ufficio.
+\begin{enumerate}[label=(\alph*)]
+    \item Il portatile usa POP3 e marca per la cancellazione ogni messaggio che scarica. Che cosa trova Bob quando apre il telefono?
+    \item Ora nessun dispositivo cancella: tutti scaricano con POP3 e lasciano i messaggi sul server. Bob legge un messaggio sul telefono
+          e lo cancella dal portatile: che cosa vede sul PC dell'ufficio?
+    \item Che cosa cambia con IMAP? E se Bob sposta un messaggio nella cartella \emph{Esami} dal telefono?
+    \item In tutti e tre i casi, con quale protocollo la posta arriva al server di Bob?
+\end{enumerate}
+
+\svolgimento
+\begin{enumerate}[label=(\alph*)]
+    \item Al \texttt{quit} del portatile il server, nella fase di aggiornamento, cancella i messaggi marcati: il telefono trova solo
+          quelli arrivati dopo. La posta finisce dove la si legge per prima.
+    \item Il PC dell'ufficio vede ancora il messaggio, e non letto: con POP3 ogni dispositivo ha una propria copia, e né la lettura né
+          la cancellazione locale arrivano al server.
+    \item Con IMAP i messaggi restano sul server, con il loro stato (letto, risposto) e le cartelle: tutti i dispositivi vedono la stessa
+          casella. Il messaggio spostato in \emph{Esami} dal telefono compare in \emph{Esami} anche sul portatile e sull'ufficio. Il
+          prezzo è lo spazio sul server, che si riempie.
+    \item Sempre SMTP: POP3, IMAP e HTTP servono solo fra lo user agent e il suo server.
+\end{enumerate}
+\ripasso{cap:posta}{sezione ``Accedere alla posta''}
+\end{esercizio}
+
+% ══════════════════════════════════════════════════════════════
+\section{Il DNS}
+% ══════════════════════════════════════════════════════════════
+
+\begin{esercizio}{La zona di una pizzeria}
+La pizzeria \texttt{pizzeria-bella.it} ha appena registrato il dominio. Il server Web \texttt{www} ha indirizzo 151.1.2.10, e anche
+\texttt{menu.pizzeria-bella.it} deve portare a lui; il server di posta \texttt{mail} (151.1.2.20) riceve la posta per
+\texttt{@pizzeria-bella.it}; i name server sono \texttt{ns1} (151.1.2.30) e \texttt{ns2} (151.1.2.31).
+\begin{enumerate}[label=(\alph*)]
+    \item Scrivere i resource record della zona, nella forma (nome, valore, classe, tipo).
+    \item Quali record deve inserire il registrar nei server di \texttt{it}? Perché non bastano i record NS?
+    \item Un server di posta deve consegnare un messaggio a \texttt{info@pizzeria-bella.it}. Quali domande fa al DNS?
+    \item Domani il server Web cambierà indirizzo. Quale record cambia? Perché conviene abbassarne il TTL già oggi?
+\end{enumerate}
+
+\svolgimento
+\begin{enumerate}[label=(\alph*)]
+    \item Oltre al record SOA della zona, uno per riga (nome, valore, classe, tipo):
+\begin{lstlisting}
+(pizzeria-bella.it,      ns1.pizzeria-bella.it,  IN, NS)
+(pizzeria-bella.it,      ns2.pizzeria-bella.it,  IN, NS)
+(ns1.pizzeria-bella.it,  151.1.2.30,             IN, A)
+(ns2.pizzeria-bella.it,  151.1.2.31,             IN, A)
+(www.pizzeria-bella.it,  151.1.2.10,             IN, A)
+(menu.pizzeria-bella.it, www.pizzeria-bella.it,  IN, CNAME)
+(pizzeria-bella.it,      mail.pizzeria-bella.it, IN, MX)
+(mail.pizzeria-bella.it, 151.1.2.20,             IN, A)
+\end{lstlisting}
+          Ciascuno con il suo TTL, per esempio 86\,400 s per macchine stabili.
+    \item I due record NS di \texttt{pizzeria-bella.it} e i due record A di \texttt{ns1} e \texttt{ns2}. Il solo NS direbbe di chiedere a
+          \texttt{ns1.pizzeria-bella.it}, ma per trovare l'indirizzo di quel nome bisognerebbe chiedere proprio a lui: il cerchio si
+          spezza solo se il server di \texttt{it} dà anche l'indirizzo.
+    \item Prima il record MX di \texttt{pizzeria-bella.it}, che risponde \texttt{mail.pizzeria-bella.it}; poi il record A di quel nome,
+          151.1.2.20. Poi apre la connessione SMTP verso la porta 25.
+    \item Il record A di \texttt{www}. Le cache dei resolver lo conservano fino alla scadenza del TTL: con 86\,400 s, per un giorno intero
+          qualcuno andrebbe ancora al vecchio indirizzo. Abbassando oggi il TTL a qualche minuto, domani le copie vecchie spariscono in
+          fretta; a cambio fatto, lo si rialza.
+\end{enumerate}
+\ripasso{cap:dns}{sezioni ``I resource record'' e ``Come un record entra nel database''}
+\end{esercizio}
+
+\begin{esercizio}{Un nome, tre cache}
+Un host chiede al resolver del dipartimento l'indirizzo di \texttt{www.ing.esempio.it}, che appartiene alla zona di
+\texttt{esempio.it}. Gli RTT sono: host--resolver 2 ms; resolver--server radice 40 ms; resolver--server di \texttt{it} 20 ms;
+resolver--server autorevole di \texttt{esempio.it} 10 ms. I TTL sono: record A di \texttt{www.ing.esempio.it} un'ora; record NS di
+\texttt{esempio.it} un giorno; record NS di \texttt{it} due giorni.
+\begin{enumerate}[label=(\alph*)]
+    \item La cache del resolver è vuota. Quanto dura la risoluzione? Quanti messaggi DNS passano?
+    \item Cinque minuti dopo un altro host chiede lo stesso nome. E un terzo host chiede \texttt{ftp.esempio.it}?
+    \item Trentasei ore dopo, un host chiede di nuovo \texttt{www.ing.esempio.it}. Quanto dura la risoluzione?
+    \item La risposta di (b) arriva con il flag \texttt{aa} acceso o spento? Perché?
+\end{enumerate}
+
+\svolgimento
+\begin{enumerate}[label=(\alph*)]
+    \item L'host fa una query ricorsiva al resolver, che fa query iterative: radice, \texttt{it}, server di \texttt{esempio.it}. Tempo
+          $2 + 40 + 20 + 10 = 72$ ms. Messaggi: la domanda dell'host, tre domande e tre risposte del resolver, la risposta all'host:
+          otto.
+    \item Lo stesso nome è nella cache: $2$ ms, due messaggi. Per \texttt{ftp.esempio.it} il resolver conosce già i server di
+          \texttt{esempio.it} (record NS nella cache): chiede direttamente a loro, $2 + 10 = 12$ ms.
+    \item Il record A è scaduto (un'ora), e anche i record NS di \texttt{esempio.it} (un giorno); quelli di \texttt{it} (due giorni) no. Il
+          resolver salta la radice e riparte dal server di \texttt{it}: $2 + 20 + 10 = 32$ ms.
+    \item Spento: risponde il resolver, dalla propria cache, e non possiede la zona. Il flag \texttt{aa} lo accende solo il server
+          autorevole.
+\end{enumerate}
+\ripasso{cap:dns}{sezioni ``La risoluzione dei nomi'' e ``Il caching DNS''}
+\end{esercizio}

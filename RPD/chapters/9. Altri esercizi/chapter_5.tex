@@ -1,0 +1,328 @@
+\chapter{Altri esercizi: il livello di rete}
+\titolobreve{Altri esercizi: rete}
+
+Esercizi sulla Parte V: subnet e maschere, assegnazione e aggregazione dei blocchi, frammenti, NAT e DHCP, il buffer di un router,
+routing e diagnosi. Gli indirizzi dei router nelle tracce sono presi dai blocchi riservati alla documentazione.
+
+% ══════════════════════════════════════════════════════════════
+\section{Indirizzi e subnet}
+% ══════════════════════════════════════════════════════════════
+
+\begin{esercizio}{Una subnet da un indirizzo}
+Un host ha indirizzo \texttt{172.16.45.200/20}.
+\begin{enumerate}[label=(\alph*)]
+    \item Scrivere la maschera in notazione puntata.
+    \item Trovare l'indirizzo della subnet, il broadcast, il primo e l'ultimo indirizzo assegnabile, e quante interfacce può contenere.
+    \item L'host \texttt{172.16.50.10} è nella stessa subnet?
+\end{enumerate}
+
+\svolgimento
+\begin{enumerate}[label=(\alph*)]
+    \item Venti uni: \texttt{255.255.240.0} (il terzo byte è \texttt{11110000} $= 240$).
+    \item Il terzo byte dell'host è $45 = \texttt{0010\,1101}$; la maschera tiene i primi quattro bit, \texttt{0010\,0000} $= 32$: subnet
+          \texttt{172.16.32.0/20}. Il broadcast ha a 1 i 12 bit di host: \texttt{172.16.47.255}. Primo e ultimo assegnabili:
+          \texttt{172.16.32.1} e \texttt{172.16.47.254}; interfacce $2^{12} - 2 = 4094$.
+    \item No: $50 = \texttt{0011\,0010}$, che con la maschera dà 48, cioè la subnet \texttt{172.16.48.0/20}. Le due macchine devono
+          passare per un router.
+\end{enumerate}
+\ripasso{cap:ipv4}{sezioni ``Il subnetting'' e ``La subnet mask''}
+\end{esercizio}
+
+\begin{esercizio}{Due maschere sulla stessa LAN}
+Sullo stesso switch ci sono A, configurato come \texttt{192.168.10.20/24}, e B, configurato per errore come \texttt{192.168.10.200/25}.
+Entrambi hanno come gateway \texttt{192.168.10.1}.
+\begin{enumerate}[label=(\alph*)]
+    \item A invia un datagramma a B: lo consegna direttamente o attraverso il gateway?
+    \item B risponde ad A: che cosa decide, e che cosa succede?
+    \item Che cosa vede l'utente di A facendo \texttt{ping} a B?
+\end{enumerate}
+
+\svolgimento
+\begin{enumerate}[label=(\alph*)]
+    \item A confronta con la \emph{sua} maschera: B è in \texttt{192.168.10.0/24}, come lui. Consegna diretta: risolve con ARP
+          l'indirizzo di B e gli invia il frame.
+    \item B usa la \emph{sua} maschera, /25: la sua subnet è \texttt{192.168.10.128/25}, e A (\texttt{.20}) è fuori. B dovrebbe passare
+          dal gateway, ma \texttt{192.168.10.1} non è nemmeno nella sua subnet: B non ha un modo valido di raggiungerlo, e la risposta
+          non parte (o finisce dove non dovrebbe, secondo il sistema).
+    \item Le richieste arrivano, le risposte no: \texttt{ping} non riceve nulla, anche se il cavo, lo switch e A funzionano. Ogni host
+          decide da solo, con la propria maschera, chi è ``vicino'': due configurazioni incoerenti producono una comunicazione a senso
+          unico.
+\end{enumerate}
+\ripasso{cap:ipv4}{sezione ``Verificare se due host sono nella stessa subnet''}
+\end{esercizio}
+
+\begin{esercizio}{Dividere un /22}
+Un'azienda riceve \texttt{200.10.4.0/22} e deve ricavarne la LAN della sede A (400 host), quella della sede B (200 host), quella
+della sede C (100 host) e tre collegamenti punto-punto fra i router. Ogni LAN ha anche un'interfaccia del suo router.
+\begin{enumerate}[label=(\alph*)]
+    \item Assegnare le sei subnet, dalla più grande alla più piccola, dando per ciascuna prefisso e broadcast.
+    \item Quanti indirizzi restano liberi, e in quale intervallo?
+    \item Che cosa annuncia a Internet il provider per questa azienda?
+\end{enumerate}
+
+\svolgimento
+\begin{enumerate}[label=(\alph*)]
+    \item A: 401 interfacce più rete e broadcast, quindi 512 indirizzi, \texttt{200.10.4.0/23} (broadcast \texttt{200.10.5.255}). B: 201
+          interfacce, 256 indirizzi, \texttt{200.10.6.0/24} (broadcast \texttt{200.10.6.255}). C: 101 interfacce, 128 indirizzi,
+          \texttt{200.10.7.0/25} (broadcast \texttt{200.10.7.127}). I tre collegamenti punto-punto hanno due interfacce ciascuno:
+          blocchi da 4, \texttt{200.10.7.128/30}, \texttt{200.10.7.132/30} e \texttt{200.10.7.136/30}. Partire dalla più grande
+          tiene ogni blocco allineato alla propria dimensione.
+    \item Da \texttt{200.10.7.140} a \texttt{200.10.7.255}: 116 indirizzi, utili per una subnet futura (per esempio un /26 da
+          \texttt{200.10.7.192}).
+    \item Un solo prefisso, \texttt{200.10.4.0/22} (o anche niente di specifico, se il blocco fa parte di un aggregato più grande del
+          provider): le sei subnet sono affari interni dell'azienda.
+\end{enumerate}
+\ripasso{cap:ipv4}{sezioni ``Indirizzamento classless (CIDR)'' e ``Subnet interne a un blocco''}
+\end{esercizio}
+
+\begin{esercizio}{Un cliente cambia provider}
+Il provider X possiede \texttt{130.50.0.0/18} e l'ha diviso fra otto clienti, un /21 ciascuno, in ordine; a Internet annuncia solo il
+/18. Il sesto cliente passa al provider Y, che annuncia già \texttt{98.0.0.0/12}, portando con sé i propri indirizzi.
+\begin{enumerate}[label=(\alph*)]
+    \item Qual è il blocco del sesto cliente? Che cosa annuncia ora Y?
+    \item Un router lontano conosce entrambi gli annunci. Dove manda \texttt{130.50.44.9}? E \texttt{130.50.52.1}?
+    \item X dovrebbe smettere di annunciare il /18 e annunciare solo i blocchi che gli restano? Quanti prefissi servirebbero?
+\end{enumerate}
+
+\svolgimento
+\begin{enumerate}[label=(\alph*)]
+    \item I clienti hanno \texttt{130.50.0.0/21}, \texttt{130.50.8.0/21}, \dots, \texttt{130.50.56.0/21}: il sesto è
+          \texttt{130.50.40.0/21}. Y annuncia \texttt{98.0.0.0/12} e anche \texttt{130.50.40.0/21}.
+    \item \texttt{130.50.44.9} corrisponde a entrambi gli annunci (44 è fra 40 e 47): vince il prefisso più lungo, il /21, e va verso Y.
+          \texttt{130.50.52.1} corrisponde solo al /18: va verso X.
+    \item Non serve: il longest prefix match risolve da solo l'eccezione. Senza il /18, X dovrebbe annunciare
+          \texttt{130.50.0.0/19}, \texttt{130.50.32.0/21} e \texttt{130.50.48.0/20}: tre prefissi invece di uno, in tutte le tabelle di
+          Internet.
+\end{enumerate}
+\ripasso{cap:ipv4}{sezione ``L'aggregazione degli indirizzi''; e capitolo~\ref{cap:router}, sezione ``Il forwarding e la longest
+prefix matching''}
+\end{esercizio}
+
+% ══════════════════════════════════════════════════════════════
+\section{Datagrammi, NAT e DHCP}
+% ══════════════════════════════════════════════════════════════
+
+\begin{esercizio}{Il frammento che manca}
+Una destinazione riceve tre frammenti con identificazione 4321, header di 20 byte senza opzioni:
+\begin{center}
+\small
+\begin{tabular}{ccc}
+\toprule
+\textbf{Lunghezza totale} & \textbf{Offset (unità di 8 byte)} & \textbf{MF} \\
+\midrule
+1500 & 0 & 1 \\
+1500 & 370 & 1 \\
+620 & 555 & 0 \\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{enumerate}[label=(\alph*)]
+    \item Quale frammento manca? Scriverne lunghezza, offset e flag.
+    \item Quanto era lungo il datagramma originale? Con quale MTU è stato frammentato?
+    \item Il frammento mancante non arriva. Chi lo ritrasmette?
+\end{enumerate}
+
+\svolgimento
+\begin{enumerate}[label=(\alph*)]
+    \item Il primo porta $1480$ byte di dati, da 0 a 1479: il successivo deve partire da $1480/8 = 185$. Manca quindi il frammento con
+          offset 185, lunghezza 1500 e MF $= 1$ (dopo di lui ce ne sono altri).
+    \item L'ultimo parte dal byte $555 \cdot 8 = 4440$ e porta 600 byte di dati: in tutto 5040 byte di dati, quindi un datagramma di
+          5060 byte. I frammenti pieni sono di 1500 byte: MTU 1500.
+    \item Nessuno a livello di rete: dopo un timeout la destinazione scarta anche i frammenti ricevuti. Se sopra c'è TCP, ritrasmetterà
+          tutto il segmento, che verrà frammentato di nuovo; se c'è UDP, il messaggio è perso. Un frammento perso costa l'intero
+          datagramma.
+\end{enumerate}
+\ripasso{cap:ipv4}{sezione ``La frammentazione IPv4''}
+\end{esercizio}
+
+\begin{esercizio}{La tabella del NAT}
+Una rete domestica \texttt{192.168.1.0/24} esce su Internet con l'unico indirizzo pubblico \texttt{79.20.30.40}. L'host \texttt{.10} apre
+una connessione TCP dalla porta 50000 verso \texttt{203.0.113.5:443}; l'host \texttt{.11} apre una connessione dalla \emph{stessa} porta
+50000 verso lo stesso server; poi \texttt{.10} invia una query DNS dalla porta 40000 a \texttt{8.8.8.8:53}. Il NAT assegna le porte
+5001, 5002 e 5003, in quest'ordine.
+\begin{enumerate}[label=(\alph*)]
+    \item Scrivere la tabella di traduzione.
+    \item Scrivere indirizzi e porte del primo segmento di \texttt{.11} prima e dopo il NAT, e della risposta del server prima e dopo
+          il NAT.
+    \item Un host esterno invia un segmento a \texttt{79.20.30.40:5004}. Che cosa succede?
+    \item Quante connessioni contemporanee può tenere, in linea di principio, un solo indirizzo pubblico?
+\end{enumerate}
+
+\svolgimento
+\begin{enumerate}[label=(\alph*)]
+    \item \begin{tabular}[t]{ll}
+          \toprule
+          \textbf{Lato Internet} & \textbf{Lato LAN} \\
+          \midrule
+          \texttt{79.20.30.40:5001} & \texttt{192.168.1.10:50000} \\
+          \texttt{79.20.30.40:5002} & \texttt{192.168.1.11:50000} \\
+          \texttt{79.20.30.40:5003} & \texttt{192.168.1.10:40000} \\
+          \bottomrule
+          \end{tabular}
+    \item Uscita: da \texttt{192.168.1.11:50000} a \texttt{203.0.113.5:443}, che il NAT riscrive in \texttt{79.20.30.40:5002}
+          $\to$ \texttt{203.0.113.5:443}. Risposta: da \texttt{203.0.113.5:443} a \texttt{79.20.30.40:5002}, che il NAT riscrive in
+          destinazione \texttt{192.168.1.11:50000}. Le due connessioni con la stessa porta interna non si confondono, perché fuori
+          hanno porte diverse.
+    \item Nessuna riga corrisponde: il NAT scarta il segmento. Nessuno all'esterno può aprire una connessione verso un host interno, a
+          meno di configurare a mano una riga.
+    \item Il campo porta è di 16 bit: circa 60\,000 traduzioni per protocollo. Il NAT funziona perché usa la porta, un numero del
+          livello di trasporto, per fare un lavoro di livello di rete.
+\end{enumerate}
+\ripasso{cap:dhcp}{sezione ``Il NAT''}
+\end{esercizio}
+
+\begin{esercizio}{Quattro messaggi da completare}
+Un portatile entra in una rete in cui il server DHCP, con indirizzo \texttt{192.168.1.1}, gli offre \texttt{192.168.1.23} per un'ora.
+\begin{enumerate}[label=(\alph*)]
+    \item Per ciascuno dei quattro messaggi, scrivere indirizzo IP e porta di sorgente e di destinazione.
+    \item Come capisce il portatile che l'offerta è per lui, se è inviata in broadcast?
+    \item Perché anche la richiesta (il terzo messaggio) è in broadcast, se il client conosce già il server?
+    \item Che cosa deve fare il portatile prima che passi l'ora?
+\end{enumerate}
+
+\svolgimento
+\begin{enumerate}[label=(\alph*)]
+    \item \begin{tabular}[t]{llll}
+          \toprule
+          \textbf{Messaggio} & \textbf{Sorgente} & \textbf{Destinazione} & \\
+          \midrule
+          Discover & \texttt{0.0.0.0:68} & \texttt{255.255.255.255:67} & \\
+          Offer & \texttt{192.168.1.1:67} & \texttt{255.255.255.255:68} & \texttt{yiaddr} $=$ \texttt{192.168.1.23}, un'ora \\
+          Request & \texttt{0.0.0.0:68} & \texttt{255.255.255.255:67} & \\
+          ACK & \texttt{192.168.1.1:67} & \texttt{255.255.255.255:68} & \\
+          \bottomrule
+          \end{tabular}
+    \item Dall'identificativo di transazione, scelto a caso nel discover e ripetuto in tutti e quattro i messaggi (e dall'indirizzo del
+          livello di collegamento del client, che il messaggio riporta).
+    \item Ci possono essere più server, e ciascuno ha fatto un'offerta: la richiesta in broadcast dice a tutti quale è stata accettata,
+          e gli altri ritirano la propria. Inoltre il client non ha ancora un indirizzo con cui farsi rispondere.
+    \item Rinnovare il lease: se non lo fa, allo scadere l'indirizzo può essere dato a un altro, e le connessioni aperte con
+          quell'indirizzo muoiono.
+\end{enumerate}
+\ripasso{cap:dhcp}{sezione ``Il funzionamento del DHCP''}
+\end{esercizio}
+
+% ══════════════════════════════════════════════════════════════
+\section{Router, routing e diagnosi}
+% ══════════════════════════════════════════════════════════════
+
+\begin{esercizio}{Quanto buffer per un router}
+Un collegamento del nucleo va a $C = 10$ Gb/s, l'RTT tipico dei flussi è di 250 ms e lo attraversano $N = 10\,000$ flussi TCP.
+\begin{enumerate}[label=(\alph*)]
+    \item Quanto buffer prescrive la vecchia regola $\text{RTT} \cdot C$? E la regola $\text{RTT} \cdot C / \sqrt{N}$?
+    \item Un router domestico ha un buffer da qualche megabyte davanti a un collegamento da 10 Mb/s. Quanto ritardo aggiunge quando è
+          pieno, e come si chiama il problema?
+\end{enumerate}
+
+\svolgimento
+\begin{enumerate}[label=(\alph*)]
+    \item $\text{RTT} \cdot C = 0{,}25 \cdot 10^{10} = 2{,}5$ Gbit, cioè 312,5 MB. Con $\sqrt{N} = 100$: 25 Mbit, circa 3,1 MB, cento
+          volte meno: con migliaia di flussi le loro oscillazioni si compensano, e basta molto meno buffer per tenere il collegamento
+          occupato.
+    \item 4 MB sono 32 Mbit: a 10 Mb/s, 3,2 s di coda. È il \textbf{bufferbloat}: un buffer troppo grande non riduce le perdite in modo
+          utile, ma resta pieno e aggiunge secondi di ritardo a tutto, anche a una chiamata o a un gioco.
+\end{enumerate}
+\ripasso{cap:router}{sezioni ``Le code sulle porte'' e ``Quanto buffer basta''}
+\end{esercizio}
+
+\begin{esercizio}{Dijkstra con un pareggio}
+\begin{center}
+\begin{tikzpicture}[every node/.style={font=\small\sffamily}, n/.style={draw=netgreen!60!black, thick, circle, minimum size=0.6cm, fill=white}]
+  \node[n] (a) at (0,0) {a}; \node[n] (b) at (2,1.2) {b}; \node[n] (c) at (2,-1.2) {c};
+  \node[n] (d) at (4.5,1.2) {d}; \node[n] (e) at (4.5,-1.2) {e}; \node[n] (f) at (6.7,0) {f};
+  \draw (a) -- node[above left] {2} (b); \draw (a) -- node[below left] {1} (c); \draw (b) -- node[left] {2} (c);
+  \draw (b) -- node[above] {4} (d); \draw (c) -- node[pos=0.3, above left] {6} (d); \draw (c) -- node[below] {6} (e);
+  \draw (d) -- node[right] {1} (e); \draw (d) -- node[above right] {5} (f); \draw (e) -- node[below right] {2} (f);
+\end{tikzpicture}
+\end{center}
+\begin{enumerate}[label=(\alph*)]
+    \item Eseguire l'algoritmo link state dal nodo $a$, scrivendo la tabella passo per passo con $D(v), p(v)$. A parità di distanza si
+          tiene il predecessore già trovato.
+    \item Scrivere la tabella di inoltro di $a$ (destinazione, collegamento d'uscita). Dove si è presentato il pareggio, e che cosa
+          avrebbe cambiato l'altra scelta?
+    \item Il collegamento $c$--$e$ si guasta. Che cosa cambia nella tabella di inoltro di $a$?
+\end{enumerate}
+
+\svolgimento
+\begin{enumerate}[label=(\alph*)]
+    \item \begin{tabular}[t]{clccccc}
+          \toprule
+          \textbf{Passo} & $N'$ & $D(b), p(b)$ & $D(c), p(c)$ & $D(d), p(d)$ & $D(e), p(e)$ & $D(f), p(f)$ \\
+          \midrule
+          0 & a & 2, a & \textbf{1, a} & $\infty$ & $\infty$ & $\infty$ \\
+          1 & ac & \textbf{2, a} & & 7, c & 7, c & $\infty$ \\
+          2 & acb & & & \textbf{6, b} & 7, c & $\infty$ \\
+          3 & acbd & & & & \textbf{7, c} & 11, d \\
+          4 & acbde & & & & & \textbf{9, e} \\
+          5 & acbdef & & & & & \\
+          \bottomrule
+          \end{tabular}
+    \item $b$ via $b$; $c$ via $c$; $d$ via $b$ (cammino $a$--$b$--$d$, costo 6); $e$ via $c$ ($a$--$c$--$e$, 7); $f$ via $c$
+          ($a$--$c$--$e$--$f$, 9). Il pareggio è al passo 3: passando da $d$ anche $e$ costa $6 + 1 = 7$. Con l'altra scelta $e$ e $f$
+          sarebbero stati raggiunti via $b$ ($a$--$b$--$d$--$e$--$f$), con gli stessi costi: due cammini minimi equivalenti, e la tabella
+          dipende solo dalla regola di spareggio.
+    \item $e$ si raggiunge solo via $d$: $a$--$b$--$d$--$e$, costo 7, e $f$ via $e$, costo 9. Nella tabella $e$ e $f$ passano su $b$;
+          i costi non cambiano, perché il cammino che resta era già minimo.
+\end{enumerate}
+\ripasso{cap:routing}{sezione ``L'algoritmo Link State''}
+\end{esercizio}
+
+\begin{esercizio}{Due uscite verso lo stesso prefisso}
+Nell'AS 1, il router 1a impara dal protocollo intra-AS che il router di confine 1b dista 3 e il router di confine 1c dista 7. Sia 1b sia
+1c hanno imparato via eBGP una rotta verso il prefisso \texttt{x}: quella di 1b ha AS-PATH (AS2, AS5), quella di 1c (AS3, AS5).
+\begin{enumerate}[label=(\alph*)]
+    \item Quale rotta sceglie 1a, e con quale regola?
+    \item L'amministratore dà alla rotta di 1c una preferenza locale più alta, perché AS3 costa meno. Che cosa cambia?
+    \item Ora la rotta via 1c ha AS-PATH (AS3, AS4, AS5), e le preferenze locali sono uguali. Quale sceglie 1a?
+    \item L'AS 1 è cliente sia di AS2 sia di AS3. Deve annunciare ad AS3 la rotta verso \texttt{x} che ha imparato da AS2?
+\end{enumerate}
+
+\svolgimento
+\begin{enumerate}[label=(\alph*)]
+    \item Preferenza locale uguale, AS-PATH lunghi uguali (due AS): decide la patata bollente, cioè il NEXT-HOP più vicino secondo il
+          costo intra-AS. 1b (3) contro 1c (7): esce da 1b.
+    \item La preferenza locale viene prima di tutto: ora esce da 1c, anche se è più lontano. La policy decide prima del costo.
+    \item Con preferenze uguali vince l'AS-PATH più corto: due AS contro tre, la rotta via 1b. Alla patata bollente non si arriva.
+    \item No: annunciandola, AS1 offrirebbe ad AS3 il transito verso AS2 attraverso la propria rete, pagando entrambi i provider per
+          trasportare traffico che non è suo. Un cliente annuncia ai provider solo le proprie reti.
+\end{enumerate}
+\ripasso{cap:routing}{sezioni ``Scegliere fra le rotte'' e ``La policy decide prima del costo''}
+\end{esercizio}
+
+\begin{esercizio}{Leggere un traceroute}
+\begin{lstlisting}[language=bash]
+$ traceroute www.esempio.jp
+ 1  192.168.1.1     1.2 ms    1.0 ms    1.1 ms
+ 2  100.64.0.1      8.5 ms    8.1 ms    9.0 ms
+ 3  198.51.100.1   12.3 ms   11.9 ms   12.8 ms
+ 4  * * *
+ 5  198.51.100.9   14.0 ms   13.7 ms   52.1 ms
+ 6  192.0.2.33    160.4 ms  161.0 ms  160.7 ms
+ 7  192.0.2.41    158.2 ms  159.9 ms  158.8 ms
+ 8  203.0.113.7   245.6 ms  246.0 ms  245.1 ms
+ 9  203.0.113.80  247.3 ms  246.8 ms  247.9 ms
+\end{lstlisting}
+\begin{enumerate}[label=(\alph*)]
+    \item Che cosa rappresenta ogni riga, e chi invia le risposte?
+    \item La riga 4 vuol dire che il percorso è interrotto?
+    \item Fra il salto 5 e il 6 l'RTT cresce di circa 146 ms. Quanto lontano può essere, al massimo, il router 6 dal 5?
+    \item Il salto 7 ha un RTT minore del 6. Come è possibile?
+    \item Come sa \texttt{traceroute} che la riga 9 è la destinazione?
+\end{enumerate}
+
+\svolgimento
+\begin{enumerate}[label=(\alph*)]
+    \item La riga $n$ riassume tre sonde inviate con TTL $= n$: il router che porta il TTL a zero le scarta e risponde con un messaggio
+          ICMP \emph{TTL scaduto}; la riga ne riporta l'indirizzo e i tre RTT.
+    \item No: il router 4 non risponde (un filtro, un limite di ritmo), ma i salti successivi sì, quindi il percorso è intatto.
+    \item 146 ms di andata e ritorno sono al più 73 ms di sola andata; alla velocità della luce in fibra, circa $2 \cdot 10^8$ m/s, al
+          più circa 14\,600 km. È un limite superiore, perché nei 146 ms ci sono anche code ed elaborazione: un collegamento
+          intercontinentale. (Il 52,1 ms del salto 5 è una sonda capitata in coda: le tre misure non sono mai identiche.)
+    \item L'RTT misura il tempo per arrivare al router \emph{e} per farsi rispondere: un router può generare i messaggi ICMP lentamente,
+          perché per lui sono lavoro secondario, e la risposta può tornare per una strada diversa. Un RTT intermedio più alto di quelli
+          successivi dice qualcosa di quel router, non del collegamento.
+    \item Le sonde UDP vanno a una porta improbabile: la destinazione, invece di \emph{TTL scaduto}, risponde \emph{porta
+          irraggiungibile}, ed è il segnale di smettere.
+\end{enumerate}
+\ripasso{cap:icmp}{sezione ``traceroute''}
+\end{esercizio}
