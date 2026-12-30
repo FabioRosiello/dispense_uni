@@ -5,14 +5,14 @@ da **6 CFU** (canale 3, prof. Mattia Brescia). Segue le prime sei parti del prog
 non fanno parte del corso** e non sono trattati.
 
 ## La nuova dispensa (in corso)
-`DispensaAlgebraNuova.pdf` riscrive la dispensa da zero e contiene **solo quello che c'è negli appunti** della cartella
-`Appunti/`. Per ora copre le **lezioni 1–11**: logica, teoria degli insiemi, strutture algebriche fino ad anelli e campi.
-Quando sarà completa prenderà il posto di `DispensaAlgebra.pdf`, che fino ad allora resta quella di riferimento.
+`DispensaAlgebraNuova.pdf` riscrive la dispensa da zero **a partire solo dagli appunti** della cartella `Appunti/`. Per
+ora copre le **lezioni 1–11**: logica, teoria degli insiemi, strutture algebriche fino ad anelli e campi. Quando sarà
+completa prenderà il posto di `DispensaAlgebra.pdf`, che fino ad allora resta quella di riferimento.
 
 - `nuova.tex` — documento principale
 - `nuova/stile.tex` — aggiunte a `preamble/algebra.tex`: `\lezione{n}` (targhetta viola con la lezione da cui viene
-  l'argomento), ambiente `nota` (le «NOTA» in blu degli appunti), `\imm{f}` e `\ant{f}` (immagine e antiimmagine),
-  operatori `\In`, `\Su`, `\Bi`, `\Map`, `\Corr`, `\Rel`, `\Img`, `\Id`
+  l'argomento), `\aggiunta` (targhetta grigia «non è negli appunti»), ambiente `nota` (le «NOTA» in blu degli appunti),
+  `\imm{f}` e `\ant{f}` (immagine e antiimmagine), operatori `\In`, `\Su`, `\Bi`, `\Map`, `\Corr`, `\Rel`, `\Img`, `\Id`
 - `nuova/prefazione.tex` — tabella che dice in quale capitolo si trova ogni lezione, significato dei riquadri
 - `nuova/1. Logica/` — capitolo 1, logica proposizionale (lezioni 1–2); capitolo 2, logica dei predicati (lezioni 2–3)
 - `nuova/2. Insiemi/` — capitolo 3, insiemi (lezioni 3–4); capitolo 4, coppie ordinate e corrispondenze (lezioni 5–6);
@@ -26,7 +26,9 @@ cp nuova.pdf DispensaAlgebraNuova.pdf
 ```
 
 Per aggiungere una lezione: nuovo capitolo (o nuova sezione) in `nuova/`, `\input` in `nuova.tex` e riga nella tabella di
-`nuova/prefazione.tex`. I teoremi senza dimostrazione sono quelli di cui negli appunti c'è solo l'enunciato.
+`nuova/prefazione.tex`. Quando negli appunti di un teorema c'è solo l'enunciato, la dimostrazione si aggiunge e si apre con
+`\aggiunta` (per ora: caratterizzazione delle funzioni suriettive, funzione suriettiva e sezione, funzione biettiva,
+sottogruppi generati).
 
 ## Struttura
 - `main.tex` — documento principale: carica la classe e il preambolo e include i capitoli
