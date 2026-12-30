@@ -4,6 +4,50 @@ Questa cartella contiene i sorgenti LaTeX di `DispensaAlgebra.pdf`, la dispensa 
 da **6 CFU** (canale 3, prof. Mattia Brescia). Segue le prime sei parti del programma ufficiale: **polinomi e grafi
 non fanno parte del corso** e non sono trattati.
 
+## La nuova dispensa
+`DispensaAlgebraNuova.pdf` riscrive la dispensa da zero **a partire solo dagli appunti scritti a mano** (quelli delle
+lezioni 1–11 sono nella cartella `Appunti/`, gli altri non sono nel repository). Contiene tutti gli appunti: lezioni 1–18 e
+le pagine successive, che non hanno il numero della lezione. Rispetto a `DispensaAlgebra.pdf` non ha spiegazioni, esempi
+ed esercizi.
+
+- `nuova.tex` — documento principale
+- `nuova/stile.tex` — aggiunte a `preamble/algebra.tex`: `\lezione{n}` (targhetta viola con la lezione da cui viene
+  l'argomento), `\aggiunta` (targhetta grigia «non è negli appunti»), ambiente `nota` (le «NOTA» in blu degli appunti),
+  `\imm{f}` e `\ant{f}` (immagine e antiimmagine), operatori (`\In`, `\Su`, `\Bi`, `\Map`, `\Eq`, `\Part`, `\OL`, `\OS`,
+  `\Minor`, `\Maggior`, `\MCD`, …)
+- `nuova/prefazione.tex` — tabella che dice in quale capitolo si trova ogni lezione, significato dei riquadri
+- `nuova/1. Logica/` — capitolo 1, logica proposizionale (lezioni 1–2); capitolo 2, logica dei predicati (lezioni 2–3)
+- `nuova/2. Insiemi/` — capitolo 3, insiemi (lezioni 3–4); capitolo 4, coppie ordinate e corrispondenze (lezioni 5–6);
+  capitolo 5, funzioni (lezioni 5–7)
+- `nuova/3. Strutture algebriche/` — capitolo 6, semigruppi, monoidi e gruppi (lezioni 8–11); capitolo 7, anelli e campi
+  (lezione 11)
+- `nuova/4. Relazioni/` — capitolo 8, relazioni binarie, quoziente e partizioni (lezioni 12–13); capitolo 9, insiemi
+  ordinati (lezione 14)
+- `nuova/5. Combinatoria/` — capitolo 10, numeri naturali e induzione (lezione 15); capitolo 11, insiemi finiti (lezioni
+  15–16); capitolo 12, coefficienti binomiali (lezione 16)
+- `nuova/6. Aritmetica/` — capitolo 13, divisibilità e numeri primi (lezioni 17–18); capitolo 14, classi di resto e
+  strutture quoziente; capitolo 15, equazioni diofantee e congruenziali
+- `nuova/7. Reticoli/` — capitolo 16, insiemi ordinati finiti; capitolo 17, reticoli; capitolo 18, algebre di Boole
+
+```bash
+lualatex -interaction=nonstopmode nuova.tex    # tre volte, per l'indice e i riferimenti
+cp nuova.pdf DispensaAlgebraNuova.pdf
+```
+
+Quando negli appunti di un teorema c'è solo l'enunciato, la dimostrazione è stata aggiunta e si apre con `\aggiunta`:
+- capitolo 5: caratterizzazione delle funzioni suriettive, funzione suriettiva e sezione, funzione biettiva
+- capitolo 6: sottogruppi generati
+- capitolo 8: proprietà delle classi, proprietà dell'insieme quoziente, funzione come composta di una iniettiva e una
+  suriettiva
+- capitolo 15: quando un'equazione congruenziale ha soluzione, invertibili di Z_m (un verso)
+- capitolo 16: unico minimale di un insieme finito
+- capitolo 17: proprietà di ∧ e ∨
+- capitolo 18: conseguenze del teorema di Stone; i due lemmi di calcolo (in un anello booleano e in un reticolo booleano)
+  completano la dimostrazione dell'equivalenza, negli appunti sono dati per noti
+
+Hanno invece la targhetta `\senzadim`, perché il programma non ne chiede la dimostrazione: infinito e insiemi naturalmente
+ordinati, unicità dei naturali, criterio di distributività, teorema di Stone.
+
 ## Struttura
 - `main.tex` — documento principale: carica la classe e il preambolo e include i capitoli
 - `preamble/algebra.tex` — aggiunte alla classe: riquadri «Spiegazione», passi numerati, targhette, stili TikZ
