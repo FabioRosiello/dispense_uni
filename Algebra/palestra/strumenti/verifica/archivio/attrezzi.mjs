@@ -5,7 +5,7 @@ import * as T from "../comune.mjs";
 export * from "../comune.mjs";
 const { ARCH, R, prova, male, tutti, infP, supP, minP, maxP, eRet, eDis, eCom, ordine, uguale, mod, cart } = T;
 export const E = Object.fromEntries(ARCH.map(v => [v.id, v])), visti = new Set(), manuali = [];
-const norma = s => s.replace(/\\(?:Bigg?|bigg?)[lr]?/g, "").replace(/<[^>]*>/g, "").replace(/\s+/g, " ");
+const norma = s => s.replace(/\\(?:Bigg?|bigg?)[lr]?/g, "").replace(/<\/?[a-z][^>]*>/g, "").replace(/\s+/g, " ");
 const punto = (id, i) => { const v = E[id], p = v && v.punti[i]; if (!p) male.push(`archivio ${id}: il punto ${i} non esiste`); visti.add(id + "#" + i); return p; };
 export const C = (id, i, cond, ...pezzi) => { const p = punto(id, i); if (!p) return; prova(`archivio ${id} ${p[0]}`, cond); const t = norma(p[1]); pezzi.forEach(x => prova(`archivio ${id} ${p[0]}`, t.includes(norma(String(x))), `manca «${x}»`)); };
 export const M = (id, ...is) => is.forEach(i => { if (punto(id, i)) manuali.push(id + "#" + i); });
