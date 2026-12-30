@@ -3,8 +3,8 @@
 //   M(voce, i, ...)                   punti che sono definizioni o ragionamenti generali, riletti a mano
 import * as T from "../comune.mjs";
 export * from "../comune.mjs";
-const { ARCH, R, prova, male, tutti, infP, supP, minP, maxP, eRet, eDis, eCom, ordine, uguale, mod, cart } = T;
-export const E = Object.fromEntries(ARCH.map(v => [v.id, v])), visti = new Set(), manuali = [];
+const { ARCH, DISEGNI, R, prova, male, tutti, infP, supP, minP, maxP, eRet, eDis, eCom, ordine, uguale, mod, cart } = T;
+export const E = Object.fromEntries(ARCH.map(v => [v.id, v])), visti = new Set(), manuali = [], disegnati = new Set();
 const norma = s => s.replace(/\\(?:Bigg?|bigg?)[lr]?/g, "").replace(/<\/?[a-z][^>]*>/g, "").replace(/\s+/g, " ");
 const punto = (id, i) => { const v = E[id], p = v && v.punti[i]; if (!p) male.push(`archivio ${id}: il punto ${i} non esiste`); visti.add(id + "#" + i); return p; };
 export const C = (id, i, cond, ...pezzi) => { const p = punto(id, i); if (!p) return; prova(`archivio ${id} ${p[0]}`, cond); const t = norma(p[1]); pezzi.forEach(x => prova(`archivio ${id} ${p[0]}`, t.includes(norma(String(x))), `manca «${x}»`)); };
@@ -23,7 +23,9 @@ export const compl = (P, x) => { const i = P.et.indexOf(String(x)), m = minP(P),
 export const tipo = P => { if (!eOrd(P)) return "non ordine"; if (!eRet(P)) return "-"; return "r" + (eDis(P) ? "d" : "") + (eCom(P) ? "c" : ""); };
 export const stessi = (a, b) => uguale(a.map(String).sort(), b.map(String).sort());
 // le coperture scritte come $a$–$b$ nella spiegazione sono proprio quelle calcolate
-export const legami = (id, i, P, da = x => x) => { const p = punto(id, i); if (!p) return; const s = [...norma(p[1]).matchAll(/\$([^$]+)\$[⁠]?–[⁠]?\$([^$]+)\$/g)].map(m => da(m[1]) + "–" + da(m[2])); prova(`archivio ${id} ${p[0]} coperture`, stessi(s, cop(P)), `scritte ${s.join(" ")} calcolate ${cop(P).join(" ")}`); };
+export const legami = (id, i, P, da = x => x) => { const p = punto(id, i); if (!p) return; const s = [...norma(p[1]).matchAll(/\$([^$]+)\$[⁠]?–[⁠]?\$([^$]+)\$/g)].map(m => da(m[1]) + "–" + da(m[2])); prova(`archivio ${id} ${p[0]} coperture`, stessi(s, cop(P)), `scritte ${s.join(" ")} calcolate ${cop(P).join(" ")}`); disegnati.add(id + "#" + i); if (!p[2]) prova(`archivio ${id} ${p[0]} elementi del diagramma`, P.et.every(e => s.some(c => c.split("–").includes(e))), "manca un elemento isolato"); };
+// il diagramma scritto nel terzo elemento del punto (o il k-esimo, se sono di più) è quello dell'insieme P, le cui etichette sono quelle del disegno
+export const disegno = (id, i, P, k = 0) => { const p = punto(id, i), d = p && DISEGNI(p)[k], pl = x => x.replace(/-/g, "−"); if (!d) return void male.push(`archivio ${id}: punto ${i} senza il disegno ${k + 1}`); disegnati.add(id + "#" + i); prova(`archivio ${id} ${p[0]} disegno`, eOrd(P) && stessi(d.nodi, P.et.map(pl)) && stessi(d.cop.map(c => c.join("–")), cop(P).map(pl)), `disegnato ${d.cop.map(c => c.join("–")).join(" ")} calcolato ${cop(P).join(" ")}`); };
 // una divide propriamente l'altra (0 sta sopra a tutti)
 export const dp = (a, b) => a !== b && a !== 0 && b % a === 0;
 export const perValore = (el, f, et) => ord(el, (x, y) => x === y || f(x) < f(y), et), perDiv = (el, f, et) => ord(el, (x, y) => x === y || dp(f(x), f(y)), et);

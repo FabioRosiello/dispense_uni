@@ -10,7 +10,7 @@
     ["i", r`<b>Commutativa, non associativa</b>: $(1*1)*2=0*2=2$, invece $1*(1*2)=1*1=0$.`],
     ["ii", r`<b>$0$, da tutti e due i lati</b>: $|a-0|=a$ perché $a\ge0$.`],
     ["iii", r`La domanda ha senso perché c'è il neutro. <b>Tutti simmetrizzabili</b>: $|a-x|=0$ solo per $x=a$. <b>Cancellabile solo $0$</b>: se $a>0$, $a*(a-1)=1=a*(a+1)$. Attenzione: «simmetrizzabile implica cancellabile» usa l'associatività, che qui manca.`]]);
-  A("22-01-13", 3, "or", ["fn-im", "fn-is", "eq-cla", "or-ver", "or-min", "or-ret", "or-hasse", "or-dis"], "I primi in comune tra due numeri", r`$f(m,n)=\pi(m)\cap\pi(n)$ da $\N\times\N$ in $\pw(\mathbb P)$, dove $\pi(n)$ è l'insieme dei primi che dividono $n$; $(m,n)\,\tau\,(a,b)$ se sono uguali o $f(m,n)\subset f(a,b)$.`, [
+  A("22-01-13", 3, "or", ["fn-im", "fn-is", "eq-cla", "or-val", "or-ver", "or-min", "or-ret", "or-hasse", "or-dis"], "I primi in comune tra due numeri", r`$f(m,n)=\pi(m)\cap\pi(n)$ da $\N\times\N$ in $\pw(\mathbb P)$, dove $\pi(n)$ è l'insieme dei primi che dividono $n$; $(m,n)\,\tau\,(a,b)$ se sono uguali o $f(m,n)\subset f(a,b)$.`, [
     ["prima", r`Un primo divide $m$ e $n$ se e solo se divide $d=\mcd(m,n)$: <b>$f(m,n)=\pi(d)$</b>. Si ragiona solo sul MCD.`],
     ["i", r`$\ant{f}(\{\{2\}\})$: <b>le coppie il cui MCD è una potenza di $2$ diversa da $1$</b>. $\ant{f}(\{\varnothing\})$: <b>le coppie di numeri coprimi</b>. $\ant{f}(\{\mathbb P\meno\{2\}\})=\varnothing$: un numero non nullo ha un numero finito di divisori primi, e $0$ li ha tutti. $\ant{f}(\{\mathbb P\})=\{(0,0)\}$.`],
     ["ii", r`<b>Né iniettiva né suriettiva</b>, per il punto (i).`],
@@ -18,7 +18,7 @@
     ["iv", r`Non è antisimmetrica: $(2,2)$ e $(4,4)$ hanno lo stesso valore $\{2\}$, quindi sono in relazione nei due versi. In $\tau$ l'inclusione è stretta e il problema sparisce.`],
     ["v", r`<b>Minimali le coppie di coprimi</b> (valore $\varnothing$), infinite: niente minimo. <b>Massimo $(0,0)$</b>, l'unica con valore $\mathbb P$.`],
     ["vi", r`<b>No</b>: $(1,1)$ e $(1,2)$ sono due minimali.`],
-    ["vii", r`Valori: $(1000,81)\to\varnothing$; $(10,6)\to\{2\}$; $(9,6)\to\{3\}$; $(36,18)\to\{2,3\}$; $(30,30),(30,60),(60,30)\to\{2,3,5\}$; $(330,660)\to\{2,3,5,11\}$. In basso $(1000,81)$, poi $(10,6)$ e $(9,6)$, poi $(36,18)$, poi le tre coppie con lo stesso valore affiancate, in cima $(330,660)$. <b>Reticolo non distributivo</b> (le tre coppie formano un trirettangolo) <b>e non complementato</b> ($(36,18)$ è confrontabile con tutti).`]]);
+    ["vii", r`Valori: $(1000,81)\to\varnothing$; $(10,6)\to\{2\}$; $(9,6)\to\{3\}$; $(36,18)\to\{2,3\}$; $(30,30),(30,60),(60,30)\to\{2,3,5\}$; $(330,660)\to\{2,3,5,11\}$. In basso $(1000,81)$, poi $(10,6)$ e $(9,6)$, poi $(36,18)$, poi le tre coppie con lo stesso valore affiancate, in cima $(330,660)$. <b>Reticolo non distributivo</b> (le tre coppie formano un trirettangolo) <b>e non complementato</b> ($(36,18)$ è confrontabile con tutti).`, r`(1000,81) | (10,6) (9,6) | (36,18) | (30,30) (30,60) (60,30) | (330,660)`]]);
   A("22-01-13", 4, "ar", ["ar-eq"], "88x modulo 126", r`$88x\equiv_{126}12$ e $88x\equiv_{126}13$.`, [
     ["", r`<b>$[3]_{63}$ la prima, $\varnothing$ la seconda.</b> $\mcd(88,126)=2$ divide $12$ e non $13$. Dividendo: $44x\equiv_{63}6$, e $44\cdot3=132=2\cdot63+6$.`]], { vedi: "ar6" });
 
@@ -46,7 +46,7 @@
   A("22-03-04", 1, "lg", ["lg-neg", "ar-eucl"], "Una negazione sbagliata e la definizione di mcm", r`Due domande brevi.`, [
     ["i", r`<b>No.</b> La negazione di $(\forall x)((\neg\varphi)\lor(\neg\theta))$ è $(\exists x)(\varphi\land\theta)$, con «e». Se $\varphi$ è sempre vera e $\theta$ sempre falsa, $(\exists x)(\varphi\lor\theta)$ è vera e quella no.`],
     ["ii", r`$c$ è <b>un minimo comune multiplo</b> di $a$ e $b$ se $a\mid c$, $b\mid c$ e, per ogni $d\in\Z$, da $a\mid d$ e $b\mid d$ segue $c\mid d$.`]]);
-  A("22-03-04", 2, "or", ["fn-is", "fn-im", "eq-cla", "or-ver", "or-min", "or-ret", "or-hasse", "or-dis"], "Coppie di interi e la loro distanza", r`$f(x,y)=|x-y|$ da $\Z\times\Z$ in $\N$; in $S=\{(a,b)\mid|a-b|>1\}$: $(a,b)\,\rho\,(c,d)$ se sono uguali o $|a-b|$ è un divisore proprio di $|c-d|$.`, [
+  A("22-03-04", 2, "or", ["fn-is", "fn-im", "eq-cla", "or-val", "or-ver", "or-min", "or-ret", "or-hasse", "or-dis"], "Coppie di interi e la loro distanza", r`$f(x,y)=|x-y|$ da $\Z\times\Z$ in $\N$; in $S=\{(a,b)\mid|a-b|>1\}$: $(a,b)\,\rho\,(c,d)$ se sono uguali o $|a-b|$ è un divisore proprio di $|c-d|$.`, [
     ["i", r`<b>Suriettiva</b>, $f(n,0)=n$; <b>non iniettiva</b>, $f(0,0)=f(1,1)$.`],
     ["ii", r`<b>$\ant{f}(\{0\})=\{(x,x)\mid x\in\Z\}$; $\ant{f}(\varnothing)=\varnothing$.</b>`],
     ["iii", r`$[(0,n)]_\sigma=\{(a,b)\mid|a-b|=n\}$, cioè $b=a\pm n$. Con una coordinata uguale a $0$ restano <b>$(0,n),(0,-n),(n,0),(-n,0)$</b> (per $n=0$ solo $(0,0)$).`],
@@ -104,9 +104,9 @@
     ["iv", r`$A=\{\{1\},\{1,2\},\{1,3\},\{1,2,3\}\}$ e $B=\{1,2,7,14\}$ hanno lo stesso diagramma: <b>$\{1\}\mapsto1$, $\{1,2\}\mapsto2$, $\{1,3\}\mapsto7$, $\{1,2,3\}\mapsto14$</b>.`]]);
 
   // ==================== 4 ottobre 2022 ====================
-  A("22-10-04", 1, "or", ["or-min", "or-ret", "or-hasse", "or-sotto"], "Somma delle cifre, confronto stretto", r`In $\N$: $a\,\sigma\,b$ se $a=b$ o $\tau(a)<\tau(b)$, con $\tau(a)$ somma delle cifre di $a$.`, [
+  A("22-10-04", 1, "or", ["or-val", "or-min", "or-ret", "or-hasse", "or-sotto"], "Somma delle cifre, confronto stretto", r`In $\N$: $a\,\sigma\,b$ se $a=b$ o $\tau(a)<\tau(b)$, con $\tau(a)$ somma delle cifre di $a$.`, [
     ["i", r`<b>Minimo $0$</b>, l'unico con somma $0$ (e quindi unico minimale). <b>Nessun massimale</b>: con abbastanza $9$ la somma supera qualunque valore. <b>Non è un reticolo</b>: $1$ e $10$ hanno somma $1$, e i loro maggioranti minimali sono tutti i numeri con somma $2$.`],
-    ["ii", r`Somme: $36,4,2,12,12,2,2$. A strati: $200,1100,10100$; $103$; $4017,525$; $9999$, ogni strato collegato a tutto quello successivo. <b>Non è un reticolo</b>: in basso ci sono tre minimali.`],
+    ["ii", r`Somme: $36,4,2,12,12,2,2$. A strati: $200,1100,10100$; $103$; $4017,525$; $9999$, ogni strato collegato a tutto quello successivo. <b>Non è un reticolo</b>: in basso ci sono tre minimali.`, r`200 1100 10100 | 103 | 4017 525 | 9999`],
     ["iii", r`Un elemento per strato: <b>$\{200,103,525,9999\}$</b>.`],
     ["iv", r`<b>Solo $T_2$.</b> $1000000000$ ha somma $1$ e diventa il minimo che mancava. $11$ ha somma $2$: è un altro minimale.`]]);
   A("22-10-04", 2, "fn", ["fn-is", "fn-im"], "Il più piccolo valore assoluto", r`$f(A)=\min\{|a|:a\in A\}$ per $A\in\pw(\Z)\meno\{\varnothing\}$.`, [
@@ -122,14 +122,14 @@
     ["iv", r`<b>Sì tutte e due</b>: c'è sempre almeno il divisore $1$, quindi il risultato è $2^k$ con $k\ge1$, che è pari e potenza di $2$.`]]);
 
   // ==================== 20 gennaio 2020 ====================
-  A("20-01-20", 1, "or", ["eq-cla", "fn-is", "fn-def", "or-ver", "or-min", "or-inf", "or-ret", "or-costr"], "Somma di quadrati su ℤ × ℕ", r`$S=\Z\times\N$, $f(x,y)=x^2+y^2$, $R$ il suo nucleo; $(x,y)\,\sigma\,(z,t)$ se sono uguali o $x^2+y^2<z^2+t^2$.`, [
+  A("20-01-20", 1, "or", ["eq-cla", "fn-is", "fn-def", "or-val", "or-ver", "or-min", "or-inf", "or-ret", "or-costr"], "Somma di quadrati su ℤ × ℕ", r`$S=\Z\times\N$, $f(x,y)=x^2+y^2$, $R$ il suo nucleo; $(x,y)\,\sigma\,(z,t)$ se sono uguali o $x^2+y^2<z^2+t^2$.`, [
     ["i", r`$x^2+y^2=1$ con $y\in\N$: <b>$\{(1,0),(-1,0),(0,1)\}$</b>. ($(0,-1)$ non sta in $S$.)`],
     ["ii", r`<b>Né iniettiva</b>, per il punto (i), <b>né suriettiva</b>: $3$ non è somma di due quadrati.`],
     ["iii", r`<b>Ben definita</b>: due coppie nella stessa classe hanno lo stesso valore. <b>Iniettiva</b>: se il valore è lo stesso, la classe è la stessa. È il teorema di omomorfismo per insiemi.`],
     ["iv", r`<b>Non è totale</b>: $(1,0)$ e $(0,1)$. <b>Minimo $(0,0)$</b>; nessun massimale.`],
     ["v", r`I due elementi di $X$ hanno valore $1$. Minoranti: solo $(0,0)$, quindi <b>$\inf X=(0,0)$</b>. Maggioranti: le coppie con valore almeno $2$; quelle con valore $2$ sono $(1,1)$ e $(-1,1)$, non confrontabili: <b>$\sup X$ non esiste</b> e $S$ non è un reticolo.`],
     ["vi", r`Il diagramma ha minimo, tre elementi, altri tre collegati <b>ognuno a tutti e tre</b> i precedenti, massimo. <b>Non è un reticolo</b>: due elementi del primo strato hanno tre maggioranti minimali. (Non è il cubo: lì ogni elemento ne ha due sopra.)`],
-    ["vii", r`<b>Esiste</b>, perché con quest'ordine gli strati sono collegati completamente. Servono un elemento, tre con lo stesso valore, tre con un altro valore più grande, uno in cima: <b>$(0,0)$; $(1,0),(-1,0),(0,1)$; $(1,2),(-1,2),(2,1)$; $(3,0)$</b>.`]]);
+    ["vii", r`<b>Esiste</b>, perché con quest'ordine gli strati sono collegati completamente. Servono un elemento, tre con lo stesso valore, tre con un altro valore più grande, uno in cima: <b>$(0,0)$; $(1,0),(-1,0),(0,1)$; $(1,2),(-1,2),(2,1)$; $(3,0)$</b>.`, r`(0,0) | (1,0) (-1,0) (0,1) | (1,2) (-1,2) (2,1) | (3,0)`]]);
   A("20-01-20", 3, "eq", ["eq-par"], "Partizioni di un insieme con 4 elementi", r`$A=\{1,2,3,4\}$. Una partizione è un insieme di parti non vuote, a due a due disgiunte, con unione $A$.`, [
     ["i", r`Per esempio <b>$F=\{\{1\},\{2,3,4\}\}$</b>.`],
     ["ii", r`Due elementi sono in relazione se stanno nello stesso blocco: il grafico è <b>$(\{1\}\times\{1\})\cup(\{2,3,4\}\times\{2,3,4\})$</b>, cioè $1+9=10$ coppie.`],
@@ -146,7 +146,7 @@
     ["i", r`$(\N,\le)$ è <b>ben ordinato</b>: ogni parte non vuota ha minimo, e il minimo è unico. Per questo si toglie $\varnothing$.`],
     ["ii", r`<b>Suriettiva</b>: $f(\{n\})=n$. <b>Non iniettiva</b>: $f(\{0\})=f(\{0,1\})$.`],
     ["iii", r`<b>Infinito</b>: sono gli insiemi $\{3\}\cup Y$ con $Y$ parte qualsiasi di $\{4,5,6,\dots\}$.`],
-    ["iv", r`$[\{0,5\}]_R$: <b>tutte le parti di $\N$ che contengono $0$</b>. $\min\{2^n\mid n\in\N^*\}=2$: tra le parti di $\{1,2,3\}$ hanno minimo $2$ <b>$\{2\}$ e $\{2,3\}$</b>.`]]);
+    ["iv", r`$[\{0,5\}]_R$: <b>tutte le parti di $\N$ che contengono $0$</b>. $\min\{2^n\mid n\in\N^*\}=2$: tra le parti di $\{1,2,3\}$, quelle con minimo $2$ sono <b>$\{2\}$ e $\{2,3\}$</b>.`]]);
   A("20-02-14", 3, "or", ["or-ver"], "Antisimmetrica oppure no", r`$\rho$ è antisimmetrica se per ogni $x,y\in S$ da $x\,\rho\,y$ e $y\,\rho\,x$ segue $x=y$. Per dire «no» servono due elementi diversi in relazione nei due versi.`, [
     ["i", r`$A\,\alpha\,B\sse A\cap\N\subseteq B\cap\N$ in $\pw(\Z)$: <b>no.</b> $\varnothing$ e $\{-1\}$ hanno la stessa intersezione con $\N$.`],
     ["ii", r`$a\,\beta\,b\sse a\mid2b$ in $\N$: <b>no.</b> $1\mid4$ e $2\mid2$: $1\,\beta\,2$ e $2\,\beta\,1$.`]]);

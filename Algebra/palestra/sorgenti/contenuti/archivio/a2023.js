@@ -11,7 +11,7 @@
     ["ii", r`(a) <b>Vero</b>: se $f$ ha valori diversi su elementi diversi di $A$, a maggior ragione su quelli di $B$. (b) <b>Falso</b>: $r(f)$ ha al più $9$ valori e il codominio ha $10$ elementi, quindi non è mai suriettiva; ma $f=\id_A$ lo è.`],
     ["iii", r`<b>Non iniettiva</b>: due $f$ che differiscono solo in $9$ hanno la stessa restrizione. <b>Suriettiva</b>: ogni $B\to A$ si estende scegliendo a piacere il valore in $9$.`],
     ["iv", r`$[h]_R$ è formata dalle $f$ che valgono $3$ su $0,\dots,8$: resta libero $f(9)$, quindi <b>$|[h]_R|=10$</b>. Le classi sono tante quanti i valori di $r$, che è suriettiva: <b>$|T/R|=|S|=10^9$</b>.`]]);
-  A("23-01-16", 3, "or", ["or-min", "or-inf", "or-ret", "or-sotto", "or-hasse", "or-dis"], "Resti modulo 9 e divisori propri", r`In $\Z$: $a\,\rho\,b$ se $a=b$ o $\mathrm{rest}(a,9)$ è un divisore proprio di $\mathrm{rest}(b,9)$.`, [
+  A("23-01-16", 3, "or", ["or-val", "or-min", "or-inf", "or-ret", "or-sotto", "or-hasse", "or-dis"], "Resti modulo 9 e divisori propri", r`In $\Z$: $a\,\rho\,b$ se $a=b$ o $\mathrm{rest}(a,9)$ è un divisore proprio di $\mathrm{rest}(b,9)$.`, [
     ["i", r`Conta solo il resto. <b>Minimali gli interi con resto $1$, massimali quelli con resto $0$</b> (i multipli di $9$: ogni altro resto è un divisore proprio di $0$). Sono infiniti, quindi né minimo né massimo.`],
     ["ii", r`$127=9\cdot14+1$ e $721=9\cdot80+1$: tutti e due hanno resto $1$, sono minimali diversi. <b>Nessun minorante comune</b>, quindi l'inf non esiste.`],
     ["iii", r`<b>No</b>, per il punto (ii).`],
@@ -114,11 +114,11 @@
     ["γ", r`esiste una biettiva da $x$ a $y$: <b>sì</b> (identità, inversa, composta). <b>$[\varnothing]=\{\varnothing\}$.</b>`],
     ["δ", r`$x\ne y\Rightarrow x=y$: <b>sì.</b> Se $x\ne y$ l'implicazione è falsa, se $x=y$ è vera: è l'uguaglianza. <b>$[\varnothing]=\{\varnothing\}$.</b>`]]);
   A("23-09-08", 3, "or", ["or-costr", "or-ret", "or-sotto"], "Dal diagramma ai numeri", r`Trovare $X\subseteq\N$ che, ordinato per divisibilità, abbia il diagramma dato. $A$: esagono (due catene di due elementi tra minimo e massimo); $B$: catena di $7$; $C$: minimo, quattro elementi, massimo; $D$: minimo, tre elementi, altri tre sopra a tutti e tre, massimo; $E$: minimo e quattro elementi sopra.`, [
-    ["A", r`<b>$\{1,2,4,3,9,36\}$</b>: reticolo, non sottoreticolo ($\mcm(2,3)=6$ manca). Non può esserlo in nessun modo: l'esagono contiene un pentagonale e $(\N,|)$ è distributivo.`],
+    ["A", r`<b>$\{1,2,4,3,9,36\}$</b>: reticolo, non sottoreticolo ($\mcm(2,3)=6$ manca). Non può esserlo in nessun modo: l'esagono contiene un pentagonale e $(\N,|)$ è distributivo.`, r`1<2 2<4 4<36 1<3 3<9 9<36`],
     ["B", r`<b>$\{1,2,4,8,16,32,64\}$</b>: reticolo e sottoreticolo, come ogni catena.`],
-    ["C", r`<b>$\{1,2,3,5,7,210\}$</b>: reticolo, non sottoreticolo (e non può esserlo: contiene un trirettangolo).`],
-    ["D", r`Sotto tre primi, sopra tre multipli di $30$ che non si dividano tra loro: <b>$\{1,2,3,5,60,90,150,900\}$</b>. Non è un reticolo: $2$ e $3$ hanno tre maggioranti minimali.`],
-    ["E", r`<b>$\{1,2,3,5,7\}$</b>: non è un reticolo, $2$ e $3$ non hanno maggioranti.`]]);
+    ["C", r`<b>$\{1,2,3,5,7,210\}$</b>: reticolo, non sottoreticolo (e non può esserlo: contiene un trirettangolo).`, r`1 | 2 3 5 7 | 210`],
+    ["D", r`Sotto tre primi, sopra tre multipli di $30$ che non si dividano tra loro: <b>$\{1,2,3,5,60,90,150,900\}$</b>. Non è un reticolo: $2$ e $3$ hanno tre maggioranti minimali.`, r`1 | 2 3 5 | 60 90 150 | 900`],
+    ["E", r`<b>$\{1,2,3,5,7\}$</b>: non è un reticolo, $2$ e $3$ non hanno maggioranti.`, r`1 | 2 3 5 7`]]);
   A("23-09-08", 4, "op", ["op-insiemi", "op-prop", "op-parti"], "f + g + 1", r`$S$ è l'insieme delle applicazioni $\Z\to\Z$ e $(f*g)(n)=f(n)+g(n)+1$.`, [
     ["i", r`<b>Commutativa e associativa</b>: viene sempre $f(n)+g(n)+h(n)+2$.`],
     ["ii", r`<b>Iniettive no, suriettive no</b>: $n\mapsto n$ e $n\mapsto-n$ sono biettive, ma il loro prodotto è la costante $1$. <b>Costanti sì.</b>`],
@@ -136,7 +136,7 @@
   A("23-10-04", 3, "or", ["or-min", "or-hasse", "or-ret", "or-sotto", "or-dis"], "Confrontare i primi più grandi", r`$\pi(n)$ è l'insieme dei primi che dividono $n$; $a\,\sigma\,b$ se $a=b$ oppure $\pi(a)\ne\varnothing$ e ogni $p\in\pi(a)$ è minore di qualche $q\in\pi(b)$.`, [
     ["prima", r`Per $a,b\ge2$ vuol dire $\max\pi(a)<\max\pi(b)$. Poi ci sono i due casi speciali: $\pi(1)=\varnothing$ e $\pi(0)$ è l'insieme di tutti i primi.`],
     ["i", r`<b>$1$ è isolato</b>: è insieme minimale e massimale. <b>Altri minimali: le potenze di $2$ diverse da $1$. Altro massimale: $0$</b>, che sta sopra a tutti gli $a\ge2$. Né minimo né massimo.`],
-    ["ii", r`Primi più grandi: $32\to2$; $6,24,81\to3$; $10\to5$; $21\to7$; $11\to11$. $32$ sotto $6$, $24$, $81$; questi tre sotto $10$; poi $21$ e $11$. $1$ è un punto a parte.`],
+    ["ii", r`Primi più grandi: $32\to2$; $6,24,81\to3$; $10\to5$; $21\to7$; $11\to11$. $32$ sotto $6$, $24$, $81$; questi tre sotto $10$; poi $21$ e $11$. $1$ è un punto a parte.`, r`32<6 32<24 32<81 6<10 24<10 81<10 10<21 21<11 1`],
     ["iii", r`<b>No</b>, per colpa di $1$. <b>$L\meno\{1\}$ è un reticolo</b>: $x=1$. Le sole coppie non confrontabili sono tra $6$, $24$ e $81$, con inf $32$ e sup $10$.`],
     ["iv", r`<b>$\{32,6,10,21,11\}$</b>: un elemento per ogni valore. (Anche $\{1\}$ da solo è una catena massimale.)`],
     ["v", r`<b>$\{32,6,24,10\}$</b>: minimo, massimo e due elementi non confrontabili, l'uno complemento dell'altro.`]]);

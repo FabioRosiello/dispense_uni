@@ -24,7 +24,8 @@ const PAGINE_TEORIA = K => {
 
   // ---------- una voce ----------
   const chips = (ids, qui) => ids.filter(t => TT[t] && t !== qui).map(t => `<a class="tchip" href="#t-${t}" style="--c:${COL(TT[t].sez)[0]};--cs:${COL(TT[t].sez)[1]}">${TT[t].tit}</a>`).join("");
-  const punti = ps => `<dl class="pt">${ps.map(([e, h]) => `<div${e.length > 5 ? ' class="lungo"' : e ? "" : ' class="solo"'}>${e ? `<dt>${e}</dt>` : ""}<dd>${tx(h)}</dd></div>`).join("")}</dl>`;
+  const disegni = p => DISEGNI(p).map(d => { const su = {}; d.cop.forEach(([a, b]) => (su[a] = su[a] || []).push(b)); const sotto = (a, b) => a === b || (su[a] || []).some(c => sotto(c, b)); return tx(FIG.hasse(d.nodi, sotto, null, d.cap)); }).join("");
+  const punti = ps => `<dl class="pt">${ps.map(p => { const [e, h] = p, f = disegni(p); return `<div${e.length > 5 ? ' class="lungo"' : e ? "" : ' class="solo"'}>${e ? `<dt>${e}</dt>` : ""}<dd>${tx(h)}</dd>${f ? `<dd class="dis">${f}</dd>` : ""}</div>`; }).join("")}</dl>`;
   function rispDom(q) {
     if (q.tipo === "aperta") return tx(q.nota);
     const dire = x => Array.isArray(x[1]) ? x[1].map((s, i) => s ? q.tipo.col[i] : "").filter(Boolean).join(", ") || "nessuna" : q.tipo === "segna" ? (x[1] ? "vera, da marcare" : "da non marcare") : ({ V: "vero", F: "falso" }[x[1]] && q.tipo === "vf" ? { V: "vero", F: "falso" }[x[1]] : x[1]);
@@ -51,7 +52,7 @@ const PAGINE_TEORIA = K => {
   // ---------- pagine ----------
   const briciole = xs => `<div class="crumb">${xs.map(([h, t], i) => (i ? "<span>›</span>" : "") + (h ? `<a href="#${h}">${t}</a>` : `<span>${t}</span>`)).join("")}</div>`;
   const capiti = t => diTipo(t).filter(v => S.arc[v.id]).length;
-  const cartaTipo = t => { const [c, cs] = COL(t.sez), f = capiti(t.id); return `<a class="card tipo" href="#t-${t.id}" style="--c:${c};--cs:${cs}"><h3>${t.tit}</h3><div class="meta">${NUM[t.id]} ${NUM[t.id] === 1 ? "esercizio" : "esercizi"}${f ? `, ${f} capiti` : ""}</div></a>`; };
+  const cartaTipo = t => { const [c, cs] = COL(t.sez), f = capiti(t.id); return `<a class="card tipo" href="#t-${t.id}" style="--c:${c};--cs:${cs}"><h3>${t.tit}</h3><div class="meta">${NUM[t.id]} ${NUM[t.id] === 1 ? "esercizio" : "esercizi"}${f ? `, ${f} ${f === 1 ? "capito" : "capiti"}` : ""}</div></a>`; };
   const cerca = (id, ph) => `<div class="cerca"><input type="search" id="${id}" placeholder="${ph}" aria-label="${ph}" autocomplete="off"></div><div id="${id}-r"></div>`;
   function pagTeoria() {
     render(`<h1>Teoria: come si fa ogni esercizio</h1><p class="lead">${VOCI.length} esercizi e domande delle prove vere, raggruppati in ${TIPI.length} tipi. Per ogni tipo: la teoria della dispensa, il metodo passo per passo, un esempio, e poi tutti gli esercizi dell'archivio spiegati uno per uno.</p>
@@ -61,7 +62,7 @@ ${ORDINE.map(k => `<h2 class="th"><span class="sec-dot" style="background:${COL(
     montaCerca("ct");
   }
   function pagSezione(k) {
-    render(secHead(k, k + "-teo") + `<p class="mut">I tipi di esercizio di questo argomento, con la teoria che serve e tutti quelli usciti nelle prove.</p><div class="ex-list">${TIPI.filter(t => t.sez === k).map(t => `<a class="card ex-item" href="#t-${t.id}"><div><h3>${t.tit}</h3><div class="mut">${tx(t.chiede)}</div><div class="row" style="margin-top:8px"><span class="badge">${NUM[t.id]} nell'archivio</span>${capiti(t.id) ? `<span class="badge done">${I.check} ${capiti(t.id)} capiti</span>` : ""}</div></div><span class="chev">${I.chev}</span></a>`).join("")}</div>`, k, "Teoria: " + SEZ[k].lungo);
+    render(secHead(k, k + "-teo") + `<p class="mut">I tipi di esercizio di questo argomento, con la teoria che serve e tutti quelli usciti nelle prove.</p><div class="ex-list">${TIPI.filter(t => t.sez === k).map(t => `<a class="card ex-item" href="#t-${t.id}"><div><h3>${t.tit}</h3><div class="mut">${tx(t.chiede)}</div><div class="row" style="margin-top:8px"><span class="badge">${NUM[t.id]} nell'archivio</span>${capiti(t.id) ? `<span class="badge done">${I.check} ${capiti(t.id)} ${capiti(t.id) === 1 ? "capito" : "capiti"}</span>` : ""}</div></div><span class="chev">${I.chev}</span></a>`).join("")}</div>`, k, "Teoria: " + SEZ[k].lungo);
   }
   function pagTipo(id) {
     const t = TT[id]; if (!t) return pagTeoria();
@@ -70,7 +71,7 @@ ${ORDINE.map(k => `<h2 class="th"><span class="sec-dot" style="background:${COL(
 <section class="g"><h3>Come lo riconosci</h3><p>${tx(t.chiede)}</p></section>
 <section class="g"><h3>La teoria che serve</h3>${tx(t.idea)}<div class="group-title">Dalla dispensa</div><div class="ens">${t.disp.map(n => enunciato(n)).join("")}</div></section>
 <section class="g"><h3>Come si fa</h3><ol class="steps">${t.passi.map(p => `<li>${tx(p)}</li>`).join("")}</ol></section>
-<section class="g"><h3>Un esempio</h3><p>${tx(es)}</p>${w ? `<p class="v-l">${w.q ? "Domanda" : "Esercizio"} ${w.n} del ${quando(w.prova)}: ${w.ex ? `<a href="#ex-${w.ex.id}">svolto per intero</a>` : `<a href="#pr-${w.prova}">tutta la prova</a>`}</p>` : ""}</section>
+<section class="g"><h3>Un esempio</h3><p>${tx(es)}</p>${t.fig ? tx(t.fig()) : ""}${w ? `<p class="v-l">${w.q ? "Domanda" : "Esercizio"} ${w.n} del ${quando(w.prova)}: ${w.ex ? `<a href="#ex-${w.ex.id}">svolto per intero</a>` : `<a href="#pr-${w.prova}">tutta la prova</a>`}</p>` : ""}</section>
 <section class="g"><h3>Errori tipici</h3><ul class="errs">${t.err.map(x => `<li>${tx(x)}</li>`).join("")}</ul></section>
 <h2 style="margin-top:26px">Nell'archivio: ${xs.length}</h2><div class="row" style="margin-bottom:10px"><button type="button" class="btn sm" data-act="vtutte">Apri tutti</button><span class="mut">Prova a farlo da te, poi apri la spiegazione.</span></div>
 ${anni.map(a => `<div class="group-title">${a}</div><div class="voci">${xs.filter(v => anno(v.prova) === a).map(v => voce(v, id)).join("")}</div>`).join("")}
@@ -86,7 +87,7 @@ ${anni.map(a => `<h2 class="th">${a}</h2><div class="date">${PROVE_TUTTE.filter(
     if (!PROVE_TUTTE.includes(p)) return pagArchivio();
     const xs = VOCI.filter(v => v.prova === p), f = FUORIDI(p), i = PROVE_TUTTE.indexOf(p), pr = PROVE_TUTTE[i - 1], su = PROVE_TUTTE[i + 1], riga = ([n, c]) => `<p class="mut fuori">${typeof n === "number" ? "Es. " + n : n}: ${c}, non è nel programma da 6 CFU.</p>`;
     render(briciole([["teoria", "Teoria"], ["archivio", "Archivio"], ["", quando(p)]]) + `<h1>Prova ${p.startsWith("init") ? "in itinere " : ""}del ${data(p)}</h1><p>${pdf(p, "Testo originale (PDF)")}: tienilo aperto accanto.</p>
-<div class="voci">${xs.map(v => voce(v, "prova", true)).join("")}</div>${xs.length ? "" : `<p class="card">Le spiegazioni di questa prova non ci sono ancora.</p>`}${f.map(riga).join("")}
+<div class="voci">${xs.map(v => voce(v, "prova", true)).join("")}</div>${xs.length ? "" : `<p class="card">In questa prova non ci sono esercizi del programma da 6 CFU.</p>`}${f.map(riga).join("")}
 <div class="pager">${pr ? `<a class="btn" href="#pr-${pr}">${I.left} ${quando(pr)}</a>` : "<span></span>"}${su ? `<a class="btn" href="#pr-${su}">${quando(su)} ${I.right}</a>` : ""}</div>`, "teoria", "Prova del " + data(p));
     aperte();
   }

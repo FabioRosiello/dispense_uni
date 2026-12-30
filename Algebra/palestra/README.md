@@ -20,6 +20,13 @@ Il **formato** è quello delle cinque prove dal 16 giugno 2026 in poi: 6 domande
 | Contare | 10, 11, 12 | 9 | 8 (30) |
 | Aritmetica modulare | 13, 14, 15 | 11 | 6 (13) |
 
+- **Teoria**: «come si fa ogni esercizio». 41 schede, una per tipo di esercizio, ognuna con come riconoscerlo, gli
+  enunciati della dispensa che servono, il metodo passo per passo, un esempio, gli errori tipici e tutti gli esercizi
+  dell'archivio di quel tipo. Si cerca per parola o per data e si segna quello che si è capito
+- **Archivio spiegato**: per ognuna delle 115 prove, ogni esercizio in programma spiegato punto per punto: prima la
+  risposta, poi il perché. Sono 377 esercizi in più rispetto a quelli svolti per intero, con 84 diagrammi di Hasse disegnati
+- **Enunciati della dispensa**: 185 tra definizioni e teoremi di `../DispensaAlgebraNuova.pdf`, con lo stesso numero e la
+  pagina
 - **Guide**: una per argomento, con il metodo, le tabelle da ricordare e gli errori tipici. I capitoli sono quelli di
   `../DispensaAlgebraNuova.pdf`
 - **Domande** (83): 30 sono quelle delle cinque prove nuove, 29 sono adattate da prove precedenti, 24 sono nuove. Ogni
@@ -33,7 +40,10 @@ Il **formato** è quello delle cinque prove dal 16 giugno 2026 in poi: 6 domande
 ## Da sapere
 - **Le soluzioni sono proposte, non ufficiali**: il dipartimento pubblica solo le tracce
 - **Polinomi e grafi non ci sono**: non fanno parte del corso da 6 CFU e sulle tracce sono riservati a chi si è
-  immatricolato prima del 2024/25
+  immatricolato prima del 2024/25. Nella pagina di ogni prova questi esercizi (140 in tutto) sono elencati come «non nel
+  programma»; degli esercizi misti c'è solo la parte in programma
+- Le spiegazioni dell'archivio riassumono la traccia in una riga: vanno lette con il PDF originale aperto accanto, che è
+  collegato a ogni esercizio
 - La durata della prova non è scritta sulle tracce: i 150 minuti delle simulazioni sono un'ipotesi e si possono cambiare
 - Le frequenze degli argomenti vengono da una ricerca di parole chiave nei testi: sono un ordine di grandezza
 
@@ -45,27 +55,40 @@ Il **formato** è quello delle cinque prove dal 16 giugno 2026 in poi: 6 domande
     diagramma di Hasse
   - `generatori.js` — domande, ordini e congruenze a caso
   - `app.js` — pagine, correzione, area di lavoro, simulazioni
+  - `pagine_teoria.js` — schede della teoria, archivio prova per prova, enunciati, ricerca, disegno dei diagrammi
 - `sorgenti/contenuti/`
   - `prove.js` — argomenti, frequenze, composizione delle cinque prove
   - `domande.js` — le domande
   - `esercizi_nuovi.js`, `esercizi_anni.js`, `esercizi_2012_2022.js` — gli esercizi
   - `guide.js` — le guide
+  - `teoria.js` — le schede dei tipi di esercizio e a quali tipi appartengono gli esercizi e le domande del sito
+  - `archivio/` — l'archivio spiegato: `indice.js` (formato delle voci, elenco delle prove), un file per gruppo di anni
+    (`a2012.js`, …, `a2025_2026.js`), `fuori.js` (gli esercizi che non sono in programma)
+  - `dispensa.js` — gli enunciati, generato da `strumenti/dispensa.py`: **non si modifica a mano**
 - `sorgenti/vendor/` — KaTeX 0.16.11 (licenza MIT), con i caratteri incorporati
 - `strumenti/costruisci.mjs` — unisce tutto in `PalestraAlgebra.html`
-- `strumenti/verifica.mjs`, `strumenti/verifica/` — ricalcolano le risposte
+- `strumenti/dispensa.py` — legge i sorgenti LaTeX della dispensa e scrive `dispensa.js`; va rilanciato se la dispensa
+  cambia (serve `pdftotext`)
+- `strumenti/verifica.mjs`, `strumenti/verifica/` — ricalcolano le risposte; `verifica/archivio/` ha un file per ogni
+  gruppo di anni, più `disegni.mjs` per i diagrammi
 
 ## Ricostruire e verificare
 Serve solo Node.js, senza pacchetti da installare.
 
 ```bash
 node strumenti/costruisci.mjs    # scrive PalestraAlgebra.html
-node strumenti/verifica.mjs      # circa 28.700 controlli, una decina di secondi
+node strumenti/verifica.mjs      # circa 32.500 controlli, una ventina di secondi
+node strumenti/verifica.mjs archivio    # solo una parte: domande, esercizi, teoria, archivio, generatori
 ```
 
 La verifica non si fida di quello che è scritto nel sito. Per le domande rilegge la formula dal testo e la valuta su
 tutti i casi piccoli; per gli esercizi rifà i conti provando tutti gli elementi e controlla che la risposta scritta
 contenga quel risultato; per i generatori estrae migliaia di domande e le ricalcola. 14 righe che parlano di insiemi
 infiniti non si possono provare per casi: sono state controllate a mano e la verifica le elenca.
+
+Per l'archivio ogni punto di ogni voce ha il suo controllo: `C(voce, punto, condizione, …)` rifà il conto da capo,
+`M(voce, punti)` segna i punti che sono definizioni o ragionamenti generali, riletti a mano (292 su 1419). La verifica
+segnala un punto senza controllo, un diagramma diverso da quello calcolato e un esercizio dimenticato in una prova.
 
 ## Aggiungere una prova
 1. Le domande vanno in `domande.js` con `Q(id, argomento, "AA-MM-GG", tipo, testo, righe, nota)`; i tipi sono spiegati
@@ -74,7 +97,10 @@ infiniti non si possono provare per casi: sono state controllate a mano e la ver
    `h`, lo svolgimento), `err`, `cap`. Con `hasse: { el, le }` compaiono il costruttore e il disegno del diagramma
 3. In `prove.js` si aggiunge una riga a `PROVE`; per un formato con un numero diverso di domande basta l'elenco
 4. In `strumenti/verifica/` si aggiunge il ricalcolo delle risposte: senza, la verifica segnala che manca
-5. Si ricostruisce e si verifica
+5. Per l'archivio: la data va in fondo a `PROVE_TUTTE` (`archivio/indice.js`), gli esercizi che non sono già tra quelli
+   del sito vanno nel file dell'anno con `VOCE(…)`, quelli su polinomi e grafi in `fuori.js`; i controlli in
+   `strumenti/verifica/archivio/`. In `teoria.js`, in fondo, si dice a quali tipi appartengono domande ed esercizi nuovi
+6. Si ricostruisce e si verifica
 
 Nei testi le formule stanno tra `$…$` o `$$…$$`; le abbreviazioni (`\pw`, `\im`, `\ant`, `\ba`, `\meno`, `\sse`, …) sono
 definite in `app.js`.

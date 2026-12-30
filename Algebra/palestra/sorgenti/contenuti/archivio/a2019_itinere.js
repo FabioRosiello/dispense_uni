@@ -41,7 +41,7 @@
     ["iv", r`Serve l'inverso di $19$ modulo $48$: $19\cdot43=817=17\cdot48+1$. <b>$(a,b)=(\ba{43},\ba{19})$.</b>`],
     ["v", r`<b>Non esiste</b>: la seconda componente chiede $6d\equiv_{48}5$, e $\mcd(6,48)=6\nmid5$.`],
     ["vi", r`Se $48\mid n-c$ allora $n-c$ è pari; con $n$ pari anche $c=n-(n-c)$ è pari.`]]);
-  A("19-02-08", 4, "or", ["eq-ver", "eq-cla", "ct-parti", "or-ver", "or-min", "or-inf", "or-ret", "or-dis", "or-costr"], "Coppie di parti ordinate per numero di coppie", r`$S=\pw(A)\times\pw(A)$ con $|A|=10$; $(X,Y)\,R\,(Z,T)\sse|X\times Y|=|Z\times T|$; $\sigma$: uguali o $|X\times Y|<|Z\times T|$.`, [
+  A("19-02-08", 4, "or", ["eq-ver", "eq-cla", "ct-parti", "or-val", "or-ver", "or-min", "or-inf", "or-ret", "or-dis", "or-costr"], "Coppie di parti ordinate per numero di coppie", r`$S=\pw(A)\times\pw(A)$ con $|A|=10$; $(X,Y)\,R\,(Z,T)\sse|X\times Y|=|Z\times T|$; $\sigma$: uguali o $|X\times Y|<|Z\times T|$.`, [
     ["i", r`È il nucleo di $(X,Y)\mapsto|X\times Y|=|X|\cdot|Y|$.`],
     ["ii", r`Valore $0$: almeno uno dei due è vuoto, <b>$2\cdot2^{10}-1$</b>. Valore $6$: le cardinalità sono $1$ e $6$ oppure $2$ e $3$, in un ordine o nell'altro: <b>$2\Big(\binom{10}1\binom{10}6+\binom{10}2\binom{10}3\Big)$</b>.`],
     ["iii", r`$|X|\cdot|Y|$ è un intero tra $0$ e $100$: i valori possibili sono al più $101$.`],
@@ -52,7 +52,7 @@
     ["viii", r`I due elementi hanno valore $4$: <b>$M$ è l'insieme delle coppie con $|X\times Y|\le3$</b>. Si somma per valore: <b>$(2^{11}-1)+\binom{10}1^2+2\binom{10}1\binom{10}2+2\binom{10}1\binom{10}3$</b>.`],
     ["ix", r`Serve che sopra ci sia un solo elemento: il valore più alto prima di $100$ è $90$. <b>$(A\meno\{0\},A)$ e $(A\meno\{1\},A)$</b>: il loro unico maggiorante è $(A,A)$, che è il sup.`],
     ["x", r`Il diagramma: un quadrato, un altro quadrato appoggiato sulla sua cima, e un elemento ancora più in alto ($8$ elementi). <b>È un reticolo distributivo</b> (niente trirettangoli né pentagonali), <b>non complementato</b>: il punto in comune ai due quadrati è confrontabile con tutti. Quindi non booleano, anche se ha $2^3$ elementi.`],
-    ["xi", r`<b>Si può</b>: gli strati hanno $1,2,1,2,1,1$ elementi e sono collegati completamente. Con i valori $0,1,2,3,4,5$: $(\varnothing,\varnothing)$; $(\{1\},\{1\}),(\{1\},\{2\})$; $(\{1\},\{1,2\})$; $(\{1\},\{1,2,3\}),(\{1,2,3\},\{1\})$; $(\{1,2\},\{1,2\})$; $(\{1\},\{1,2,3,4,5\})$.`]]);
+    ["xi", r`<b>Si può</b>: gli strati hanno $1,2,1,2,1,1$ elementi e sono collegati completamente. Con i valori $0,1,2,3,4,5$: $(\varnothing,\varnothing)$; $(\{1\},\{1\}),(\{1\},\{2\})$; $(\{1\},\{1,2\})$; $(\{1\},\{1,2,3\}),(\{1,2,3\},\{1\})$; $(\{1,2\},\{1,2\})$; $(\{1\},\{1,2,3,4,5\})$.`, r`(∅,∅) | ({1},{1}) ({1},{2}) | ({1},{1,2}) | ({1},{1,2,3}) ({1,2,3},{1}) | ({1,2},{1,2}) | ({1},{1,2,3,4,5})`]]);
 
   // ==================== 8 marzo 2019 ====================
   A("19-03-08", 1, "fn", ["fn-im", "fn-is", "fn-comp"], "Traslare un insieme di 2", r`$f\colon X\in\pw(\Z)\mapsto\{x+2\mid x\in X\}\in\pw(\Z)$.`, [
@@ -80,14 +80,14 @@
   // ==================== 18 giugno 2019 ====================
   A("19-06-18", 1, "ar", ["ar-eucl"], "Il teorema di Bézout", r`Enunciato per i numeri interi.`, [
     ["", r`Per ogni $a,b\in\Z$, se $d$ è un massimo comun divisore di $a$ e $b$, <b>esistono $u,v\in\Z$ tali che $d=au+bv$</b>. Conseguenza da sapere: $a$ e $b$ sono coprimi se e solo se esistono $u,v$ con $au+bv=1$.`]]);
-  A("19-06-18", 3, "or", ["eq-cla", "or-ver", "or-min", "or-ret", "or-dis", "or-costr"], "Parti a meno dell'elemento 1", r`$S=\{0,\dots,9\}$; in $\pw(S)$: $X\,R\,Y\sse X\meno\{1\}=Y\meno\{1\}$; $X\,\sigma\,Y$ se $X=Y$ o $X\meno\{1\}\subset Y\meno\{1\}$.`, [
+  A("19-06-18", 3, "or", ["eq-cla", "or-val", "or-ver", "or-min", "or-ret", "or-dis", "or-costr"], "Parti a meno dell'elemento 1", r`$S=\{0,\dots,9\}$; in $\pw(S)$: $X\,R\,Y\sse X\meno\{1\}=Y\meno\{1\}$; $X\,\sigma\,Y$ se $X=Y$ o $X\meno\{1\}\subset Y\meno\{1\}$.`, [
     ["i", r`<b>$[\varnothing]=\{\varnothing,\{1\}\}$, $[\{1,2\}]=\{\{2\},\{1,2\}\}$.</b>`],
     ["ii", r`$[X]=\{X\meno\{1\},X\cup\{1\}\}$: <b>sempre $2$ elementi</b>, quindi le classi sono $2^{10}:2=2^9$.`],
     ["iii", r`<b>No</b>: $\varnothing$ e $\{1\}$ non sono confrontabili.`],
     ["iv", r`<b>Minimali $\varnothing$ e $\{1\}$, massimali $S$ e $S\meno\{1\}$</b>; né minimo né massimo.`],
     ["v", r`<b>No</b>, ci sono due minimali.`],
     ["vi", r`Il diagramma: minimo; da una parte $a$, poi tre elementi affiancati, poi $b$; dall'altra un elemento $c$ solo; massimo. <b>Reticolo complementato</b> ($c$ è un complemento di tutti gli altri), <b>non distributivo</b>, non booleano.`],
-    ["vii", r`Fuori da $1$ la relazione è l'inclusione stretta: basta trovare degli insiemi. <b>$\varnothing$; $\{0\}$; $\{0,2\},\{0,3\},\{0,4\}$; $\{0,2,3,4\}$; $\{5\}$; $\{0,2,3,4,5\}$.</b>`]]);
+    ["vii", r`Fuori da $1$ la relazione è l'inclusione stretta: basta trovare degli insiemi. <b>$\varnothing$; $\{0\}$; $\{0,2\},\{0,3\},\{0,4\}$; $\{0,2,3,4\}$; $\{5\}$; $\{0,2,3,4,5\}$.</b>`, r`∅<{0} {0}<{0,2} {0}<{0,3} {0}<{0,4} {0,2}<{0,2,3,4} {0,3}<{0,2,3,4} {0,4}<{0,2,3,4} {0,2,3,4}<{0,2,3,4,5} ∅<{5} {5}<{0,2,3,4,5}`]]);
 
   // ==================== 12 luglio 2019 ====================
   A("19-07-12", 1, "in", ["in-id", "ar-classi"], "Differenza simmetrica di due insiemi di numeri", r`$A=\{n\in\Z\mid n^2<25\land n\equiv_31\}$, $B=\{n\in\N\mid n<6\}$.`, [
@@ -97,7 +97,7 @@
     ["ii", r`$\ba9x=\ba6$ e $y=\ba6$. $9\cdot14=126\equiv_{25}1$, quindi $x=\ba{84}=\ba9$: <b>solo $(\ba9,\ba6)$</b>.`],
     ["iii", r`A destra: $\ba3c=\ba1$, cioè $c=\ba{17}$, con $d$ qualunque: <b>i $25$ elementi $(\ba{17},d)$</b>. Più di uno, quindi <b>nessuno a sinistra</b> e nessun neutro: <b>semigruppo</b>.`],
     ["iv", r`<b>$T_1$ chiusa</b>: la seconda coordinata è fissa e resta $a*c=\ba3ac$. Dentro $T_1$ l'operazione è commutativa e $(\ba{17},\ba9)$ è neutro: <b>monoide commutativo</b>, con simmetrizzabili gli $(a,\ba9)$ con $a$ invertibile in $\Z_{25}$. <b>$T_2$ no</b>: $\ba3\cdot\ba9\cdot\ba9=\ba{243}=\ba{18}\ne\ba9$.`]]);
-  A("19-07-12", 3, "or", ["fn-is", "eq-cla", "or-ver", "or-min", "or-inf", "or-ret"], "Quanti primi ci sono fino a n", r`$f(n)=|\tau(n)|$, numero dei primi $\le n$, per $n\in\N^*$; $n\,\sigma\,m$ se $n=m$ o $f(n)\ne f(m)$ e $f(n)\mid f(m)$.`, [
+  A("19-07-12", 3, "or", ["fn-is", "eq-cla", "or-val", "or-ver", "or-min", "or-inf", "or-ret"], "Quanti primi ci sono fino a n", r`$f(n)=|\tau(n)|$, numero dei primi $\le n$, per $n\in\N^*$; $n\,\sigma\,m$ se $n=m$ o $f(n)\ne f(m)$ e $f(n)\mid f(m)$.`, [
     ["i", r`<b>Non iniettiva</b>: $f(3)=f(4)=2$. <b>Suriettiva</b>: $f(1)=0$ e i primi sono infiniti, quindi si raggiunge ogni naturale.`],
     ["ii", r`(a) <b>Vero</b>: $\tau(n)\subseteq\tau(m)$. (b) <b>Falso</b>: $3<4$ ma $f(3)=f(4)$.`],
     ["iii", r`<b>$[1]=\{1\}$; $[9]=\{7,8,9,10\}$</b>: da $7$ fino a prima di $11$, il primo successivo.`],
@@ -114,7 +114,7 @@
     ["ii.c", r`<b>L'uguaglianza</b>: $L\triangle T=\varnothing$ se e solo se $L=T$.`]]);
   A("19-09-06", 2, "ar", ["ar-eq"], "520x ≡ 20 modulo 1210", r`$520x\equiv_{1210}20$.`, [
     ["", r`<b>$[14]_{121}$.</b> $\mcd(520,1210)=10$ divide $20$: $52x\equiv_{121}2$. Euclide: $121=2\cdot52+17$, $52=3\cdot17+1$, quindi $1=7\cdot52-3\cdot121$: l'inverso di $52$ è $7$.`]]);
-  A("19-09-06", 3, "or", ["fn-is", "or-min", "or-ret", "or-inf", "or-sotto", "ct-parti", "or-dis"], "Aggiungere lo zero e contare", r`$A=\{0,\dots,19\}$, $f(X)=|X\cup\{0\}|$; $X\,\rho\,Y$ se $X=Y$ o $f(X)<f(Y)$.`, [
+  A("19-09-06", 3, "or", ["fn-is", "or-val", "or-min", "or-ret", "or-inf", "or-sotto", "ct-parti", "or-dis"], "Aggiungere lo zero e contare", r`$A=\{0,\dots,19\}$, $f(X)=|X\cup\{0\}|$; $X\,\rho\,Y$ se $X=Y$ o $f(X)<f(Y)$.`, [
     ["i", r`<b>Né iniettiva né suriettiva</b>: $f(\varnothing)=f(\{0\})=1$; i valori vanno da $1$ a $20$, il codominio è $\N^*$.`],
     ["ii", r`<b>Minimali $\varnothing$ e $\{0\}$, massimali $A$ e $A\meno\{0\}$</b>; né minimo né massimo.`],
     ["iii", r`<b>Né l'uno né l'altro</b>: $\varnothing$ e $\{0\}$ non sono confrontabili e non hanno minoranti comuni.`],
@@ -129,14 +129,14 @@
     ["U", r`<b>$\varnothing$</b>: un multiplo di $15$ non è primo.`],
     ["K", r`<b>$\{2,17\}$</b>: per $p=2$ l'ipotesi è falsa e la condizione è vera; per gli altri serve $p=17$.`],
     ["H△H", r`<b>$\varnothing$</b>, come per ogni insieme: $H$ non serve conoscerlo.`]]);
-  A("19-10-01", 3, "or", ["fn-is", "eq-cla", "ct-parti", "or-min", "or-ret", "or-hasse", "or-costr"], "Unione di due parti, due ordini diversi", r`$A=\{0,\dots,9\}$, $C=\pw(A)\times\pw(A)$, $f(X,Y)=|X\cup Y|$; $\sigma$ confronta i valori con $<$, $\rho$ con «divide propriamente».`, [
+  A("19-10-01", 3, "or", ["fn-is", "eq-cla", "ct-parti", "or-val", "or-min", "or-ret", "or-hasse", "or-costr"], "Unione di due parti, due ordini diversi", r`$A=\{0,\dots,9\}$, $C=\pw(A)\times\pw(A)$, $f(X,Y)=|X\cup Y|$; $\sigma$ confronta i valori con $<$, $\rho$ con «divide propriamente».`, [
     ["i", r`<b>Né iniettiva né suriettiva</b>; i valori sono $0,\dots,10$, quindi <b>$|\im{f}(C)|=11$</b>.`],
     ["ii", r`<b>$|C/R|=11$.</b>`],
     ["iii", r`$|X\cup Y|=1$: si sceglie l'elemento ($10$ modi) e poi dove sta: solo in $X$, solo in $Y$, in tutti e due. <b>$30$ elementi</b>: $(\{a\},\varnothing)$, $(\varnothing,\{a\})$, $(\{a\},\{a\})$.`],
     ["iv", r`<b>$(\varnothing,\varnothing)$.</b> Ha valore $0$ e nessun'altra ce l'ha. È unica perché, se il valore è positivo, spostando un elemento da un insieme all'altro si ottengono altre coppie.`],
     ["v", r`<b>$\sigma$</b>: minimo $(\varnothing,\varnothing)$; massimali le $3^{10}$ coppie con unione $A$, niente massimo. <b>$\rho$</b>: $0$ è multiplo di tutti, quindi $(\varnothing,\varnothing)$ è il <b>massimo</b>; minimali le $30$ coppie con valore $1$, niente minimo.`],
     ["vi", r`<b>Nessuno dei due</b>: in $\sigma$ due massimali non hanno maggioranti comuni, in $\rho$ due minimali non hanno minoranti comuni.`],
-    ["vii", r`I valori sono $1,2,3,6$. Con $\sigma$ è una <b>catena</b>, con $\rho$ è il <b>quadrato</b> dei divisori di $6$. Sono reticoli tutti e due, <b>non isomorfi</b>: nel secondo $2$ e $3$ non sono confrontabili.`]]);
+    ["vii", r`I valori sono $1,2,3,6$. Con $\sigma$ è una <b>catena</b>, con $\rho$ è il <b>quadrato</b> dei divisori di $6$. Sono reticoli tutti e due, <b>non isomorfi</b>: nel secondo $2$ e $3$ non sono confrontabili.`, r`({1},{1}) | ({1},{2}) ({1},{2,3}) | ({1,2,3},{4,5,6}) :: Con $\rho$. Con $\sigma$ i quattro elementi stanno in fila.`]]);
   A("19-10-01", 4, "op", ["op-anelli", "ar-eq", "ar-inv"], "Un anello mascherato su ℤ₁₂₈", r`In $\Z_{128}$: $a\oplus b=a+b-\ba3$ e $a*b=\ba3a+\ba3b-ab-\ba6$; che sia un anello commutativo è dato per noto.`, [
     ["i", r`$a*\ba{29}=-\ba{26}a+\ba{81}$, e $\ba{61}$ si ottiene per $26a\equiv_{128}20$. $\mcd(26,128)=2$ divide $20$: $13a\equiv_{64}10$, l'inverso di $13$ è $5$, $a\equiv_{64}50$. <b>$V=\{\ba{50},\ba{114}\}$</b>, quindi $|V|=2$.`],
     ["ii", r`$a\oplus z=a$ dà <b>$0_R=\ba3$</b>.`],

@@ -3,7 +3,7 @@
   const r = String.raw, A = VOCE;
 
   // ==================== 29 gennaio 2013 ====================
-  A("13-01-29", 1, "or", ["fn-im", "eq-cla", "or-min", "or-hasse", "or-inf", "or-dis"], "Il resto di 8 diviso n", r`$f(n)=\mathrm{rest}(8,n)$ per $n\ge1$; $n\,\Sigma\,m$ se $n=m$ o $f(n)$ è un divisore proprio di $f(m)$.`, [
+  A("13-01-29", 1, "or", ["fn-im", "eq-cla", "or-val", "or-min", "or-hasse", "or-inf", "or-dis"], "Il resto di 8 diviso n", r`$f(n)=\mathrm{rest}(8,n)$ per $n\ge1$; $n\,\Sigma\,m$ se $n=m$ o $f(n)$ è un divisore proprio di $f(m)$.`, [
     ["i", r`Per $n=1,\dots,8$ i resti sono $0,0,2,0,3,2,1,0$; da $9$ in poi il resto è $8$. <b>$\im{f}=\{0,1,2,3,8\}$.</b>`],
     ["ii", r`<b>Cinque classi</b>: $\{1,2,4,8\}$ (resto $0$), $\{7\}$ (resto $1$), $\{3,6\}$ (resto $2$), $\{5\}$ (resto $3$), $\{n\mid n\ge9\}$ (resto $8$).`],
     ["iii", r`<b>Minimo $7$</b>: è l'unico con valore $1$, che divide tutti. <b>Massimali $1,2,4,8$</b>, con valore $0$; niente massimo.`],
@@ -48,7 +48,7 @@
     ["ii", r`<b>Nessuno</b>: un neutro a destra $e$ dovrebbe avere $D(e)=D(a)$ per ogni $a$, uno a sinistra $E(e)=E(b)$ per ogni $b$.`],
     ["iii", r`<b>Chiuse $2\N^\#$, $2\N+1$, $\{1,2\}$ e $\{100\}$</b> (questa perché $100*100=100$). <b>Non chiusa $\{2,3\}$</b>: $2*3=6$.`],
     ["iv", r`Tra dispari $a*b=b$: <b>tutti neutri a sinistra, nessuno a destra</b>, quindi nessun neutro.`]]);
-  A("13-03-19", 3, "or", ["fn-is", "eq-cla", "ar-div", "or-min", "or-inf", "or-hasse", "or-dis"], "Dividere per il primo più piccolo", r`$f(n)=n/p_n$, con $p_n$ il più piccolo primo che divide $n>1$; $n\,\Sigma\,m$ se $n=m$ o $f(n)$ è un divisore proprio di $f(m)$.`, [
+  A("13-03-19", 3, "or", ["fn-is", "eq-cla", "ar-div", "or-val", "or-min", "or-inf", "or-hasse", "or-dis"], "Dividere per il primo più piccolo", r`$f(n)=n/p_n$, con $p_n$ il più piccolo primo che divide $n>1$; $n\,\Sigma\,m$ se $n=m$ o $f(n)$ è un divisore proprio di $f(m)$.`, [
     ["i", r`<b>Non iniettiva</b>: vale $1$ su tutti i primi. <b>Suriettiva</b>: $f(2m)=m$.`],
     ["ii", r`$f(6)=3$: $n=3p$ con $p\le3$: <b>$[6]_\sim=\{6,9\}$</b>. $f(12)=6$: $n=6p$ con $p\le2$: <b>$[12]_\sim=\{12\}$</b>. <b>$[17]_\sim$: tutti i primi.</b>`],
     ["iii", r`<b>Sì</b>: $f(4n)=2n$, e se $f(m)=2n$ allora $m=2np$ con $p$ più piccolo di tutti i primi di $m$, tra cui c'è $2$: $p=2$ e $m=4n$.`],
@@ -61,7 +61,7 @@
   // ==================== 21 maggio 2013 ====================
   A("13-05-21", 1, "op", ["op-bool"], "Quali sono anelli booleani?", r`$\Z_2$, $\Z_4$, $\Z$, $(\pw(\Z),\triangle,\cap)$.`, [
     ["", r`Booleano: unitario e con $x^2=x$ per ogni $x$. <b>Sì $\Z_2$ e $(\pw(\Z),\triangle,\cap)$</b> ($X\cap X=X$); <b>no $\Z_4$</b> ($\ba2^2=\ba0$) <b>e no $\Z$</b> ($2^2=4$).`]]);
-  A("13-05-21", 2, "or", ["fn-im", "eq-cla", "or-hasse", "or-ret", "or-inf"], "L'ultima cifra", r`$uc(n)$: ultima cifra di $n$; $f(n)=\mathrm{rest}(uc(n),7)$, $g(n)=\mathrm{rest}(uc(n),13)$; in $\{0,\dots,9\}$, $a\,\rho\,b$ se $a=b$ o $f(a)<f(b)$ e $g(a)<g(b)$.`, [
+  A("13-05-21", 2, "or", ["fn-im", "eq-cla", "or-val", "or-hasse", "or-ret", "or-inf"], "L'ultima cifra", r`$uc(n)$: ultima cifra di $n$; $f(n)=\mathrm{rest}(uc(n),7)$, $g(n)=\mathrm{rest}(uc(n),13)$; in $\{0,\dots,9\}$, $a\,\rho\,b$ se $a=b$ o $f(a)<f(b)$ e $g(a)<g(b)$.`, [
     ["i", r`<b>$n=9$</b>: $uc(10)=0$.`],
     ["ii, iii", r`<b>$|\im{f}|=7$</b>, tutti i resti modulo $7$. <b>$|\im{g}|=10$</b>: dividere una cifra per $13$ non la cambia, quindi $g=uc$.`],
     ["iv", r`Una classe per ogni valore: <b>$7$ e $10$</b>.`],
@@ -120,19 +120,19 @@
     ["prima", r`Riflessiva ($|\varnothing|=0$), antisimmetrica come $\subseteq$. <b>Transitiva</b>: $|Z\meno X|=|Z\meno Y|+|Y\meno X|$, e due numeri diversi da $1$ non possono avere somma $1$.`],
     ["i", r`<b>No</b>: $\varnothing$ e $\{0\}$.`],
     ["ii", r`<b>Minimali $\varnothing$ e i singleton</b>: con almeno due elementi se ne tolgono due. <b>Massimali $\N$ e gli insiemi $\N\meno\{n\}$.</b> Né minimo né massimo.`],
-    ["iii", r`<b>$\varnothing$ è coperto da $\{0,1\},\{0,2\},\{1,2\}$ e da $\{0,1,2\}$; $\{0\},\{1\},\{2\}$ sono coperti da $\{0,1,2\}$.</b> Le coppie sono massimali, perché a $\{0,1,2\}$ manca un solo elemento.`],
+    ["iii", r`<b>$\varnothing$ è coperto da $\{0,1\},\{0,2\},\{1,2\}$ e da $\{0,1,2\}$; $\{0\},\{1\},\{2\}$ sono coperti da $\{0,1,2\}$.</b> Le coppie sono massimali, perché a $\{0,1,2\}$ manca un solo elemento.`, r`∅<{0,1} ∅<{0,2} ∅<{1,2} ∅<{0,1,2} {0}<{0,1,2} {1}<{0,1,2} {2}<{0,1,2}`],
     ["iv", r`<b>No</b>: ci sono più minimali.`],
     ["v", r`<b>$P=\{\varnothing,\{0,1\},\{2,3\},\{0,1,2,3\}\}$.</b>`]]);
 
   // ==================== 17 ottobre 2013 ====================
-  A("13-10-17", 1, "or", ["fn-is", "or-min", "or-hasse", "or-ret"], "Togliere il minimo e il massimo", r`Su $F$, parti finite di $\N$: $f(X)=X\meno\{\min X,\max X\}$, $f(\varnothing)=\varnothing$; $X\,R\,Y$ se $X=Y$ o $f(X)\subset f(Y)$.`, [
+  A("13-10-17", 1, "or", ["fn-is", "or-val", "or-min", "or-hasse", "or-ret"], "Togliere il minimo e il massimo", r`Su $F$, parti finite di $\N$: $f(X)=X\meno\{\min X,\max X\}$, $f(\varnothing)=\varnothing$; $X\,R\,Y$ se $X=Y$ o $f(X)\subset f(Y)$.`, [
     ["i", r`<b>Non iniettiva</b>: $f(\{0\})=f(\{1\})=\varnothing$. <b>Non suriettiva</b>: $0\in f(X)$ è impossibile, perché servirebbe un elemento più piccolo di $0$.`],
     ["ii", r`<b>(a) $|X|\le2$. (b) $X=\varnothing$. (c) $|X|=1$</b>: allora minimo e massimo coincidono e si toglie un elemento solo.`],
     ["iii", r`<b>No</b>: $\varnothing$ e $\{0\}$.`],
     ["iv", r`<b>Minimali gli $X$ con $|X|\le2$</b>, niente minimo; <b>nessun massimale</b>: $f(X)$ si può sempre ingrandire.`],
     ["v", r`<b>Minimali le parti con al più $2$ elementi, che sono $1+4+6=11$; massimo $S$</b>, con $f(S)=\{2,3\}$.`],
     ["vi", r`<b>No</b>: più minimali.`],
-    ["vii", r`$f$ vale $\{3\}$ su $\{2,3,4\}$ e $\{1,3,4\}$, $\{2\}$ su $\{1,2,4\}$ e $\{1,2,3\}$: i quattro non sono confrontabili. <b>$\varnothing$ in basso, quattro elementi affiancati, $S$ in alto.</b>`],
+    ["vii", r`$f$ vale $\{3\}$ su $\{2,3,4\}$ e $\{1,3,4\}$, $\{2\}$ su $\{1,2,4\}$ e $\{1,2,3\}$: i quattro non sono confrontabili. <b>$\varnothing$ in basso, quattro elementi affiancati, $S$ in alto.</b>`, r`∅ | {2,3,4} {1,3,4} {1,2,4} {1,2,3} | S`],
     ["viii", r`<b>Sì</b>: due elementi in mezzo hanno inf $\varnothing$ e sup $S$. (Non è distributivo.)`]]);
   A("13-10-17", 2, "op", ["op-prop", "op-parti"], "Il gruppo delle funzioni ax + b", r`In $\Q^*\times\Q$: $(a,b)*(c,d)=(ac,ad+b)$.`, [
     ["i", r`<b>Non commutativa</b>: $(2,0)*(1,1)=(2,2)$, $(1,1)*(2,0)=(2,1)$. <b>Associativa</b>: viene sempre $(ace,\ acf+ad+b)$. (È la composizione di $x\mapsto ax+b$ e $x\mapsto cx+d$.)`],
@@ -155,14 +155,14 @@
     ["ii", r`<b>Neutro $(1,0,1)$. Invertibili le terne con $a\ne0$ e $c\ne0$</b>, con inversa $(\frac1a,-\frac b{ac},\frac1c)$.`],
     ["iii", r`<b>Monoide, non gruppo</b>: $(0,0,0)$ non è invertibile.`],
     ["iv", r`$(a,b,0)*(a',b',0)=(aa',ab',0)$: <b>chiusa</b>. <b>Semigruppo non commutativo</b> (l'esempio di (i) è in $T$); neutri a sinistra tutti gli $(1,f,0)$, che sono più di uno, quindi nessun neutro: <b>né monoide né gruppo</b>.`]]);
-  A("13-11-14", 4, "or", ["fn-is", "eq-cla", "or-min", "or-ret", "or-costr", "or-hasse", "or-dis"], "La cifra più piccola e la più grande", r`$f(n)$: coppia (cifra minima, cifra massima); $n\,\sigma\,m$ se $n=m$ o la cifra massima di $n$ è minore di quella di $m$.`, [
+  A("13-11-14", 4, "or", ["fn-is", "eq-cla", "or-val", "or-min", "or-ret", "or-costr", "or-hasse", "or-dis"], "La cifra più piccola e la più grande", r`$f(n)$: coppia (cifra minima, cifra massima); $n\,\sigma\,m$ se $n=m$ o la cifra massima di $n$ è minore di quella di $m$.`, [
     ["i", r`<b>Né iniettiva</b> ($f(1)=f(11)$) <b>né suriettiva</b>: $(1,0)$ non è un valore.`],
     ["ii", r`<b>Solo $n=0$</b>: negli altri casi si può ripetere una cifra, e i numeri con le stesse cifre estreme sono infiniti.`],
     ["iii", r`<b>I numeri scritti solo con $0$ e $1$, in cui compaiono tutte e due.</b>`],
     ["iv", r`<b>Minimo $0$; massimali i numeri con almeno una cifra $9$</b>, niente massimo.`],
     ["v", r`<b>No</b>: $1$ e $10$ hanno come maggioranti minimali tutti i numeri con cifra massima $2$.`],
     ["vi", r`Un elemento per ogni cifra massima: <b>$\{0,1,2,\dots,9\}$</b>.`],
-    ["vii", r`Cifre massime $1,3,3,4$: <b>$11010001$ in basso, $123$ e $31$ in mezzo, $40$ in alto</b>.`],
+    ["vii", r`Cifre massime $1,3,3,4$: <b>$11010001$ in basso, $123$ e $31$ in mezzo, $40$ in alto</b>.`, r`11010001 | 123 31 | 40`],
     ["viii", r`È il quadrato: <b>reticolo distributivo, complementato, booleano</b>.`]]);
 
   // ==================== 16 dicembre 2013 ====================

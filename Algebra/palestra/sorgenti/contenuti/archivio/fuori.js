@@ -107,5 +107,9 @@ const FUORI = {
   "25-10-27": [[6, "grafi"], [7, "polinomi"]],
   "26-01-15": [[6, "grafi"], [7, "polinomi"]],
   "26-02-11": [[6, "grafi"], [7, "polinomi"]],
-  "26-03-05": [[6, "grafi"], [7, "polinomi"]]
+  "26-03-05": [[6, "grafi"], [7, "polinomi"]],
+  "26-06-16": [[3, "polinomi"]],
+  "26-07-09": [[1, "grafi"]],
+  "26-07-28": [[3, "polinomi"]],
+  "26-11-03": [[3, "polinomi"]]
 };

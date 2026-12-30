@@ -3,14 +3,14 @@
   const r = String.raw, A = VOCE;
 
   // ==================== 28 gennaio 2014 ====================
-  A("14-01-28", 2, "or", ["fn-is", "fn-im", "eq-cla", "or-min", "or-inf", "or-hasse", "or-ret", "or-dis"], "Il più piccolo primo di un insieme", r`Per $X$ non vuoto, con elementi $\ge2$, $f(X)$ è il più piccolo primo che divide un elemento di $X$; $X\,R\,Y$ se $X=Y$ o $f(X)<f(Y)$.`, [
+  A("14-01-28", 2, "or", ["fn-is", "fn-im", "eq-cla", "or-val", "or-min", "or-inf", "or-hasse", "or-ret", "or-dis"], "Il più piccolo primo di un insieme", r`Per $X$ non vuoto, con elementi $\ge2$, $f(X)$ è il più piccolo primo che divide un elemento di $X$; $X\,R\,Y$ se $X=Y$ o $f(X)<f(Y)$.`, [
     ["i", r`<b>Non iniettiva</b>: $f(\{2\})=f(\{4\})$. <b>Suriettiva</b>: $f(\{p\})=p$.`],
     ["ii", r`<b>$f(D)=3$; $f(3\N^\#)=2$</b>, perché tra i multipli positivi di $3$ c'è $6$.`],
     ["iii", r`$f(\{6\})=2$: <b>gli insiemi che contengono almeno un numero pari</b>.`],
     ["iv", r`<b>Minimali quelli con $f=2$</b>, niente minimo; <b>nessun massimale</b>, perché i primi sono infiniti.`],
     ["v", r`$f$ vale $3$ su tutti e due ($9$ e $15$). Minoranti: <b>gli insiemi con un numero pari</b>. Maggioranti: <b>quelli senza multipli di $2$ né di $3$</b>. Con valore $2$ e con valore $5$ ce ne sono infiniti: <b>né inf né sup</b>.`],
     ["vi", r`<b>No</b>, per il punto (v).`],
-    ["vii", r`Valori $2,3,3,7,11$: un quadrato $\{2,5\},\{7,9\},\{11,15\},\{7,11\}$ con $\{11,13,29\}$ sopra. <b>Reticolo distributivo, non complementato</b> ($\{7,11\}$ è confrontabile con tutti), non booleano.`],
+    ["vii", r`Valori $2,3,3,7,11$: un quadrato $\{2,5\},\{7,9\},\{11,15\},\{7,11\}$ con $\{11,13,29\}$ sopra. <b>Reticolo distributivo, non complementato</b> ($\{7,11\}$ è confrontabile con tutti), non booleano.`, r`{2,5} | {7,9} {11,15} | {7,11} | {11,13,29}`],
     ["viii", r`<b>No</b>: $|B|=5$ non è una potenza di $2$.`]]);
   A("14-01-28", 3, "op", ["op-prop", "op-parti", "op-omo"], "Il prodotto di a + b√2", r`In $\R\times\R$: $(a,b)*(c,d)=(ac+2bd,ad+bc)$, semigruppo commutativo.`, [
     ["i", r`<b>Neutro $(1,0)$</b>: $(a\cdot1+0,\ 0+b\cdot1)=(a,b)$.`],
@@ -59,14 +59,14 @@
     ["ii", r`$4x\equiv_68$: si divide per $2$, $2x\equiv_31$, $x\equiv_32$, cioè $\ba2$ e $\ba5$. $8y\equiv_{19}4$: $2y\equiv_{19}1$, $y=\ba{10}$. <b>$(\ba2,\ba{10})$ e $(\ba5,\ba{10})$.</b>`]]);
 
   // ==================== 21 maggio 2014 ====================
-  A("14-05-21", 1, "or", ["fn-is", "eq-cla", "ar-div", "lg-quant", "or-ver", "or-min", "or-ret", "or-dis"], "Ordinare per numero di divisori", r`$f(n)=|D(n)|$, numero dei divisori naturali di $n\ge1$; $x\,\Sigma\,y$ se $x=y$ o $f(x)<f(y)$.`, [
+  A("14-05-21", 1, "or", ["fn-is", "eq-cla", "ar-div", "lg-quant", "or-val", "or-ver", "or-min", "or-ret", "or-dis"], "Ordinare per numero di divisori", r`$f(n)=|D(n)|$, numero dei divisori naturali di $n\ge1$; $x\,\Sigma\,y$ se $x=y$ o $f(x)<f(y)$.`, [
     ["i, ii", r`<b>Suriettiva</b>: $f(2^{k-1})=k$. <b>Non iniettiva</b>: $f(2)=f(3)$.`],
     ["iii", r`<b>$[1]=\{1\}$; $[7]$: tutti i primi; $[6]$: i numeri $p^3$ e $pq$</b> con $p\ne q$ primi, che hanno $4$ divisori.`],
     ["iv", r`<b>(a) Falsa</b>: $4<5$ ma $4$ ha $3$ divisori e $5$ ne ha $2$. <b>(b) Falsa</b>, con gli stessi numeri. <b>(c) Vera</b>: i divisori di $x$ dividono $y$, e in più c'è $y$ stesso.`],
     ["v", r`<b>No</b>: $2$ e $3$.`],
     ["vi", r`<b>Solo $1$</b>: ogni altra classe ha infiniti elementi.`],
     ["vii", r`<b>Minimo $1$, nessun massimo</b>: $f(2n)>f(n)$.`],
-    ["viii", r`Valori: $1$; $2$ per $2,3,5$; $3$ per $4$; $4$ per $6$. <b>È un reticolo, non distributivo</b> ($1,2,3,5,4$ è un trirettangolo) <b>né complementato</b> ($4$ è confrontabile con tutti).`]]);
+    ["viii", r`Valori: $1$; $2$ per $2,3,5$; $3$ per $4$; $4$ per $6$. <b>È un reticolo, non distributivo</b> ($1,2,3,5,4$ è un trirettangolo) <b>né complementato</b> ($4$ è confrontabile con tutti).`, r`1 | 2 3 5 | 4 | 6`]]);
   A("14-05-21", 2, "op", ["op-anelli", "ar-inv", "ct-app"], "L'anello delle applicazioni da ℤ₉ a ℤ₉", r`$A$: applicazioni da $\Z_9$ a $\Z_9$, con somma e prodotto valore per valore.`, [
     ["definizioni", r`<b>Anello</b>: $(A,+)$ gruppo abeliano, $\cdot$ associativa e distributiva dai due lati. <b>Commutativo</b> se lo è $\cdot$, <b>unitario</b> se $\cdot$ ha neutro.`],
     ["i", r`(a) La <b>costante $\ba0$</b>. (b) <b>$x\mapsto-f(x)$</b>. (c) La <b>costante $\ba1$</b>. (d) Le applicazioni con <b>tutti i valori in $\mathcal U(\Z_9)=\{\ba1,\ba2,\ba4,\ba5,\ba7,\ba8\}$</b>, che sono $6^9$.`],
@@ -76,7 +76,7 @@
   // ==================== 24 giugno 2014 ====================
   A("14-06-24", 1, "ar", ["ar-div", "ar-eucl"], "Divisori, MCD, mcm", r`Definizioni; poi $28$ e $6$.`, [
     ["", r`$b$ <b>divide</b> $a$ se $a=bc$ con $c\in\Z$. $d$ è un <b>massimo comun divisore</b> di $a$ e $b$ se li divide tutti e due e ogni loro divisore comune divide $d$. Divisori di $28$: <b>$\pm1,\pm2,\pm4,\pm7,\pm14,\pm28$</b>. <b>$\mcd(28,6)=2$, $\mcm(28,6)=\frac{28\cdot6}2=84$.</b>`]]);
-  A("14-06-24", 2, "or", ["fn-is", "eq-cla", "ar-div", "or-min", "or-inf", "or-ret", "or-hasse", "or-dis"], "L'esponente più alto", r`$f(n)$ è il massimo esponente nella fattorizzazione di $n>1$; $x\,\Sigma\,y$ se $x=y$ o $f(x)<f(y)$.`, [
+  A("14-06-24", 2, "or", ["fn-is", "eq-cla", "ar-div", "or-val", "or-min", "or-inf", "or-ret", "or-hasse", "or-dis"], "L'esponente più alto", r`$f(n)$ è il massimo esponente nella fattorizzazione di $n>1$; $x\,\Sigma\,y$ se $x=y$ o $f(x)<f(y)$.`, [
     ["i, ii", r`<b>Suriettiva</b>: $f(2^k)=k$. <b>Non iniettiva</b>: $f(2)=f(3)$.`],
     ["iii", r`$f(30)=f(7)=1$: è la stessa classe, <b>i prodotti di primi distinti</b>.`],
     ["iv, v", r`<b>Infiniti tutti e due</b>: $f(4)=2$, e nella classe ci sono tutti i $p^2$ con $p$ primo; le classi sono tante quanti i valori di $f$, cioè tutti i naturali $\ge1$.`],
@@ -84,7 +84,7 @@
     ["vii", r`<b>Minimali i prodotti di primi distinti</b>, niente minimo; <b>nessun massimale</b>.`],
     ["viii", r`$49=7^2$ e $88=2^3\cdot11$ hanno valori $2$ e $3$, quindi $49\,\Sigma\,88$: <b>$\inf=49$, $\sup=88$</b>. Minoranti: $49$ e gli $n$ con $f(n)=1$. Maggioranti: $88$ e gli $n$ con $f(n)\ge4$.`],
     ["ix", r`<b>No</b>: due minimali non hanno minoranti comuni.`],
-    ["x", r`Valori: $1$ per $77$; $2$ per $12,18,49$; $4$ per $16,80$. Tre strati collegati completamente.`],
+    ["x", r`Valori: $1$ per $77$; $2$ per $12,18,49$; $4$ per $16,80$. Tre strati collegati completamente.`, r`77 | 12 18 49 | 16 80`],
     ["xi", r`<b>Minimo $77$</b>; <b>massimali $16$ e $80$</b>, niente massimo.`],
     ["xii", r`<b>No</b>, ci sono due massimali.`],
     ["xiii", r`<b>$a=16$</b> (o $80$): resta il trirettangolo, <b>complementato e non distributivo</b>.`]]);
@@ -124,7 +124,7 @@
     ["iii", r`Le proprietà di $\le$ valgono su ogni $s$; se $f(s)\le g(s)\le f(s)$ per ogni $s$, allora $f=g$.`],
     ["iv", r`<b>No</b>: $(0,1)$ e $(1,0)$.`],
     ["v", r`<b>Minimo la costante $0$, massimo la costante $1$.</b>`],
-    ["vi, vii", r`È il quadrato. <b>Sì, con $|Y|=2$</b>: per esempio $Y=S$, con $f\mapsto\{s\in S\mid f(s)=1\}$.`]]);
+    ["vi, vii", r`È il quadrato. <b>Sì, con $|Y|=2$</b>: per esempio $Y=S$, con $f\mapsto\{s\in S\mid f(s)=1\}$.`, r`(0,0) | (0,1) (1,0) | (1,1)`]]);
   A("14-09-05", 4, "op", ["op-prop", "ar-inv"], "Un monoide su ℤ₁₂ × ℤ₁₂", r`$(a_1,b_1)*(a_2,b_2)=(a_1a_2,a_1b_2+b_1)$.`, [
     ["i", r`<b>Associativa</b>: viene sempre $(a_1a_2a_3,\ a_1a_2b_3+a_1b_2+b_1)$. <b>Neutro $(\ba1,\ba0)$.</b> <b>Non commutativo</b>: $(\ba1,\ba1)*(\ba2,\ba0)=(\ba2,\ba1)$, $(\ba2,\ba0)*(\ba1,\ba1)=(\ba2,\ba2)$.`],
     ["ii", r`<b>Le $(a,b)$ con $a\in\{\ba1,\ba5,\ba7,\ba{11}\}$</b>, con inversa $(a^{-1},-a^{-1}b)$; in $\Z_{12}$ si ha $a^{-1}=a$.`],
@@ -154,13 +154,13 @@
     ["definizioni", r`$m$ è il <b>minimo</b> se $m\le x$ per ogni $x\in S$; è <b>minimale</b> se nessun $x\ne m$ è $\le m$.`],
     ["i", r`<b>$(\pw(\{1,2\}),\subseteq)$.</b>`],
     ["ii", r`<b>$(\Z,\le)$.</b>`]]);
-  A("14-11-12", 2, "or", ["fn-is", "ct-parti", "eq-cla", "or-min", "or-ret", "or-costr"], "Quanti elementi in comune", r`$S=\{0,\dots,7\}$, $f(X,Y)=|X\cap Y|\in\{0,\dots,8\}$; $\Sigma$: uguali o valore minore.`, [
+  A("14-11-12", 2, "or", ["fn-is", "ct-parti", "eq-cla", "or-val", "or-min", "or-ret", "or-costr"], "Quanti elementi in comune", r`$S=\{0,\dots,7\}$, $f(X,Y)=|X\cap Y|\in\{0,\dots,8\}$; $\Sigma$: uguali o valore minore.`, [
     ["i", r`<b>Non iniettiva</b>: $f(\varnothing,\varnothing)=f(\varnothing,S)$. <b>Suriettiva</b>: $f(X,X)=|X|$.`],
     ["ii", r`Le parti che non contengono $4$: <b>$2^7=128$</b>.`],
     ["iii", r`<b>$9$ classi.</b> <b>Sì, $(S,S)$</b>: è l'unica coppia con $|X\cap Y|=8$.`],
     ["iv", r`<b>Minimali le coppie disgiunte</b>, niente minimo; <b>massimo $(S,S)$</b>.`],
     ["v", r`<b>No</b>: due minimali.`],
-    ["vi", r`Valori $0,1,1,2$: <b>$\{(\varnothing,\varnothing),(\{0\},\{0\}),(\{1\},\{1\}),(\{0,1\},\{0,1\})\}$</b>.`],
+    ["vi", r`Valori $0,1,1,2$: <b>$\{(\varnothing,\varnothing),(\{0\},\{0\}),(\{1\},\{1\}),(\{0,1\},\{0,1\})\}$</b>.`, r`(∅,∅) | ({0},{0}) ({1},{1}) | ({0,1},{0,1})`],
     ["vii", r`Al più un elemento per valore: <b>$9$</b>.`]]);
   A("14-11-12", 3, "op", ["op-insiemi", "op-prop", "op-parti"], "Differenza simmetrica e unione in coppia", r`In $\pw(\Z)\times\pw(\Z)$: $(A,B)*(A',B')=(A\triangle A',B\cup B')$.`, [
     ["i", r`<b>Commutativa e associativa</b>, coordinata per coordinata. <b>Neutro $(\varnothing,\varnothing)$.</b>`],

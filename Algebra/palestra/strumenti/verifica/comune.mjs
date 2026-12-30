@@ -6,8 +6,8 @@ import { fileURLToPath } from "node:url";
 import { SCRIPT } from "../costruisci.mjs";
 const radice = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "sorgenti");
 const amb = vm.createContext({ console, Math, JSON });
-vm.runInContext(SCRIPT.filter(f => !/motore\/(app|pagine_teoria)\.js$/.test(f)).map(f => fs.readFileSync(path.join(radice, f), "utf8")).join("\n") + "\nglobalThis.X={DOM,ESE,GEN,ORD,PROVE,SEZ,GUIDE,ARCH,DISP,TIPI,TIPI_ESE,TIPI_DOM,PROVE_TUTTE};", amb);
-const { DOM, ESE, GEN, ORD, PROVE, SEZ, GUIDE, ARCH, DISP, TIPI, TIPI_ESE, TIPI_DOM, PROVE_TUTTE } = amb.X;
+vm.runInContext(SCRIPT.filter(f => !/motore\/(app|pagine_teoria)\.js$/.test(f)).map(f => fs.readFileSync(path.join(radice, f), "utf8")).join("\n") + "\nglobalThis.X={DOM,ESE,GEN,ORD,PROVE,SEZ,GUIDE,ARCH,FUORI,DISP,TIPI,TIPI_ESE,TIPI_DOM,PROVE_TUTTE,DISEGNI};", amb);
+const { DOM, ESE, GEN, ORD, PROVE, SEZ, GUIDE, ARCH, FUORI, DISP, TIPI, TIPI_ESE, TIPI_DOM, PROVE_TUTTE, DISEGNI } = amb.X;
 const conto = { ok: 0 }, male = [], aMano = [];                     // controlli superati, errori, righe da controllare a mano
 const uguale = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const prova = (dove, c, d) => { if (c) conto.ok++; else male.push(dove + (d ? ": " + d : "")); };
@@ -82,4 +82,4 @@ const FUN = cart([1, 2, 3], [1, 2, 3]).flatMap(([m, n]) => mappe(R(m), R(n)).map
 const inie = ({ f }) => new Set(f).size === f.length, surie = ({ f, b }) => new Set(f).size === b.length, ant = (f, z) => R(f.length).filter(x => f[x] === z);
 const classifica = (cond, prop, si) => { const v = FUN.map(cond), w = FUN.map(prop); return tutti(v, (x, i) => x === w[i]) ? si : tutti(v, (x, i) => x !== w[i]) ? "N" : "X"; };
 const cif = n => String(Math.abs(n)).split("").map(Number), sc = n => cif(n).reduce((s, c) => s + c, 0);
-export { ARCH, contiVeri, DISP, DOM, TIPI, TIPI_ESE, TIPI_DOM, PROVE_TUTTE, ESE, FUN, GEN, GUIDE, MON, ORD, POS, PQ, PROVE, Pdiv, R, SEZ, SN, TER, VF, aMano, anello, ant, anti, bin, canc, cart, cif, classi, classifica, conto, divi, eCom, eDis, eRet, eTot, equiv, f$, f_, infP, inie, insiemi, int, inver, lettore, logica, male, mappe, maxP, mcd, minP, mod, numero, ordine, parti, prova, relIns, rifl, sc, sempre, simm, supP, surie, tav, tran, tutti, uguale, zn };
+export { ARCH, FUORI, DISEGNI, contiVeri, DISP, DOM, TIPI, TIPI_ESE, TIPI_DOM, PROVE_TUTTE, ESE, FUN, GEN, GUIDE, MON, ORD, POS, PQ, PROVE, Pdiv, R, SEZ, SN, TER, VF, aMano, anello, ant, anti, bin, canc, cart, cif, classi, classifica, conto, divi, eCom, eDis, eRet, eTot, equiv, f$, f_, infP, inie, insiemi, int, inver, lettore, logica, male, mappe, maxP, mcd, minP, mod, numero, ordine, parti, prova, relIns, rifl, sc, sempre, simm, supP, surie, tav, tran, tutti, uguale, zn };

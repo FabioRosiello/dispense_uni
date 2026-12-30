@@ -7,12 +7,12 @@
     ["ψ", r`$\ba7$ è invertibile, perché coprimo con $16$: <b>$\psi$ è biettiva</b>. $7\cdot7=49\equiv_{16}1$, quindi <b>$\psi^{-1}=\psi$</b>.`],
     ["ψₘ", r`Biettiva se e solo se $\mcd(m,16)=1$: <b>$T$ è l'insieme degli interi dispari</b>.`],
     ["T", r`<b>$5m\in T$: sì</b>, dispari per dispari è dispari. <b>Chiuso per $\cdot$ sì, per $+$ no</b>: $1+1=2$.`]]);
-  A("12-01-26", 3, "or", ["eq-par", "or-ver", "or-hasse", "or-ret", "or-costr"], "Ordinare per grandezza del proprio blocco", r`$X=\{1,\dots,10\}$; $x\,\Sigma\,y$ se $x=y$ o il blocco di $x$ ha meno elementi di quello di $y$.`, [
+  A("12-01-26", 3, "or", ["eq-par", "or-val", "or-ver", "or-hasse", "or-ret", "or-costr"], "Ordinare per grandezza del proprio blocco", r`$X=\{1,\dots,10\}$; $x\,\Sigma\,y$ se $x=y$ o il blocco di $x$ ha meno elementi di quello di $y$.`, [
     ["prima", r`<b>$A$ no</b>: $1$ sta in due blocchi (e $2$ in nessuno). <b>$B$ sì</b>: blocchi non vuoti, disgiunti, con unione $X$. Quindi $F=B$.`],
     ["i", r`<b>È d'ordine</b>: riflessiva; antisimmetrica e transitiva perché lo è $<$ tra i numeri di elementi. <b>Non totale</b>: $5$ e $8$ stanno nello stesso blocco.`],
-    ["ii", r`Strati: <b>$4$; poi $5,8$; poi $1,2,3$; poi $6,7,9,10$</b>, ognuno collegato completamente al successivo.`],
+    ["ii", r`Strati: <b>$4$; poi $5,8$; poi $1,2,3$; poi $6,7,9,10$</b>, ognuno collegato completamente al successivo.`, r`4 | 5 8 | 1 2 3 | 6 7 9 10`],
     ["iii", r`<b>No</b>: quattro massimali.`],
-    ["iv", r`<b>$Y=\{4,5,1,2,3,6\}$</b>, strati $1,1,3,1$. <b>Non distributivo</b> (contiene un trirettangolo) <b>né complementato</b>: $5$ è confrontabile con tutti.`]]);
+    ["iv", r`<b>$Y=\{4,5,1,2,3,6\}$</b>, strati $1,1,3,1$. <b>Non distributivo</b> (contiene un trirettangolo) <b>né complementato</b>: $5$ è confrontabile con tutti.`, r`4 | 5 | 1 2 3 | 6`]]);
 
   // ==================== 23 febbraio 2012 ====================
   A("12-02-23", 1, "op", ["op-anelli"], "Domini e campi: gli esempi classici", r`Due definizioni e quattro esempi.`, [
@@ -29,7 +29,7 @@
     ["i", r`Ogni $n\ge2$ ha un numero ben preciso $k\ge1$ di primi divisori: sta in uno e un solo $S_k$. <b>Nessun $S_k$ è vuoto</b>: contiene il prodotto dei primi $k$ primi.`],
     ["ii", r`<b>Sì</b>, per il teorema fondamentale: $n\,R\,m$ se hanno lo stesso numero di primi divisori.`],
     ["iii", r`$210=2\cdot3\cdot5\cdot7$: <b>$[210]_R=S_4$</b>, i numeri con esattamente quattro primi distinti.`]]);
-  A("12-05-18", 2, "or", ["ar-div", "or-min", "or-ret", "or-inf", "or-hasse", "or-costr"], "Inclusione stretta tra insiemi di primi", r`In $\N$: $a\,\sigma_f\,b$ se $a=b$ o $\pi(a)\subset\pi(b)$, con $\pi(n)$ insieme dei primi che dividono $n$.`, [
+  A("12-05-18", 2, "or", ["ar-div", "or-val", "or-min", "or-ret", "or-inf", "or-hasse", "or-costr"], "Inclusione stretta tra insiemi di primi", r`In $\N$: $a\,\sigma_f\,b$ se $a=b$ o $\pi(a)\subset\pi(b)$, con $\pi(n)$ insieme dei primi che dividono $n$.`, [
     ["i", r`<b>Minimo $1$</b> ($\pi(1)=\varnothing$, e solo $1$), <b>massimo $0$</b> ($\pi(0)=\mathbb P$, e solo $0$); unici minimale e massimale. <b>Non è un reticolo</b>: $2$ e $4$ hanno come maggioranti minimali $6,10,14,\dots$`],
     ["ii", r`<b>$Y=\{1,2,3,6\}$</b>, booleano.`],
     ["iii", r`I primi: $15:\{3,5\}$, $21:\{3,7\}$, $105$ e $315:\{3,5,7\}$, $210:\{2,3,5,7\}$. <b>Minoranti: le potenze $3^k$, $k\in\N$; niente inf</b>, perché $3,9,27,\dots$ non sono confrontabili. <b>$\sup X=\max X=210$</b>; maggioranti: $210$ e gli $n$ divisibili per $2,3,5,7$ e per almeno un altro primo ($0$ compreso). <b>Coperture</b>: $15$–$105$, $15$–$315$, $21$–$105$, $21$–$315$, $105$–$210$, $315$–$210$.`]]);

@@ -46,7 +46,7 @@
     ["i", r`$p\in\Z$ è <b>primo</b> se non è $0$, non è invertibile (quindi $p\ne\pm1$) e, ogni volta che divide un prodotto, divide uno dei fattori. In $\Z$ equivale ad avere solo i divisori banali $\pm1,\pm p$.`],
     ["ii", r`<b>$2^4=16$.</b> I primi di $S$ sono tre: $-2$, $2$, $3$ (in $\Z$ anche $-2$ è primo). Devono esserci tutti; gli altri quattro elementi si mettono o no.`],
     ["iii", r`<b>$\binom73=35$.</b>`]]);
-  A("25-02-20", 4, "or", ["fn-def", "fn-is", "fn-im", "op-omo", "eq-cla", "or-min", "or-inf", "or-ret", "or-sotto"], "Quanti fattori primi ha n", r`$f\colon\N^*\to\N$ associa a $n=p_1^{\alpha_1}\cdots p_t^{\alpha_t}$ la somma $\alpha_1+\dots+\alpha_t$. Poi $a\,\sigma\,b\sse(a=b$ o $f(a)$ è un divisore proprio di $f(b))$.`, [
+  A("25-02-20", 4, "or", ["fn-def", "fn-is", "fn-im", "op-omo", "eq-cla", "or-val", "or-min", "or-inf", "or-ret", "or-sotto"], "Quanti fattori primi ha n", r`$f\colon\N^*\to\N$ associa a $n=p_1^{\alpha_1}\cdots p_t^{\alpha_t}$ la somma $\alpha_1+\dots+\alpha_t$. Poi $a\,\sigma\,b\sse(a=b$ o $f(a)$ è un divisore proprio di $f(b))$.`, [
     ["i", r`Perché la <b>scomposizione in primi è unica</b> a meno dell'ordine: gli esponenti, e quindi la loro somma, dipendono solo da $n$.`],
     ["ii", r`<b>Non iniettiva</b>: $f(2)=f(3)=1$. <b>Suriettiva</b>: $f(2^k)=k$.`],
     ["iii", r`$\ant{f}(\{0\})=\{1\}$; $\ant{f}(\{1\})$ è l'insieme dei <b>primi positivi</b>; $\im{f}(\{8h\mid h\in\N^*\})=\{k\in\N\mid k\ge3\}$, perché $f(8h)=3+f(h)$ e $f(h)$ prende tutti i valori.`],
@@ -55,7 +55,7 @@
     ["vi", r`<b>Massimo $1$</b> (unico massimale): $f(1)=0$ e ogni naturale diverso da $0$ è un divisore proprio di $0$. <b>Minimali i primi</b>, che hanno $f=1$; sono infiniti, quindi <b>niente minimo</b>.`],
     ["vii", r`$f(4)=f(9)=2$, quindi serve $f(x)$ divisore proprio di $2$, cioè $1$: <b>i minoranti sono i numeri primi</b>.`],
     ["viii", r`<b>Non è un reticolo</b>: i minoranti di $\{4,9\}$ sono primi, a due a due non confrontabili, quindi non hanno massimo e $\inf\{4,9\}$ non esiste.`],
-    ["ix", r`I valori di $f$ su $1,2,6,9,12,25,30$ sono $0,1,2,2,3,2,3$: $2$ sta sotto a tutti, $1$ sopra a tutti, e gli altri cinque sono a due a due non confrontabili. È già un reticolo, e lo resta togliendo uno qualunque dei cinque in mezzo: <b>per esempio $a=6$</b>. Non vanno bene $a=1$ e $a=2$: mancherebbero i sup o gli inf.`]]);
+    ["ix", r`I valori di $f$ su $1,2,6,9,12,25,30$ sono $0,1,2,2,3,2,3$: $2$ sta sotto a tutti, $1$ sopra a tutti, e gli altri cinque sono a due a due non confrontabili. È già un reticolo, e lo resta togliendo uno qualunque dei cinque in mezzo: <b>per esempio $a=6$</b>. Non vanno bene $a=1$ e $a=2$: mancherebbero i sup o gli inf.`, r`2 | 6 9 12 25 30 | 1`]]);
   A("25-02-20", 5, "op", ["op-insiemi", "op-prop"], "Unione, ma il 3 a destra non conta", r`In $\pw(\N)$: $x*y=x\cup(y\meno\{3\})$.`, [
     ["i", r`<b>Non commutativa</b>: $\{3\}*\varnothing=\{3\}$, $\varnothing*\{3\}=\varnothing$. <b>Associativa</b>: da tutti e due i lati viene $x\cup(y\meno\{3\})\cup(z\meno\{3\})$.`],
     ["ii", r`<b>A destra: $\varnothing$ e $\{3\}$</b>, perché $x\cup(r\meno\{3\})=x$ per ogni $x$ chiede $r\meno\{3\}=\varnothing$. <b>A sinistra nessuno</b>: con $y=\varnothing$ serve $l=\varnothing$, ma $\varnothing*\{3\}=\varnothing\ne\{3\}$. Quindi non c'è un neutro.`],
@@ -78,7 +78,7 @@
     ["iv", r`<b>Vero</b>: per esempio $\{2,9\}$, $\{1,3,7\}$ e $\{0,4,5,6,8\}$.`],
     ["v", r`<b>Falso.</b> Fondendo $1,3,7$ in un elemento solo si contano le partizioni di un insieme con $8$ elementi: sono $4140$, mentre $\binom{10}3=120$.`],
     ["vi", r`<b>Falso</b>: $2^7=128$, non $4140$.`]]);
-  A("25-03-14", 4, "or", ["fn-is", "fn-im", "or-min", "or-hasse", "or-sotto"], "Coppie di insiemi ordinate per differenza", r`$S=\{a,\{a\},b\}$ con $a\ne b\ne\{a\}$, $T=\pw(S)\times\pw(S)$, $f(x,y)=|x\triangle y|\in\{0,\dots,6\}$; $(x,y)\,\rho\,(z,t)$ se sono uguali o $f(x,y)<f(z,t)$.`, [
+  A("25-03-14", 4, "or", ["fn-is", "fn-im", "or-val", "or-min", "or-hasse", "or-sotto"], "Coppie di insiemi ordinate per differenza", r`$S=\{a,\{a\},b\}$ con $a\ne b\ne\{a\}$, $T=\pw(S)\times\pw(S)$, $f(x,y)=|x\triangle y|\in\{0,\dots,6\}$; $(x,y)\,\rho\,(z,t)$ se sono uguali o $f(x,y)<f(z,t)$.`, [
     ["i", r`<b>Né iniettiva né suriettiva.</b> $f(\varnothing,\varnothing)=f(S,S)=0$. $x\triangle y\subseteq S$ ha al più $3$ elementi: $4$, $5$, $6$ non si raggiungono.`],
     ["ii", r`$\ant{f}(\{0\})=\{(x,x)\mid x\in\pw(S)\}$, perché $x\triangle y=\varnothing$ vuol dire $x=y$; $\ant{f}(\{3\})=\{(x,S\meno x)\mid x\in\pw(S)\}$, perché $x\triangle y=S$ vuol dire che $y$ è il complemento di $x$; $\im{f}(T)=\{0,1,2,3\}$.`],
     ["iii", r`<b>Minimali le $8$ coppie $(x,x)$, massimali le $8$ coppie $(x,S\meno x)$</b>; sono più di una, quindi né minimo né massimo.`],
@@ -116,12 +116,12 @@
   A("25-09-11", 3, "eq", ["eq-ver", "eq-cla", "eq-cong"], "Differenza simmetrica infinita o finita", r`In $\pw(\N)$: $x\,\tau\,y$ se $x\triangle y$ è infinito; $x\,\sigma\,y$ se $x\triangle y$ è finito.`, [
     ["τ", r`<b>Non è di equivalenza</b>: $x\triangle x=\varnothing$ è finito, quindi non è riflessiva. Le altre domande cadono.`],
     ["σ", r`<b>È di equivalenza</b>: $\varnothing$ è finito; $x\triangle y=y\triangle x$; $x\triangle z\subseteq(x\triangle y)\cup(y\triangle z)$, unione di due insiemi finiti. <b>$[\{0,5\}]_\sigma$ è l'insieme delle parti finite di $\N$</b>, perché $\{0,5\}\triangle x$ è finito se e solo se $x$ è finito. <b>È compatibile con $\cap$</b>: $(x\cap y)\triangle(x'\cap y')\subseteq(x\triangle x')\cup(y\triangle y')$.`]]);
-  A("25-09-11", 4, "or", ["or-min", "or-inf", "or-ret", "or-hasse", "or-sotto", "or-dis"], "Coppie di parti ordinate per prodotto", r`$S=\{1,2,3\}$; in $\pw(S)\times\pw(S)$: $(a,b)\,\rho\,(c,d)$ se sono uguali o $|a|\cdot|b|<|c|\cdot|d|$.`, [
+  A("25-09-11", 4, "or", ["or-val", "or-min", "or-inf", "or-ret", "or-hasse", "or-sotto", "or-dis"], "Coppie di parti ordinate per prodotto", r`$S=\{1,2,3\}$; in $\pw(S)\times\pw(S)$: $(a,b)\,\rho\,(c,d)$ se sono uguali o $|a|\cdot|b|<|c|\cdot|d|$.`, [
     ["i", r`I valori possibili di $|a|\cdot|b|$ sono $0,1,2,3,4,6,9$. <b>Minimali le coppie con valore $0$</b>, cioè con almeno un $\varnothing$: sono $15$, quindi niente minimo. <b>Massimo $(S,S)$</b>, l'unica con valore $9$.`],
     ["ii", r`Le due coppie di $X$ hanno valore $2$: i <b>minoranti</b> sono le coppie con valore $0$ o $1$; quelle con valore $1$ (due singoletti) sono $9$, massimali e non confrontabili, quindi <b>$\inf X$ non esiste</b>. Le due di $Y$ hanno valore $6$: l'unico maggiorante è <b>$(S,S)=\sup Y$</b>.`],
     ["iii", r`Un elemento per ogni valore: <b>$7$ elementi</b>, per esempio $(\varnothing,\varnothing)$, $(\{1\},\{1\})$, $(\{1\},\{1,2\})$, $(\{1\},S)$, $(\{1,2\},\{1,2\})$, $(\{1,2\},S)$, $(S,S)$.`],
     ["iv", r`<b>No</b>, per il punto (ii).`],
-    ["v", r`I valori, nell'ordine in cui sono scritti, sono $1,1,2,3,6,6,0,3,9$: a strati, $(S,\varnothing)$; le due con valore $1$; quella con $2$; le due con $3$; le due con $6$; $(S,S)$. <b>Non è un reticolo</b>: le due con valore $3$ hanno due maggioranti minimali, quelle con valore $6$.`],
+    ["v", r`I valori, nell'ordine in cui sono scritti, sono $1,1,2,3,6,6,0,3,9$: a strati, $(S,\varnothing)$; le due con valore $1$; quella con $2$; le due con $3$; le due con $6$; $(S,S)$. <b>Non è un reticolo</b>: le due con valore $3$ hanno due maggioranti minimali, quelle con valore $6$.`, r`(S,∅) | ({1},{1}) ({1},{2}) | ({1},{1,2}) | ({1},S) (S,{1}) | ({1,2},S) (S,{1,2}) | (S,S)`],
     ["vi", r`<b>Una potenza di $2$</b> (teorema di Stone: è come $\pw(X)$ con $X$ finito).`],
     ["vii", r`<b>No</b>: una catena di $8$ elementi è un reticolo ma non è complementata.`]]);
 
@@ -129,9 +129,9 @@
   A("25-10-27", 1, "lg", ["lg-neg", "lg-quant"], "Negare senza usare «e»", r`$\varphi$ è $\big(\forall x(P(x)\land Q(x))\big)\to\big(\exists y(P(y))\big)$.`, [
     ["i", r`Basta riscrivere $P(x)\land Q(x)$ senza $\land$: $\neg(P(x)\to\neg Q(x))$. Per esempio <b>$\neg\Big(\big(\forall x\,\neg(P(x)\to\neg Q(x))\big)\to\big(\exists y\,(P(y))\big)\Big)$</b>. La traccia non vieta di iniziare con $\neg$, e negare del tutto farebbe comparire un $\land$.`],
     ["ii", r`<b>Sempre vera in ogni struttura non vuota</b>, per esempio $\N$: se tutti hanno $P$ e $Q$, un elemento qualsiasi ha $P$. <b>Sempre falsa solo in una struttura vuota</b>, se è ammessa: «per ogni» è vero a vuoto, «esiste» è falso.`]]);
-  A("25-10-27", 3, "or", ["or-min", "or-inf", "or-ret", "or-hasse"], "Coppie ordinate per divisibilità del prodotto", r`In $\N^*\times\N$: $(a,b)\,\sigma\,(c,d)$ se sono uguali o $ab$ è un divisore proprio di $cd$.`, [
+  A("25-10-27", 3, "or", ["or-val", "or-min", "or-inf", "or-ret", "or-hasse"], "Coppie ordinate per divisibilità del prodotto", r`In $\N^*\times\N$: $(a,b)\,\sigma\,(c,d)$ se sono uguali o $ab$ è un divisore proprio di $cd$.`, [
     ["i", r`<b>Minimo $(1,1)$</b>, l'unica con prodotto $1$. <b>Massimali le coppie $(a,0)$</b>, che hanno prodotto $0$: sono infinite, quindi <b>niente massimo</b>.`],
     ["ii", r`I due elementi di $X$ hanno prodotto $4$: i minoranti hanno prodotto $1$ o $2$, cioè <b>$\{(1,1),(1,2),(2,1)\}$</b>. $(1,2)$ e $(2,1)$ non sono confrontabili: <b>$\inf X$ non esiste</b>.`],
     ["iii", r`<b>No</b>, per il punto (ii).`],
-    ["iv", r`Prodotti: $4$ per $(4,1)$ e $(2,2)$; $12$ per $(12,1)$ e $(6,2)$; $36$ per $(36,1)$; $120$ per $(30,4)$; $144$ per $(1,144)$ e $(144,1)$. Le due con $4$ stanno sotto le due con $12$, queste sotto $(36,1)$ e $(30,4)$, e $(36,1)$ sotto le due con $144$ ($120\nmid144$). <b>Non è un reticolo</b>: $(4,1)$ e $(2,2)$ non hanno minoranti comuni.`]]);
+    ["iv", r`Prodotti: $4$ per $(4,1)$ e $(2,2)$; $12$ per $(12,1)$ e $(6,2)$; $36$ per $(36,1)$; $120$ per $(30,4)$; $144$ per $(1,144)$ e $(144,1)$. Le due con $4$ stanno sotto le due con $12$, queste sotto $(36,1)$ e $(30,4)$, e $(36,1)$ sotto le due con $144$ ($120\nmid144$). <b>Non è un reticolo</b>: $(4,1)$ e $(2,2)$ non hanno minoranti comuni.`, r`(4,1)<(12,1) (4,1)<(6,2) (2,2)<(12,1) (2,2)<(6,2) (12,1)<(36,1) (6,2)<(36,1) (12,1)<(30,4) (6,2)<(30,4) (36,1)<(1,144) (36,1)<(144,1)`]]);
 })();

@@ -8,7 +8,7 @@
     ["C, D", r`$3$ non divide tre elementi, $5$ quattro, $7$ cinque. <b>$C=\varnothing$</b> (esattamente uno non diviso), <b>$D=\{7\}$</b> (nessuno diviso).`],
     ["i", r`<b>$\{A,D\}$</b>: disgiunti, non vuoti, con unione $X$. $D$ è proprio il complemento di $A$.`],
     ["ii", r`<b>$\{(3,3),(3,5),(5,3),(5,5),(7,7)\}$.</b>`]]);
-  A("17-01-17", 3, "or", ["fn-is", "eq-cla", "or-min", "or-ret", "or-hasse", "or-dis"], "Il resto modulo 8, con la divisibilità", r`$f(x)=\mathrm{rest}(x,8)\in\{0,\dots,8\}$; $x\,\Sigma\,y$ se $x=y$ o $f(x)$ divide propriamente $f(y)$.`, [
+  A("17-01-17", 3, "or", ["fn-is", "eq-cla", "or-val", "or-min", "or-ret", "or-hasse", "or-dis"], "Il resto modulo 8, con la divisibilità", r`$f(x)=\mathrm{rest}(x,8)\in\{0,\dots,8\}$; $x\,\Sigma\,y$ se $x=y$ o $f(x)$ divide propriamente $f(y)$.`, [
     ["i", r`<b>Né iniettiva</b> ($f(0)=f(8)$) <b>né suriettiva</b>: il resto è minore di $8$, quindi $8$ non si raggiunge.`],
     ["ii", r`<b>$8$ classi</b>: $\{8k+r\mid k\in\N\}$ per $r=0,1,\dots,7$.`],
     ["iii", r`<b>$x\in[0]_\sigma\mapsto x+1\in[1]_\sigma$</b>, con inversa $x\mapsto x-1$.`],
@@ -44,19 +44,19 @@
     ["iii", r`Riflessiva e transitiva perché lo è $\subseteq$. <b>Antisimmetrica</b>: dalle due inclusioni segue $X\triangle A=Y\triangle A$, e $\varphi_A$ è iniettiva.`],
     ["iv", r`Il minimo ha $X\triangle A=\varnothing$, il massimo $X\triangle A=S$: <b>minimo $A$, massimo $S\meno A$</b>; sono anche gli unici minimale e massimale.`],
     ["v", r`<b>$|S|\le1$</b>: $\varphi_A$ è un isomorfismo con $(\pw(S),\subseteq)$, che è totale solo in quei casi.`],
-    ["vi", r`Un quadrato: <b>$\{1\}$ in basso, $\varnothing$ e $\{1,2\}$ in mezzo, $\{2\}$ in alto</b>.`]]);
+    ["vi", r`Un quadrato: <b>$\{1\}$ in basso, $\varnothing$ e $\{1,2\}$ in mezzo, $\{2\}$ in alto</b>.`, r`{1} | ∅ {1,2} | {2}`]]);
 
   // ==================== 22 marzo 2017 ====================
   A("17-03-22", 2, "ct", ["ct-app"], "Costanti e iniettive tra 5 e 3 elementi", r`$S=\{1,2,3,4,5\}$, $T=\{1,2,3\}$.`, [
     ["", r`Costanti da $S$ a $T$: <b>$3$</b>, una per valore. Iniettive da $S$ a $T$: <b>$0$</b>, perché $5>3$. Iniettive da $T$ a $S$: <b>$5\cdot4\cdot3=60$</b>.`]]);
-  A("17-03-22", 3, "or", ["fn-is", "eq-cla", "or-min", "or-costr", "or-ret"], "Il prodotto più uno", r`$f(x,y)=xy+1$ su $\Z\times\Z$; $a\,\sigma\,b$ se $a=b$ o $f(a)<f(b)$.`, [
+  A("17-03-22", 3, "or", ["fn-is", "eq-cla", "or-val", "or-min", "or-costr", "or-ret"], "Il prodotto più uno", r`$f(x,y)=xy+1$ su $\Z\times\Z$; $a\,\sigma\,b$ se $a=b$ o $f(a)<f(b)$.`, [
     ["i, ii", r`<b>Non iniettiva</b>: $f(1,2)=f(2,1)$. <b>Suriettiva</b>: $n=f(1,n-1)$.`],
     ["iii", r`La classe è formata dalle coppie con lo stesso prodotto $k$. Se $k\ne0$ sono il doppio dei divisori positivi di $|k|$. <b>Due elementi: $|xy|=1$</b>, cioè $x,y\in\{1,-1\}$. <b>Quattro: $|xy|$ primo</b>, cioè uno dei due è $\pm1$ e l'altro $\pm p$.`],
     ["iv", r`Prodotto $0$: <b>$\{(x,y)\mid x=0\lor y=0\}$</b>.`],
     ["v", r`$m+1=n+1$ se e solo se $m=n$. <b>$A=\{1\}\times\Z$</b>: $g(1,y)=y+1$ è biettiva, con inversa $n\mapsto(1,n-1)$.`],
     ["vi", r`<b>Né minimali né massimali</b>: $xy$ può essere piccolo o grande quanto si vuole.`],
     ["vii", r`<b>No</b>: $(1,2)$ e $(2,1)$.`],
-    ["viii", r`Il diagramma ha strati di $1,2,3,1$ elementi, collegati completamente: servono prodotti $0,1,2,3$. <b>$X=\{(0,0),\ (1,1),(-1,-1),\ (1,2),(2,1),(-1,-2),\ (1,3)\}$.</b>`],
+    ["viii", r`Il diagramma ha strati di $1,2,3,1$ elementi, collegati completamente: servono prodotti $0,1,2,3$. <b>$X=\{(0,0),\ (1,1),(-1,-1),\ (1,2),(2,1),(-1,-2),\ (1,3)\}$.</b>`, r`(0,0) | (1,1) (-1,-1) | (1,2) (2,1) (-1,-2) | (1,3)`],
     ["ix", r`<b>No</b>: $(1,1)$ e $(-1,-1)$ hanno tre maggioranti minimali.`],
     ["x", r`<b>Sì, $a=(1,1)$</b> (o $(-1,-1)$): restano strati $1,1,3,1$. Togliere uno dei tre non basta.`]]);
   A("17-03-22", 4, "op", ["op-anelli", "ar-inv", "op-parti"], "Un campo travestito: a + b + 1", r`In $\Z_{23}$: $a\oplus b=a+b+\ba1$, $a\circ b=ab+a+b$.`, [
@@ -95,7 +95,7 @@
     ["ii", r`$m=5$. $5\cdot5\equiv_61$ e $5\cdot3\equiv_71$: <b>neutro $(\ba5,\hat3)$</b>. <b>Invertibili le $(a,b)$ con $a\in\{\ba1,\ba5\}$ e $b\ne\hat0$</b>, dodici elementi.`],
     ["iii", r`$5b^2\equiv_7b$ vale per $b=0$ e $b=3$: <b>per esempio $(\ba0,\hat3)$</b>. <b>Invertibile no</b>: da $x*x=x$, componendo con l'inverso di $x$, segue che $x$ è il neutro.`],
     ["iv", r`<b>$X=\{(\ba5,\hat3),(\ba0,\hat3)\}$</b>: il neutro e un idempotente.`]]);
-  A("17-06-21", 4, "or", ["fn-is", "eq-cla", "ar-div", "or-min", "or-inf", "or-ret", "or-costr"], "Somma dei primi che dividono n", r`$f(n)$ è la somma dei primi distinti che dividono $n>1$; $a\,\sigma\,b$ se $a=b$ o $f(a)<f(b)$.`, [
+  A("17-06-21", 4, "or", ["fn-is", "eq-cla", "ar-div", "or-val", "or-min", "or-inf", "or-ret", "or-costr"], "Somma dei primi che dividono n", r`$f(n)$ è la somma dei primi distinti che dividono $n>1$; $a\,\sigma\,b$ se $a=b$ o $f(a)<f(b)$.`, [
     ["i, ii", r`<b>Non iniettiva</b>: $f(2)=f(4)=2$. <b>Non suriettiva</b>: $4$ non è somma di primi distinti.`],
     ["iii", r`$f(9)=3$: <b>$[9]_\sim=\{3^i\mid i\ge1\}$</b>. $5$ si ottiene come $5$ o come $2+3$: <b>$[5]_\sim=\{5^i\mid i\ge1\}\cup\{2^i3^j\mid i,j\ge1\}$</b>.`],
     ["iv", r`<b>No</b>: $2$ e $4$.`],
@@ -103,7 +103,7 @@
     ["vi", r`Il valore più piccolo è $2$: <b>minimali le potenze $2^i$ con $i\ge1$</b>, niente minimo. <b>Nessun massimale</b>: c'è sempre un primo più grande di $f(n)$.`],
     ["vii", r`$f(5)=f(6)=5$. <b>Minoranti: potenze di $2$ e di $3$</b>; quelle di $3$ sono massimali tra i minoranti e sono infinite: <b>niente inf</b>. <b>Maggioranti: gli $n$ con $f(n)>5$</b>; il valore più piccolo è $7$, e lo hanno $7$, $10$, $49$, …: <b>niente sup</b>.`],
     ["viii", r`<b>No</b>, per il punto (vii).`],
-    ["ix", r`<b>$C=\{2,\ 5,25,125,6,12,18,\ 7\}$</b>: valori $2$, sei volte $5$, $7$: ogni elemento in mezzo ha più di un complemento. <b>$D=\{2,\ 3,9,\ 5,7,15,14,11\}$</b>: valori $2,3,3,5,7,8,9,11$: un quadrato con una catena sopra.`]]);
+    ["ix", r`<b>$C=\{2,\ 5,25,125,6,12,18,\ 7\}$</b>: valori $2$, sei volte $5$, $7$: ogni elemento in mezzo ha più di un complemento. <b>$D=\{2,\ 3,9,\ 5,7,15,14,11\}$</b>: valori $2,3,3,5,7,8,9,11$: un quadrato con una catena sopra.`, r`2 | 5 25 125 6 12 18 | 7 :: L'insieme $C$. ;; 2 | 3 9 | 5 | 7 | 15 | 14 | 11 :: L'insieme $D$.`]]);
 
   // ==================== 10 luglio 2017 ====================
   A("17-07-10", 1, "or", ["or-dis"], "Reticolo complementato", r`Definizione.`, [
@@ -118,15 +118,15 @@
     ["iv", r`<b>Associativa e commutativa</b>: viene sempre $X\triangle Y\triangle Z\triangle A\triangle A=X\triangle Y\triangle Z$.`],
     ["v", r`<b>Neutro $A$</b>: $X\triangle A\triangle A=X$. <b>Tutti simmetrizzabili</b>, ognuno con sé stesso: $X\triangle X\triangle A=A$.`],
     ["vi", r`<b>Sì</b>: se $a$ sta in $X$, in $Y$ e in $A$, sta in tre insiemi su tre, un numero dispari, quindi sta in $X*Y$.`]]);
-  A("17-07-10", 4, "or", ["fn-is", "eq-cla", "or-min", "or-inf", "or-ret", "or-hasse", "or-costr"], "a + b², prima su ℤ poi su ℕ", r`$f(a,b)=a+b^2$ su $\Z\times\Z$; in $\N\times\N$, $x\,\sigma\,y$ se $x=y$ o $f(x)<f(y)$.`, [
+  A("17-07-10", 4, "or", ["fn-is", "eq-cla", "or-val", "or-min", "or-inf", "or-ret", "or-hasse", "or-costr"], "a + b², prima su ℤ poi su ℕ", r`$f(a,b)=a+b^2$ su $\Z\times\Z$; in $\N\times\N$, $x\,\sigma\,y$ se $x=y$ o $f(x)<f(y)$.`, [
     ["i, ii", r`<b>Non iniettiva</b>: $f(0,1)=f(0,-1)$. <b>Suriettiva</b>: $f(n,0)=n$.`],
     ["iii", r`<b>$\{(-b^2,b)\mid b\in\Z\}$.</b>`],
     ["iv", r`$a+b^2=1$ ha, per ogni $b$, l'unica soluzione <b>$a=1-b^2$</b>.`],
     ["v", r`<b>Minimo $(0,0)$</b>, l'unica coppia di naturali con valore $0$. <b>Nessun massimale.</b>`],
     ["vi", r`Hanno valore $1$. Minorante solo $(0,0)$: <b>$\inf X=(0,0)$</b>. Maggioranti: le coppie con valore $\ge2$; $(2,0)$ e $(1,1)$ sono tutte e due minimali: <b>niente sup</b>.`],
     ["vii", r`<b>No</b>, per il punto (vi).`],
-    ["viii", r`Valori $0,1,1,9,9,14$: strati $1,2,2,1$ collegati completamente. <b>Non è un reticolo</b>: $(0,1)$ e $(1,0)$ hanno due maggioranti minimali.`],
-    ["ix", r`Strati $1,1,2,1,2,1$. <b>$W=\{(0,0),\ (1,0),\ (2,0),(1,1),\ (3,0),\ (4,0),(0,2),\ (5,0)\}$</b>, valori da $0$ a $5$. <b>È un reticolo, non isomorfo a $\pw(S)$</b>: sopra il minimo c'è un solo elemento, in $\pw(S)$ con $|S|=3$ ce ne sono tre.`]]);
+    ["viii", r`Valori $0,1,1,9,9,14$: strati $1,2,2,1$ collegati completamente. <b>Non è un reticolo</b>: $(0,1)$ e $(1,0)$ hanno due maggioranti minimali.`, r`(0,0) | (0,1) (1,0) | (0,3) (5,2) | (5,3)`],
+    ["ix", r`Strati $1,1,2,1,2,1$. <b>$W=\{(0,0),\ (1,0),\ (2,0),(1,1),\ (3,0),\ (4,0),(0,2),\ (5,0)\}$</b>, valori da $0$ a $5$. <b>È un reticolo, non isomorfo a $\pw(S)$</b>: sopra il minimo c'è un solo elemento, in $\pw(S)$ con $|S|=3$ ce ne sono tre.`, r`(0,0) | (1,0) | (2,0) (1,1) | (3,0) | (4,0) (0,2) | (5,0)`]]);
 
   // ==================== 5 settembre 2017 ====================
   A("17-09-05", 1, "ct", ["ct-parti", "ct-app"], "Sottoinsiemi e applicazioni iniettive", r`$|A|=n$, $k\le n$; poi $|A|=10$.`, [
@@ -183,11 +183,11 @@
     ["ii", r`<b>$\{(a,b)\mid a=0\lor a=-2b\}$.</b>`],
     ["iii", r`Un prodotto di due interi è $-1$ solo se sono $1$ e $-1$: $a=1$, $1+2b=-1$; oppure $a=-1$, $-1+2b=1$. <b>$(1,-1)$ e $(-1,1)$.</b>`],
     ["iv", r`I divisori di $p$ sono $\pm1,\pm p$, e ognuno dà un $b$ intero perché $p$ è dispari. <b>$(1,\frac{p-1}2)$, $(-1,\frac{1-p}2)$, $(p,\frac{1-p}2)$, $(-p,\frac{p-1}2)$.</b>`]]);
-  A("17-11-13", 3, "or", ["ar-classi", "or-min", "or-inf", "or-ret", "or-costr"], "Ordinare gli interi per resto modulo 5", r`In $\Z$: $a\,\sigma\,b$ se $a=b$ o $\mathrm{rest}(a,5)<\mathrm{rest}(b,5)$.`, [
+  A("17-11-13", 3, "or", ["ar-classi", "or-val", "or-min", "or-inf", "or-ret", "or-costr"], "Ordinare gli interi per resto modulo 5", r`In $\Z$: $a\,\sigma\,b$ se $a=b$ o $\mathrm{rest}(a,5)<\mathrm{rest}(b,5)$.`, [
     ["i", r`<b>Minimali $[0]_5$, massimali $[4]_5$</b>; sono infiniti, quindi né minimo né massimo.`],
     ["ii", r`$X$: $6$ e $-4$ hanno resto $1$. Minoranti <b>$[0]_5$</b>, maggioranti <b>$[2]_5\cup[3]_5\cup[4]_5$</b>; <b>né inf né sup</b>. $Y$: $6$ ha resto $1$, $2$ ha resto $2$, quindi $6\,\sigma\,2$: <b>$\inf Y=6$, $\sup Y=2$</b>, minoranti $[0]_5\cup\{6\}$, maggioranti $\{2\}\cup[3]_5\cup[4]_5$.`],
     ["iii", r`<b>No</b>: $\{6,-4\}$ non ha sup.`],
-    ["iv", r`I resti danno strati $\{0\},\{1,6\},\{2\},\{3,13,23\},\{4\}$: <b>è un reticolo</b>, perché due strati vicini non hanno mai tutti e due più di un elemento. Resta un reticolo se <b>$a\in S$ oppure $a$ ha resto $1$ o $3$</b>; con un altro elemento di resto $0$, $2$ o $4$ si rompe.`]]);
+    ["iv", r`I resti danno strati $\{0\},\{1,6\},\{2\},\{3,13,23\},\{4\}$: <b>è un reticolo</b>, perché due strati vicini non hanno mai tutti e due più di un elemento. Resta un reticolo se <b>$a\in S$ oppure $a$ ha resto $1$ o $3$</b>; con un altro elemento di resto $0$, $2$ o $4$ si rompe.`, r`0 | 1 6 | 2 | 3 13 23 | 4`]]);
   A("17-11-13", 4, "op", ["op-anelli", "ar-inv", "ar-eq", "op-parti"], "Matrici triangolari su ℤ₁₀", r`$T$: le matrici $\bigl(\begin{smallmatrix}a&b\\0&c\end{smallmatrix}\bigr)$ con $a,b,c\in\Z_{10}$.`, [
     ["i", r`<b>Chiusa</b>: somma e prodotto lasciano lo zero in basso a sinistra; contiene gli opposti e l'unità, quindi è un anello unitario. <b>Non commutativo</b>: $\bigl(\begin{smallmatrix}1&0\\0&0\end{smallmatrix}\bigr)\bigl(\begin{smallmatrix}0&1\\0&0\end{smallmatrix}\bigr)=\bigl(\begin{smallmatrix}0&1\\0&0\end{smallmatrix}\bigr)$, nell'altro ordine viene la matrice nulla.`],
     ["ii", r`Sulla diagonale il prodotto dà $aa'$ e $cc'$: <b>$a$ e $c$ invertibili in $\Z_{10}$, $b$ qualunque</b>: $4\cdot10\cdot4=160$.`],

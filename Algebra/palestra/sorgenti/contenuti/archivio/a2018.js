@@ -8,7 +8,7 @@
     ["iii.a", r`<b>Tutti gli $m\ne0$</b>: se $15=mq+r$, allora $15=(-m)(-q)+r$, e la condizione $r<|m|$ è la stessa.`],
     ["iii.b", r`$m$ deve dividere $15-3=12$ e avere $|m|>3$: <b>$m\in\{\pm4,\pm6,\pm12\}$</b>.`],
     ["iii.c", r`$3\cdot5\equiv_m5^3$, cioè $m\mid125-15=110$: <b>i divisori di $110$</b>, $\pm1,\pm2,\pm5,\pm10,\pm11,\pm22,\pm55,\pm110$.`]]);
-  A("18-01-17", 2, "or", ["fn-is", "eq-cla", "ar-div", "or-min", "or-inf", "or-ret", "or-costr"], "Quanti divisori ha n", r`$f(n)=|D(n)|$, numero dei divisori di $n\in\N^*$; $n\,\sigma\,m$ se $n=m$ o $f(n)<f(m)$.`, [
+  A("18-01-17", 2, "or", ["fn-is", "eq-cla", "ar-div", "or-val", "or-min", "or-inf", "or-ret", "or-costr"], "Quanti divisori ha n", r`$f(n)=|D(n)|$, numero dei divisori di $n\in\N^*$; $n\,\sigma\,m$ se $n=m$ o $f(n)<f(m)$.`, [
     ["i", r`<b>Non iniettiva</b>: $f(2)=f(3)=2$. <b>Suriettiva</b>: $f(2^{k-1})=k$.`],
     ["ii", r`$2$ divisori: <b>i primi</b>. $4$ divisori: <b>$p^3$ con $p$ primo, oppure $pq$ con $p\ne q$ primi</b>. Se $n=p_1^{a_1}\cdots p_s^{a_s}$, i divisori sono $(a_1+1)\cdots(a_s+1)$, e $4=4\cdot1=2\cdot2$.`],
     ["iii", r`<b>Solo $n=1$.</b> Se $f(n)=k\ge2$, hanno $k$ divisori tutti i $p^{k-1}$, uno per ogni primo $p$: sono infiniti.`],
@@ -30,7 +30,7 @@
   A("18-02-09", 1, "or", ["or-min", "or-inf", "eq-par"], "Minimo, minimale, minorante, estremo inferiore", r`Quattro definizioni in $(S,\le)$; poi $\inf F$ e $\sup F$ per una partizione $F$ di $A$ in $(\pw(A),\subseteq)$.`, [
     ["i", r`<b>Minimo</b>: $m\in S$ con $m\le x$ per ogni $x\in S$. <b>Minimale</b>: $m\in S$ tale che $x\le m$ solo per $x=m$. <b>Minorante di $X$</b>: $s\in S$ con $s\le x$ per ogni $x\in X$. <b>Estremo inferiore</b>: il massimo dell'insieme dei minoranti di $X$, se c'è.`],
     ["ii", r`<b>Sì tutti e due</b>: in $\pw(A)$ l'inf è l'intersezione e il sup l'unione. <b>$\sup F=A$</b>; <b>$\inf F=\varnothing$</b> se i blocchi sono almeno due, perché sono disgiunti (se $F=\{A\}$ è $A$).`]]);
-  A("18-02-09", 2, "or", ["fn-is", "eq-cla", "ct-parti", "or-min", "or-inf", "or-ret"], "Valori assoluti di un insieme", r`$f(X)=X^*=\{|x|\mid x\in X\}$ in $\pw(\Z)$; $X\,\sigma\,Y$ se $X=Y$ o $X^*\subset Y^*$.`, [
+  A("18-02-09", 2, "or", ["fn-is", "eq-cla", "ct-parti", "or-val", "or-min", "or-inf", "or-ret"], "Valori assoluti di un insieme", r`$f(X)=X^*=\{|x|\mid x\in X\}$ in $\pw(\Z)$; $X\,\sigma\,Y$ se $X=Y$ o $X^*\subset Y^*$.`, [
     ["i, ii", r`<b>$X=\{1,-1\}$</b>, con $X^*=\{1\}$; <b>$Y=\{-1\}$</b>, con $Y^*=\{1\}$.`],
     ["iii", r`<b>Non iniettiva</b> per il punto (i); <b>non suriettiva</b>: i valori sono parti di $\N$, quindi $\{-1\}$ non lo è.`],
     ["iv", r`<b>$[\varnothing]=\{\varnothing\}$; $[\{1\}]=\{\{1\},\{-1\},\{1,-1\}\}$.</b> Per $\{1,-2\}$ servono gli $X$ con $X^*=\{1,2\}$: una parte non vuota di $\{1,-1\}$ unita a una parte non vuota di $\{2,-2\}$, <b>$3\cdot3=9$ insiemi</b>.`],
@@ -98,11 +98,11 @@
     ["i", r`<b>$F_1$ no</b>: $0$ sta in due blocchi. <b>$F_2$ no</b>: manca $7$. <b>$F_3$ sì.</b>`],
     ["ii", r`Per $F_3$ la relazione <b>esiste ed è unica</b> (teorema fondamentale): stare nello stesso blocco. <b>$[4]_\sim=P$, $5$ elementi.</b> Per $F_1$ e $F_2$ non esiste.`],
     ["iii", r`Resta da dividere $\{3,9\}$: <b>due partizioni</b>, $\{P,\{1,5,7\},\{3,9\}\}$ e $\{P,\{1,5,7\},\{3\},\{9\}\}$.`]]);
-  A("18-07-09", 4, "or", ["ct-parti", "or-min", "or-ret", "or-inf", "or-costr"], "Cardinalità che si dividono, senza i singleton", r`$H=\{0,\dots,9\}$, $K=\{X\subseteq H\mid|X|\ne1\}$; $X\,\rho\,Y$ se $X=Y$ o $|X|\ne|Y|$ e $|X|$ divide $|Y|$.`, [
+  A("18-07-09", 4, "or", ["ct-parti", "or-val", "or-min", "or-ret", "or-inf", "or-costr"], "Cardinalità che si dividono, senza i singleton", r`$H=\{0,\dots,9\}$, $K=\{X\subseteq H\mid|X|\ne1\}$; $X\,\rho\,Y$ se $X=Y$ o $|X|\ne|Y|$ e $|X|$ divide $|Y|$.`, [
     ["prima", r`<b>$|K|=2^{10}-10=1014$.</b>`],
     ["i", r`$|\varnothing|=0$ è multiplo di tutti: <b>massimo $\varnothing$</b>. Il valore $1$ manca: <b>minimali gli $X$ con $|X|\in\{2,3,5,7\}$</b>, niente minimo. <b>Non è un reticolo</b>.`],
     ["ii", r`Quelli con $2$ elementi, diversi da $\{0,1\}$, e quelli con $3,5,7,9$ elementi: <b>$\binom{10}2-1+\binom{10}3+\binom{10}5+\binom{10}7+\binom{10}9=546$</b>.`],
-    ["iii", r`Servono valori con $2\mid4\mid8$ da una parte, $6$ dall'altra, e $0$ in cima. <b>$W=\{\{0,1\},\{0,1,2,3\},\{0,1,2,3,4,5,6,7\},\{0,1,2,3,4,5\},\varnothing\}$.</b>`]]);
+    ["iii", r`Servono valori con $2\mid4\mid8$ da una parte, $6$ dall'altra, e $0$ in cima. <b>$W=\{\{0,1\},\{0,1,2,3\},\{0,1,2,3,4,5,6,7\},\{0,1,2,3,4,5\},\varnothing\}$.</b>`, r`{0,1}<{0,…,3} {0,…,3}<{0,…,7} {0,…,7}<∅ {0,1}<{0,…,5} {0,…,5}<∅`]]);
   A("18-07-09", 6, "ar", ["ar-eq"], "Due equazioni modulo 69", r`$30x\equiv_{69}16$ e $30x\equiv_{69}15$.`, [
     ["prima", r`<b>Nessuna soluzione</b>: $\mcd(30,69)=3\nmid16$.`],
     ["seconda", r`<b>$[12]_{23}$.</b> Si divide per $3$: $10x\equiv_{23}5$; $5$ è invertibile modulo $23$, quindi $2x\equiv_{23}1$ e $x\equiv_{23}12$.`]]);
@@ -134,7 +134,7 @@
     ["P, Q", r`$p$: $5,5,3,11$; $q$: $5,2,2,3$. <b>$P=\{3,5,11\}$, $Q=\{2,3,5\}$, $P\cup Q=\{2,3,5,11\}$, $P\triangle Q=\{2,11\}$.</b>`],
     ["D, E", r`<b>$D=\{0,3,1,8\}$, $E=\{1,2,6,3\}$.</b>`],
     ["S", r`$E\triangle E=\varnothing$, quindi <b>$S=D=\{0,1,3,8\}$</b>.`]]);
-  A("18-10-10", 3, "or", ["or-min", "or-ret", "or-dis", "or-costr"], "Resti modulo 7 che si dividono", r`In $\N\times\N$: $(a,b)\,\rho\,(c,d)$ se sono uguali o $\mathrm{rest}(a+b,7)$ divide propriamente $\mathrm{rest}(c+d,7)$.`, [
+  A("18-10-10", 3, "or", ["or-val", "or-min", "or-ret", "or-dis", "or-costr"], "Resti modulo 7 che si dividono", r`In $\N\times\N$: $(a,b)\,\rho\,(c,d)$ se sono uguali o $\mathrm{rest}(a+b,7)$ divide propriamente $\mathrm{rest}(c+d,7)$.`, [
     ["i", r`<b>Minimali le coppie con $a+b\equiv_71$</b> ($1$ divide tutti), <b>massimali quelle con $a+b\equiv_70$</b> ($0$ è multiplo di tutti). Sono infinite: né minimo né massimo.`],
     ["ii", r`$(a,3)$ con $a+3\equiv_70$: <b>$\{(7k+4,3)\mid k\in\N\}$</b>.`],
     ["iii", r`<b>No</b>: due minimali non hanno minoranti comuni.`],

@@ -7,12 +7,12 @@
     ["i", r`$u$ è <b>soluzione</b> se $m$ divide $au-b$.`],
     ["ii", r`Ha soluzioni <b>se e solo se $\mcd(a,m)$ divide $b$</b>.`],
     ["iii", r`Se $d=\mcd(a,m)$, l'insieme delle soluzioni è <b>$[u]_{m/d}=\{u+k\frac md\mid k\in\Z\}$</b>. Attenzione al modulo: è $m/d$, non $m$.`]]);
-  A("16-01-22", 2, "or", ["or-min", "or-ret", "or-hasse", "or-costr"], "Ordinare per somma delle cifre", r`$S=\{1,\dots,100001\}$, $C(n)$ somma delle cifre; $a\,\sigma\,b$ se $a=b$ o $C(a)<C(b)$.`, [
+  A("16-01-22", 2, "or", ["or-val", "or-min", "or-ret", "or-hasse", "or-costr"], "Ordinare per somma delle cifre", r`$S=\{1,\dots,100001\}$, $C(n)$ somma delle cifre; $a\,\sigma\,b$ se $a=b$ o $C(a)<C(b)$.`, [
     ["i", r`Somma $1$: <b>minimali $1,10,100,1000,10000,100000$</b>, niente minimo. La somma più grande è $45$, solo per $99999$: <b>massimo $99999$</b>.`],
     ["ii", r`<b>No</b>: $1$ e $10$.`],
     ["iii", r`<b>No</b>: due minimali non hanno minoranti comuni.`],
-    ["iv", r`Somme: $2$ per $101,2000$; $3$ per $21$; $5$ per $5,32,11111$; $8$ per $44$; $15$ per $771,906$. Si disegna uno strato per ogni somma, collegando tutto lo strato con tutto il successivo. <b>Non è un reticolo</b>: due minimali e due massimali.`],
-    ["v", r`<b>$K=\{101,21,5,32,44\}$</b>: strati $1,1,2,1$, cioè un quadrato con un punto sotto.`]]);
+    ["iv", r`Somme: $2$ per $101,2000$; $3$ per $21$; $5$ per $5,32,11111$; $8$ per $44$; $15$ per $771,906$. Si disegna uno strato per ogni somma, collegando tutto lo strato con tutto il successivo. <b>Non è un reticolo</b>: due minimali e due massimali.`, r`101 2000 | 21 | 5 32 11111 | 44 | 771 906`],
+    ["v", r`<b>$K=\{101,21,5,32,44\}$</b>: strati $1,1,2,1$, cioè un quadrato con un punto sotto.`, r`101 | 21 | 5 32 | 44`]]);
   A("16-01-22", 4, "op", ["op-prop", "ar-inv", "op-parti"], "Terne che si moltiplicano come matrici triangolari", r`In $\Z_{10}^3$: $(a_1,b_1,c_1)*(a_2,b_2,c_2)=(a_1a_2,a_1b_2+b_1c_2,c_1c_2)$.`, [
     ["i", r`<b>Associativa</b>: in tutti e due i modi viene $(a_1a_2a_3,\ a_1a_2b_3+a_1b_2c_3+b_1c_2c_3,\ c_1c_2c_3)$. <b>Non commutativa</b>: $(\ba1,\ba0,\ba0)*(\ba0,\ba1,\ba0)=(\ba0,\ba1,\ba0)$, nell'altro ordine viene $(\ba0,\ba0,\ba0)$.`],
     ["ii", r`<b>$(\ba1,\ba0,\ba1)$.</b>`],
@@ -25,7 +25,7 @@
   A("16-02-18", 1, "eq", ["eq-par"], "Partizioni ed equivalenze; un blocco da 999", r`Definizioni e teorema; poi $|A|=1000$.`, [
     ["definizioni", r`<b>Partizione</b> di $A$: insieme di parti non vuote di $A$, a due a due disgiunte, con unione $A$. <b>Equivalenza</b>: relazione riflessiva, simmetrica e transitiva. <b>Teorema</b>: $\sim\ \mapsto A/{\sim}$ è biettiva tra le equivalenze in $A$ e le partizioni di $A$.`],
     ["", r`Se $|X|=999$, $Y$ ha un solo elemento, e sceglierlo decide tutto: <b>$1000$</b>.`]]);
-  A("16-02-18", 2, "or", ["fn-is", "fn-im", "ar-div", "or-min", "or-inf", "or-ret", "or-costr"], "ab + 1 sugli interi positivi", r`$\varphi(a,b)=ab+1$ su $\N^*\times\N^*$; $x\,\Sigma\,y$ se $x=y$ o $\varphi(x)<\varphi(y)$.`, [
+  A("16-02-18", 2, "or", ["fn-is", "fn-im", "ar-div", "or-val", "or-min", "or-inf", "or-ret", "or-costr"], "ab + 1 sugli interi positivi", r`$\varphi(a,b)=ab+1$ su $\N^*\times\N^*$; $x\,\Sigma\,y$ se $x=y$ o $\varphi(x)<\varphi(y)$.`, [
     ["i", r`<b>Né iniettiva</b> ($\varphi(1,2)=\varphi(2,1)$) <b>né suriettiva</b> ($ab+1\ge2$).`],
     ["ii", r`$ab=6$: <b>$\ant{\varphi}(\{7\})=\{(1,6),(2,3),(3,2),(6,1)\}$</b>. In generale le coppie con $ab=k$ sono tante quanti i divisori di $k$: <b>$4$</b> per $pq$, <b>$3$</b> per $p^2$.`],
     ["iii", r`$x-1$ deve avere esattamente due divisori: <b>$x-1$ primo</b>.`],
@@ -34,7 +34,7 @@
     ["vi", r`<b>Minimo $(1,1)$</b>; <b>nessun massimale</b>.`],
     ["vii", r`Minorante solo $(1,1)$: <b>$\inf X=(1,1)$</b>. Maggioranti: le coppie con $ab\ge3$; $(1,3)$ e $(3,1)$ sono tutte e due minimali: <b>niente sup</b>.`],
     ["viii", r`<b>No</b>, per il punto (vii).`],
-    ["ix", r`<b>$Y=\{(1,1),\ (1,6),(2,3),(3,2),\ (1,7)\}$</b>: tre coppie con lo stesso valore. <b>$Z$ non esiste</b>: qui non confrontabili vuol dire stesso valore, e questa proprietà è transitiva. In $\pw(\{1,2,3\})$ no: $\{1\}$ non è confrontabile con $\{2\}$, né $\{2\}$ con $\{1,3\}$, ma $\{1\}\subset\{1,3\}$.`]]);
+    ["ix", r`<b>$Y=\{(1,1),\ (1,6),(2,3),(3,2),\ (1,7)\}$</b>: tre coppie con lo stesso valore. <b>$Z$ non esiste</b>: qui non confrontabili vuol dire stesso valore, e questa proprietà è transitiva. In $\pw(\{1,2,3\})$ no: $\{1\}$ non è confrontabile con $\{2\}$, né $\{2\}$ con $\{1,3\}$, ma $\{1\}\subset\{1,3\}$.`, r`(1,1) | (1,6) (2,3) (3,2) | (1,7) :: L'insieme $Y$.`]]);
   A("16-02-18", 3, "op", ["op-prop", "ar-eq", "op-parti", "ar-inv"], "Il neutro appare solo dentro una parte", r`In $\Z_{50}$: $a*b=\ba4ab$; $P=\{\overline{2k}\mid k\in\Z\}$.`, [
     ["i", r`<b>Commutativa e associativa</b>: viene sempre $\ba{16}abc$.`],
     ["ii", r`<b>No</b>: servirebbe $4e\equiv_{50}1$, e $\mcd(4,50)=2$.`],
@@ -66,20 +66,20 @@
     ["i", r`<b>La congruenza modulo $k$</b>: le classi sono $[0]_k,\dots,[k-1]_k$.`],
     ["ii", r`<b>Cinque</b>: $\{\{1,2,3\}\}$, $\{\{1\},\{2,3\}\}$, $\{\{2\},\{1,3\}\}$, $\{\{3\},\{1,2\}\}$, $\{\{1\},\{2\},\{3\}\}$.`],
     ["iii", r`<b>$(\pw(\{1,2,3\}),\triangle,\cap)$</b>: ogni $X$ diverso da $\varnothing$ e da $\{1,2,3\}$ è un divisore dello zero, perché $X\cap X'=\varnothing$ con $X'$ complemento di $X$. Sono $8-2=6$. ($\Z_8$ ne ha solo $3$.)`]]);
-  A("16-05-13", 2, "or", ["fn-is", "eq-cla", "or-inf", "or-costr"], "Ordinare le coppie per somma", r`$f(a,b)=a+b$ su $\N\times\N$; $(a,b)\,\Sigma\,(c,d)$ se sono uguali o $a+b<c+d$.`, [
+  A("16-05-13", 2, "or", ["fn-is", "eq-cla", "or-val", "or-inf", "or-costr"], "Ordinare le coppie per somma", r`$f(a,b)=a+b$ su $\N\times\N$; $(a,b)\,\Sigma\,(c,d)$ se sono uguali o $a+b<c+d$.`, [
     ["i", r`<b>Non iniettiva</b>: $f(0,1)=f(1,0)$. <b>Suriettiva</b>: $f(n,0)=n$.`],
     ["ii", r`<b>$[(1,4)]=\{(0,5),(1,4),(2,3),(3,2),(4,1),(5,0)\}$.</b> In generale le coppie $(i,n-i)$ con $0\le i\le n$: <b>$n+1$ elementi</b>.`],
     ["iii", r`<b>No.</b> $(a,b)$ è confrontabile con sé stessa e con <b>tutte le coppie di somma diversa</b>.`],
     ["iv", r`$(1,3)$ e $(5,2)$ hanno somme $4$ e $7$: <b>inf $(1,3)$, sup $(5,2)$</b>; minoranti $(1,3)$ e le coppie di somma $<4$, maggioranti $(5,2)$ e quelle di somma $>7$. $(1,3)$ e $(2,2)$ hanno la stessa somma $4$: minoranti le coppie di somma $\le3$, maggioranti quelle di somma $\ge5$, <b>né inf né sup</b>.`],
     ["v", r`Se sono confrontabili, il sup è la più grande. Se no hanno la stessa somma $n$, e tra i maggioranti le $n+2$ coppie di somma $n+1$ sono tutte minimali: nessuna è il minimo.`],
-    ["vi", r`Un minimo, quattro elementi affiancati, un massimo: <b>$X=\{(0,0),\ (0,3),(1,2),(2,1),(3,0),\ (4,0)\}$</b>.`]]);
+    ["vi", r`Un minimo, quattro elementi affiancati, un massimo: <b>$X=\{(0,0),\ (0,3),(1,2),(2,1),(3,0),\ (4,0)\}$</b>.`, r`(0,0) | (0,3) (1,2) (2,1) (3,0) | (4,0)`]]);
   A("16-05-13", 3, "op", ["op-anelli", "op-parti"], "Un campo di matrici con elementi uguali", r`$F$: le matrici $M_a=\bigl(\begin{smallmatrix}a&a\\a&a\end{smallmatrix}\bigr)$ con $a\in\R$.`, [
     ["", r`$M_a+M_b=M_{a+b}$ e $M_aM_b=M_{2ab}$: <b>chiusa</b>, e da qui si vede anche che il prodotto è commutativo. Zero $M_0$, opposto $M_{-a}$. <b>Unità $M_{1/2}$</b>, perché $2a\cdot\frac12=a$ (non è la matrice identica, che non sta in $F$). <b>Inversa di $M_a$, con $a\ne0$: $M_{1/(4a)}$</b>, perché $2a\cdot\frac1{4a}=\frac12$. È un campo.`]]);
 
   // ==================== 20 giugno 2016 ====================
   A("16-06-20", 1, "ar", ["ar-div", "in-app"], "Leggere una fattorizzazione", r`$\alpha_x$: somma degli esponenti; $\beta_x$: prodotto dei primi distinti; $p_x$: il primo più piccolo. $X=\{15,54,100\}$.`, [
     ["", r`$15=3\cdot5$, $54=2\cdot3^3$, $100=2^2\cdot5^2$. <b>$A=\{2,4\}$</b> ($54$ e $100$ danno tutti e due $4$), <b>$B=\{15,6,10\}$</b>, <b>$C=\{\frac{15}3,\frac{54}2,\frac{100}2\}=\{5,27,50\}$</b>.`]]);
-  A("16-06-20", 2, "or", ["fn-is", "fn-im", "eq-cla", "or-ver", "or-min", "or-ret", "or-costr"], "Il primo più piccolo e il primo più grande", r`Per $n>1$: $f(n)=(p_n,q_n)$, minimo e massimo primo che divide $n$; $n\,\Sigma\,m$ se $n=m$ o $p_n\mid p_m$ e $q_n<q_m$.`, [
+  A("16-06-20", 2, "or", ["fn-is", "fn-im", "eq-cla", "or-val", "or-ver", "or-min", "or-ret", "or-costr"], "Il primo più piccolo e il primo più grande", r`Per $n>1$: $f(n)=(p_n,q_n)$, minimo e massimo primo che divide $n$; $n\,\Sigma\,m$ se $n=m$ o $p_n\mid p_m$ e $q_n<q_m$.`, [
     ["i", r`<b>Né iniettiva</b> ($f(2)=f(4)$) <b>né suriettiva</b>: $(3,2)$ non è un valore.`],
     ["ii", r`<b>$\{(p,q)\in\mathbb P\times\mathbb P\mid p\le q\}$</b>: $(p,q)=f(pq)$.`],
     ["iii", r`<b>Le potenze di primi $p^k$, $k\ge1$.</b>`],
@@ -88,7 +88,7 @@
     ["vi", r`Se $q_n>p_n$, allora $p_n\,\Sigma\,n$: <b>minimali le potenze di primi</b>. <b>Nessun massimale</b>: si moltiplica per un primo più grande di $q_n$. Né minimo né massimo.`],
     ["vii", r`<b>No</b>: $2$ e $3$ non hanno minoranti comuni.`],
     ["viii", r`<b>$n$ e tutti gli $m$ con $p_m=p_n$ e $q_m\ne q_n$.</b>`],
-    ["ix", r`<b>$X=\{2,6,12,10\}$</b>, coppie $(2,2),(2,3),(2,3),(2,5)$: è un quadrato.`]]);
+    ["ix", r`<b>$X=\{2,6,12,10\}$</b>, coppie $(2,2),(2,3),(2,3),(2,5)$: è un quadrato.`, r`2 | 6 12 | 10`]]);
 
   // ==================== 11 luglio 2016 ====================
   A("16-07-11", 1, "ar", ["ar-div", "ar-classi"], "Congruenze: definizioni e tre condizioni su m", r`Divisori, congruenza, classi; poi gli $m\in\N$ per cui valgono tre uguaglianze.`, [
@@ -100,20 +100,20 @@
     ["ii", r`$10a\equiv_{34}-6$, cioè $5a\equiv_{17}14$, $a\equiv_{17}13$: <b>$\ba{13}$ e $\ba{30}$</b>. <b>$\ba1$ non è cancellabile</b>: $\ba{13}*\ba1=\ba{30}*\ba1$.`],
     ["iii", r`$m=30$. <b>Nessuno.</b> Un neutro a sinistra $e$ dà $\ba{10}e=\ba0$ (con $b=\ba0$) e poi $\ba6b=b$ per ogni $b$, falso per $b=\ba1$. Allo stesso modo un neutro a destra darebbe $\ba{10}a=a$ per ogni $a$.`],
     ["iv", r`$X=\{\ba0,\ba6,\ba{12},\ba{18},\ba{24}\}$. Per $a,b\in X$: $\ba{10}a=\ba0$ e $\ba6b=b$ (perché $36\equiv_{30}6$), quindi $a*b=b$. <b>Chiusa; tutti gli elementi sono neutri a sinistra, nessuno a destra.</b>`]]);
-  A("16-07-11", 3, "or", ["fn-is", "eq-cla", "or-min", "or-inf", "or-ret", "or-costr"], "La funzione resto e i divisori propri", r`$f(a,b)=\mathrm{rest}(a,b)$ su $\N\times\N^*$; $x\,\Sigma\,y$ se $x=y$ o $f(x)$ è un divisore proprio di $f(y)$.`, [
+  A("16-07-11", 3, "or", ["fn-is", "eq-cla", "or-val", "or-min", "or-inf", "or-ret", "or-costr"], "La funzione resto e i divisori propri", r`$f(a,b)=\mathrm{rest}(a,b)$ su $\N\times\N^*$; $x\,\Sigma\,y$ se $x=y$ o $f(x)$ è un divisore proprio di $f(y)$.`, [
     ["i", r`<b>Sì</b>: $n=f(n,n+1)$.`],
     ["ii, iii", r`<b>No e no</b>: $0$ e $1000$ divisi per $1000$ danno resto $0$; $1000$ diviso per $1$ e per $2$ dà resto $0$.`],
     ["iv", r`Resto $0$: <b>$\{(a,b)\mid b\text{ divide }a\}$</b>.`],
     ["v", r`<b>Minimali le coppie con resto $1$, massimali quelle con resto $0$</b>; né minimo né massimo, <b>non è un reticolo</b>.`],
     ["vi", r`I resti sono $0,3,3,0$. Un minorante deve avere come valore un divisore proprio di $3$: <b>le coppie con resto $1$</b>. Sono infinite e non confrontabili tra loro: <b>niente inf</b>.`],
-    ["vii", r`<b>Esiste</b>: valori $1\mid2\mid4\mid0$ da una parte e $1\mid3\mid0$ dall'altra. <b>$Y=\{(1,2),(2,3),(4,5),(3,4),(0,1)\}$.</b>`]]);
+    ["vii", r`<b>Esiste</b>: valori $1\mid2\mid4\mid0$ da una parte e $1\mid3\mid0$ dall'altra. <b>$Y=\{(1,2),(2,3),(4,5),(3,4),(0,1)\}$.</b>`, r`(1,2)<(2,3) (2,3)<(4,5) (4,5)<(0,1) (1,2)<(3,4) (3,4)<(0,1)`]]);
 
   // ==================== 12 settembre 2016 ====================
   A("16-09-12", 1, "or", ["or-ret", "or-inf"], "Tre affermazioni sui reticoli", r`$(S,\le)$ è un reticolo se per ogni $a,b\in S$ esistono $\inf\{a,b\}$ e $\sup\{a,b\}$.`, [
     ["i", r`<b>Falsa</b>: $(\N,\le)$ non ha massimo.`],
     ["ii", r`<b>Falsa</b>: in $(\N,\le)$ la parte $\N$ non ha sup. Il sup è garantito per le parti finite e non vuote.`],
-    ["iii", r`<b>Falsa</b>: in $(\pw(\{1,2\}),\subseteq)$ $\{1\}$ e $\{2\}$ non sono confrontabili.`]]);
-  A("16-09-12", 2, "or", ["fn-is", "fn-im", "eq-cla", "or-min", "or-inf", "or-hasse", "or-dis"], "Somma e prodotto delle cifre", r`$f(n)=(s_n,p_n)$, somma e prodotto delle cifre; $a\,\rho\,b$ se $a=b$ o $s_a<s_b$ e $p_a<p_b$.`, [
+    ["iii", r`<b>Falsa</b>: in $(\pw(\{1,2\}),\subseteq)$ gli elementi $\{1\}$ e $\{2\}$ non sono confrontabili.`]]);
+  A("16-09-12", 2, "or", ["fn-is", "fn-im", "eq-cla", "or-val", "or-min", "or-inf", "or-hasse", "or-dis"], "Somma e prodotto delle cifre", r`$f(n)=(s_n,p_n)$, somma e prodotto delle cifre; $a\,\rho\,b$ se $a=b$ o $s_a<s_b$ e $p_a<p_b$.`, [
     ["i", r`<b>$\im{f}(\{10,11\})=\{(1,0),(2,1)\}$; $\ant{f}(\{(1,0)\})=\{10^k\mid k\in\N^*\}$</b> ($1$ no: $p_1=1$).`],
     ["ii", r`<b>Né iniettiva</b> ($f(12)=f(21)$) <b>né suriettiva</b>: con somma $1$ il prodotto è $0$ o $1$, quindi $(1,2)$ non è un valore.`],
     ["iii", r`<b>Infinito</b>: la somma prende infiniti valori. <b>$[40]_\sigma$ è infinita</b>: $40,400,4000,\dots$`],
@@ -173,10 +173,10 @@
     ["ii", r`<b>Sì</b>: $\circ$ è associativa, $\mathrm{id}_\N\in F$, e da $f(1)=1$ segue $f^{-1}(1)=1$.`],
     ["iii", r`<b>$g$ che scambia $2$ e $3$</b> e lascia fermi gli altri: $g^{-1}=g$.`],
     ["iv", r`<b>Due</b>: l'identità e quella che scambia $2$ e $5$. I valori di $2$ e $5$ devono essere gli unici due rimasti liberi, cioè $2$ e $5$.`]]);
-  A("16-12-13", 4, "or", ["or-min", "or-inf", "or-ret", "or-hasse", "or-dis"], "Somma delle potenze di primi", r`Se $n=p_1^{\alpha_1}\cdots p_t^{\alpha_t}$, $s(n)=p_1^{\alpha_1}+\dots+p_t^{\alpha_t}$; $a\,\rho\,b$ se $a=b$ o $s(a)<s(b)$.`, [
+  A("16-12-13", 4, "or", ["or-val", "or-min", "or-inf", "or-ret", "or-hasse", "or-dis"], "Somma delle potenze di primi", r`Se $n=p_1^{\alpha_1}\cdots p_t^{\alpha_t}$, $s(n)=p_1^{\alpha_1}+\dots+p_t^{\alpha_t}$; $a\,\rho\,b$ se $a=b$ o $s(a)<s(b)$.`, [
     ["i", r`<b>No</b>: $s(5)=5$ e $s(6)=2+3=5$.`],
     ["ii", r`<b>Minimo $2$</b>, l'unico con valore $2$. <b>Nessun massimale</b>: se $p$ è un primo $>s(n)$, $s(p)=p$.`],
     ["iii", r`$s(13)=13$ e $s(36)=4+9=13$. Minoranti: gli $n$ con $s(n)<13$; $35$ e $60$ valgono $12$, quindi <b>niente inf</b>. Maggioranti: quelli con $s(n)>13$; $33$ e $45$ valgono $14$, quindi <b>niente sup</b>.`],
     ["iv", r`<b>No</b>, per il punto (iii).`],
-    ["v", r`Valori: $2$; $3$; $9$ per $9$ e $14$; $10$ per $21$; $13$ per $13$ e $36$; $27$. Strati $1,1,2,1,2,1$. <b>Reticolo distributivo, non complementato</b> ($3$ è confrontabile con tutti), quindi non booleano, anche se ha $8$ elementi.`]]);
+    ["v", r`Valori: $2$; $3$; $9$ per $9$ e $14$; $10$ per $21$; $13$ per $13$ e $36$; $27$. Strati $1,1,2,1,2,1$. <b>Reticolo distributivo, non complementato</b> ($3$ è confrontabile con tutti), quindi non booleano, anche se ha $8$ elementi.`, r`2 | 3 | 9 14 | 21 | 13 36 | 27`]]);
 })();
