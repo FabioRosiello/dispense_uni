@@ -43,7 +43,7 @@
   const KEY = "palestra-algebra-v1:";
   const load = (k, d) => { try { const v = localStorage.getItem(KEY + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
   const save = (k, v) => { try { localStorage.setItem(KEY + k, JSON.stringify(v)); } catch (e) { /* memoria non disponibile */ } };
-  const S = { done: load("done", {}), chk: load("chk", {}), dom: load("dom", {}), seen: load("seen", {}), gen: load("gen", {}), gym: load("gym", {}), storia: load("storia", []) };
+  const S = { done: load("done", {}), chk: load("chk", {}), dom: load("dom", {}), seen: load("seen", {}), gen: load("gen", {}), gym: load("gym", {}), storia: load("storia", []), arc: load("arc", {}) };
 
   const EX = {}, DQ = {};
   ESE.forEach(e => { EX[e.id] = e; });
@@ -86,7 +86,7 @@
   const app = $("#app");
   let TICK = [], RESIZE = [];
   function header(active) {
-    const items = [["home", "Home"], ...ORDINE.map(k => [k, SEZ[k].nome]), ["sim", "Simulazione"]];
+    const items = [["home", "Home"], ["teoria", "Teoria"], ...ORDINE.map(k => [k, SEZ[k].nome]), ["sim", "Simulazione"]];
     return `<header class="top"><div class="top-in"><a class="brand" href="#home" aria-label="Palestra Algebra, home"><span class="logo">${I.logo}</span><span>Palestra <span class="full">Algebra</span></span></a>
 <nav class="nav" aria-label="Sezioni">${items.map(([h, t]) => `<a href="#${h}"${active === h ? ' class="on" aria-current="page"' : ""}>${t}</a>`).join("")}</nav>
 <button class="icon-btn" type="button" data-act="theme" aria-label="Tema chiaro o scuro">${I.theme}</button></div></header>`;
@@ -101,13 +101,15 @@
   }
   const short = t => (t.length > 30 ? t.slice(0, 28).trim() + "…" : t);
   function secHead(k, tab) {
-    const xs = [[k, "Guida"], [k + "-dom", "Domande"]];
+    const xs = [[k, "Guida"], [k + "-teo", "Teoria"], [k + "-dom", "Domande"]];
     if (diSez(ESE, k).length) xs.push([k + "-es", "Esercizi"]);
     if (k === "or") xs.push(["or-hasse", "Hasse senza fine"]);
     if (k === "ar") xs.push(["ar-congr", "Congruenze senza fine"]);
     return `<div class="sec-head"><h1><span class="sec-dot" style="background:${COL(k)[0]}"></span>${SEZ[k].lungo}</h1><span class="badge">Dispensa: ${capitoli(SEZ[k].cap)}</span></div>
 <div class="tabs">${xs.map(([h, t]) => `<a href="#${h}"${tab === h ? ' class="on" aria-current="page"' : ""}>${t}</a>`).join("")}</div>`;
   }
+
+  const TP = PAGINE_TEORIA({ $, $$, tx, esc, render, secHead, I, data, pdf, COL, EX, DQ, rom, S, save });
 
   // ---------- home ----------
   function avanzamento(k) {
@@ -137,7 +139,7 @@
   function pagHome() {
     const nx = prossimo(), ko = DOM.filter(q => fatta(q) === "ko");
     render(`<section class="hero"><div><h1>Palestra Algebra</h1>
-<p class="lead">Allenamento per la prova scritta: guide con il metodo, domande e ${ESE.length} esercizi delle prove vere, soluzioni punto per punto, diagrammi di Hasse da costruire e simulazioni a tempo.</p>
+<p class="lead">Allenamento per la prova scritta: teoria collegata alla dispensa, guide con il metodo, domande e ${ESE.length} esercizi delle prove vere, soluzioni punto per punto, diagrammi di Hasse da costruire e simulazioni a tempo.</p>
 <div class="card next"><div class="label">Prossimo passo</div><h3>${esc(nx.t)}</h3><p class="mut">${nx.s}</p><a class="btn primary" href="${nx.h}"${nx.m ? ` data-act="modo" data-k="${nx.m[0]}" data-m="${nx.m[1]}"` : ""}>${nx.b} ${I.right}</a></div></div>
 <div class="card info"><div class="tag">Dal 16 giugno 2026</div><h3>Com'è la prova</h3><ul>
 <li><b>Prima parte, 6 domande</b> sul foglio: vero o falso, «marcare tutte e sole», classificare. Si risponde senza giustificare.</li>
@@ -145,6 +147,7 @@
 <li>Le ${PROVE.length} prove in questo formato sono tutte qui. Gli altri esercizi vengono dalle prove dal 2012 in poi, scelti e graduati guardandole tutte e 115.</li></ul>
 <a class="btn sm" href="#prova">Che cosa esce, argomento per argomento</a></div></section>
 ${ko.length ? `<a class="card ex-item" href="#errori" style="margin-bottom:20px"><div><h3 style="margin:0 0 2px">Domande da rifare: ${ko.length}</h3><span class="mut">Quelle con almeno una riga sbagliata, da tutti gli argomenti.</span></div><span class="chev">${I.chev}</span></a>` : ""}<h2>Argomenti</h2><div class="grid4">${ORDINE.map(secCard).join("")}</div>
+<h2 style="margin-top:24px">Teoria e archivio</h2><div class="grid3">${carta("#teoria", `${TIPI.length} tipi`, "Come si fa ogni esercizio", "Gli esercizi delle prove raggruppati per tipo: teoria della dispensa, metodo, esempio e spiegazioni una per una.")}${carta("#archivio", `${PROVE_TUTTE.length} prove`, "Prova per prova", "Scegli una data e trovi ogni esercizio spiegato, punto per punto.")}${carta("#dispensa", "Dispensa", "Definizioni e teoremi", "Gli enunciati della dispensa con numero e pagina, da cercare.")}</div>
 <h2 style="margin-top:24px">Simulazioni a tempo</h2><div class="grid3">
 ${carta("#sim", "6 domande + 2 esercizi", "Prova a caso", "Domande ed esercizi presi da argomenti diversi, come nelle prove nuove.", ' data-act="simmodo" data-m="caso"')}
 ${carta("#sim", "5 prove", "Prova vera", "Una delle prove dal 16 giugno 2026, intera e a tempo.", ' data-act="simmodo" data-m="vera"')}
@@ -171,7 +174,7 @@ ${carta("#or-dom", "Tutti gli argomenti", "Domande generate", "In ogni sezione, 
   // ---------- guide ed elenchi ----------
   function pagGuida(k) {
     S.seen[k] = 1; save("seen", S.seen);
-    render(secHead(k, k) + tx(GUIDE[k]()) + `<div class="pager"><span></span><a class="btn primary" href="#${k}-dom">Vai alle domande ${I.right}</a></div>`, k, SEZ[k].lungo);
+    render(secHead(k, k) + tx(GUIDE[k]()) + `<div class="pager"><a class="btn" href="#${k}-teo">Teoria ed esercizi dell'archivio</a><a class="btn primary" href="#${k}-dom">Vai alle domande ${I.right}</a></div>`, k, SEZ[k].lungo);
   }
   function pagElenco(k) {
     const xs = diSez(ESE, k), blocco = (t, v) => v.length ? `<div class="group-title">${t}</div><div class="ex-list">${v.map(e => `<a class="card ex-item" href="#ex-${e.id}"><div><h3>${esc(e.tit)}</h3><div class="row">${badges(e)}</div></div><span class="chev">${I.chev}</span></a>`).join("")}</div>` : "";
@@ -272,7 +275,7 @@ ${carta("#or-dom", "Tutti gli argomenti", "Domande generate", "In ogni sezione, 
     const k = ex.sez, xs = diSez(ESE, k), ord = [...xs.filter(nuovo), ...xs.filter(e => !nuovo(e)).sort((a, b) => a.liv - b.liv)], i = ord.indexOf(ex), prev = ord[i - 1], next = ord[i + 1];
     render(`<div class="crumb"><a href="#${k}-es">${SEZ[k].lungo}</a><span>›</span><span>${esc(short(ex.tit))}</span></div>
 <div class="ex-head"><h1>${esc(ex.tit)}</h1><div class="row">${badges(ex)}<span class="timer" data-timer="${id}"></span></div></div>
-<div class="ex-grid"><section class="card trace"><h3>Traccia</h3>${traccia(ex)}<p class="mut" style="margin:12px 0 0;font-size:.88rem">${linkFonte(ex)}</p></section>
+<div class="ex-grid"><section class="card trace"><h3>Traccia</h3>${traccia(ex)}<p class="mut" style="margin:12px 0 0;font-size:.88rem">${linkFonte(ex)}</p>${TIPI_ESE[id] ? `<div class="group-title">La teoria che serve</div><div class="tchips">${TP.chips(TIPI_ESE[id].split(" "))}</div>` : ""}</section>
 <section class="card work"><h3>Lavora qui</h3><div class="hints" data-hints="${id}"><button class="btn sm" type="button" data-act="hint">${I.bulb} Mostra un aiuto (0/${ex.aiuti.length})</button></div><div class="lv" data-lv="${id}"></div>
 <p class="pad-note">Scrivi le giustificazioni su carta, come all'esame. «Schema»: solo le risposte brevi, le ritrovi accanto alla soluzione.${ex.hasse ? " «Diagramma»: trascina gli elementi e tocca due elementi per collegarli." : ""} Tutto resta salvato su questo dispositivo, tranne «A mano», che resta finché la pagina è aperta.</p></section></div>
 <div class="solbar"><button class="btn primary" type="button" data-act="sol">${I.eye} Ho finito: mostra la soluzione</button><button class="btn" type="button" data-act="done" data-id="${id}">${S.done[id] ? "Segnato come fatto" : "Segna come fatto"}</button></div>
@@ -554,8 +557,9 @@ ${SIM.es.map((id, i) => `<section class="card sol" style="margin-top:14px"><div 
     cliv: b => { save("cliv", +b.dataset.l); pagCongr(true); }, cnuova: () => pagCongr(true), cver: () => verCongr(false), cno: () => verCongr(true), cvis: () => { C.vis = !C.vis; C.visto = true; $("#cp").innerHTML = C.vis ? svolgi() : ""; },
     simvia: viaSim, simfine: fineSim, simbutta: () => { SIM = null; save("sim", null); pagSim(); },
     simtab: b => { SIM.tab = +b.dataset.n; salvaSim(); $$(".simp").forEach(p => { p.hidden = +p.dataset.n !== SIM.tab; }); $$("[data-act=simtab]").forEach(c => c.classList.toggle("on", c === b)); $$(".sch textarea").forEach(a => { if (a.offsetParent) { a.style.height = "auto"; a.style.height = Math.max(44, a.scrollHeight + 2) + "px"; } }); RESIZE.forEach(f => f()); },
-    azzera: b => { if (!b.dataset.ok) { b.dataset.ok = 1; b.textContent = "Tocca di nuovo per cancellare tutto: progressi, risposte e appunti"; return; } try { Object.keys(localStorage).filter(k => k.startsWith(KEY) && k !== KEY + "theme").forEach(k => localStorage.removeItem(k)); } catch (e) { /* niente */ } ["done", "chk", "dom", "seen", "gen", "gym"].forEach(k => { S[k] = {}; }); S.storia = []; SIM = null; Q = null; H = null; C = null; if (location.hash === "#home") pagHome(); else location.hash = "#home"; }
+    azzera: b => { if (!b.dataset.ok) { b.dataset.ok = 1; b.textContent = "Tocca di nuovo per cancellare tutto: progressi, risposte e appunti"; return; } try { Object.keys(localStorage).filter(k => k.startsWith(KEY) && k !== KEY + "theme").forEach(k => localStorage.removeItem(k)); } catch (e) { /* niente */ } ["done", "chk", "dom", "seen", "gen", "gym", "arc"].forEach(k => { S[k] = {}; }); S.storia = []; SIM = null; Q = null; H = null; C = null; if (location.hash === "#home") pagHome(); else location.hash = "#home"; }
   };
+  Object.assign(AZ, TP.azioni);
   document.addEventListener("click", e => {
     const b = e.target.closest("[data-act]"); if (b && AZ[b.dataset.act]) return AZ[b.dataset.act](b);
     const m = e.target.closest("[data-hm]"), s = e.target.closest("[data-hs]");
@@ -576,6 +580,7 @@ ${SIM.es.map((id, i) => `<section class="card sol" style="margin-top:14px"><div 
     const h = decodeURIComponent((location.hash || "#home").slice(1)) || "home", m = /^(\w\w)(-dom|-es)?$/.exec(h);
     if (m && SEZ[m[1]]) return m[2] === "-dom" ? pagDomande(m[1]) : m[2] === "-es" && diSez(ESE, m[1]).length ? pagElenco(m[1]) : pagGuida(m[1]);
     if (h.startsWith("ex-")) return pagEsercizio(h.slice(3));
+    const tp = TP.rotta(h); if (tp) return tp();
     return ({ "or-hasse": () => pagHasse(), "ar-congr": () => pagCongr(), prova: pagProva, errori: pagErrori, sim: pagSim, "sim-run": pagSimRun, "sim-fine": pagSimFine }[h] || pagHome)();
   }
   applicaTema(); window.addEventListener("hashchange", () => { route(); const m = $("#main"); if (m) m.focus({ preventScroll: true }); }); route();
