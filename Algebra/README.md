@@ -6,19 +6,21 @@ non fanno parte del corso** e non sono trattati.
 
 ## La nuova dispensa (in corso)
 `DispensaAlgebraNuova.pdf` riscrive la dispensa da zero **a partire solo dagli appunti** della cartella `Appunti/`. Per
-ora copre le **lezioni 1–11**: logica, teoria degli insiemi, strutture algebriche fino ad anelli e campi. Quando sarà
-completa prenderà il posto di `DispensaAlgebra.pdf`, che fino ad allora resta quella di riferimento.
+ora copre le **lezioni 1–12**: logica, teoria degli insiemi, strutture algebriche, prime definizioni sulle relazioni
+binarie. Quando sarà completa prenderà il posto di `DispensaAlgebra.pdf`, che fino ad allora resta quella di riferimento.
 
 - `nuova.tex` — documento principale
 - `nuova/stile.tex` — aggiunte a `preamble/algebra.tex`: `\lezione{n}` (targhetta viola con la lezione da cui viene
   l'argomento), `\aggiunta` (targhetta grigia «non è negli appunti»), ambiente `nota` (le «NOTA» in blu degli appunti),
-  `\imm{f}` e `\ant{f}` (immagine e antiimmagine), operatori `\In`, `\Su`, `\Bi`, `\Map`, `\Corr`, `\Rel`, `\Img`, `\Id`
+  `\imm{f}` e `\ant{f}` (immagine e antiimmagine), operatori `\In`, `\Su`, `\Bi`, `\Map`, `\Corr`, `\Rel`, `\Img`,
+  `\Id`, `\Diag`, `\Ker`
 - `nuova/prefazione.tex` — tabella che dice in quale capitolo si trova ogni lezione, significato dei riquadri
 - `nuova/1. Logica/` — capitolo 1, logica proposizionale (lezioni 1–2); capitolo 2, logica dei predicati (lezioni 2–3)
 - `nuova/2. Insiemi/` — capitolo 3, insiemi (lezioni 3–4); capitolo 4, coppie ordinate e corrispondenze (lezioni 5–6);
   capitolo 5, funzioni (lezioni 5–7)
 - `nuova/3. Strutture algebriche/` — capitolo 6, semigruppi, monoidi e gruppi (lezioni 8–11); capitolo 7, anelli e campi
   (lezione 11)
+- `nuova/4. Relazioni/` — capitolo 8, relazioni binarie (lezione 12)
 
 ```bash
 lualatex -interaction=nonstopmode nuova.tex    # tre volte, per l'indice e i riferimenti
