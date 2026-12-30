@@ -45,7 +45,7 @@
       r`Quali numeri hanno somma delle cifre $1$? E somma $0$?`,
       r`Scrivi la somma delle cifre degli elementi di $M$: $4,6,4,4,12,12,2,24$.`,
       r`Due elementi con la stessa somma non sono confrontabili: nel diagramma stanno affiancati, con gli stessi collegamenti.`,
-      r`Per il punto (vii) guarda i due elementi con somma $12$: che cosa danno fastidio?`],
+      r`Per il punto (vii) guarda i due elementi con somma $12$: che problema creano?`],
     sol: [
       { r: r`Massimo $0$ (unico massimale); minimali le potenze di $10$; nessun minimo.`, h: r`<p>$s_a=0$ solo per $a=0$, e ogni $d\ge1$ è un divisore proprio di $0$: $0$ è il massimo, quindi l'unico massimale. $s_a=1$ se e solo se $a=10^k$ con $k\in\N$: questi sono minimali perché $1$ non ha divisori propri in $\N$, e se $s_a\ne1$ allora $1\,\tau\,a$. I minimali sono infiniti, quindi il minimo non c'è.</p>` },
       { r: r`$\{10^k\mid k\in\N\}$; non esiste $\inf\{21,22\}$.`, h: r`<p>$s_{21}=3$ e $s_{22}=4$: non sono confrontabili e l'unico divisore proprio comune è $1$. I minoranti sono le potenze di $10$, a due a due non confrontabili: non c'è un massimo.</p>` },
@@ -215,7 +215,7 @@
       r`Per l'associatività: $1$ e $2$ sono gli unici elementi che possono sparire. Sviluppa con $(A\cup B)\meno C=(A\meno C)\cup(B\meno C)$.`,
       r`Un neutro a sinistra $L$ deve verificare $L*\varnothing=\varnothing$ e $L*\{2\}=\{2\}$.`],
     sol: [
-      { r: r`Non commutativa; associativa.`, h: r`<p>$\varnothing*\{1\}=\{1\}\meno\{2\}=\{1\}$, $\{1\}*\varnothing=\{1\}\meno\{1\}=\varnothing$: non è commutativa.</p><p>$(X*Y)*Z=\big((X\meno\{1\})\cup(Y\meno\{2\})\big)\meno\{1\}\cup(Z\meno\{2\})=(X\meno\{1\})\cup(Y\meno\{1,2\})\cup(Z\meno\{2\})$.</p><p>$X*(Y*Z)=(X\meno\{1\})\cup\big((Y\meno\{1\})\cup(Z\meno\{2\})\big)\meno\{2\}=(X\meno\{1\})\cup(Y\meno\{1,2\})\cup(Z\meno\{2\})$. Sono uguali: è associativa.</p>` },
+      { r: r`Non commutativa; associativa.`, h: r`<p>$\varnothing*\{1\}=\{1\}\meno\{2\}=\{1\}$, $\{1\}*\varnothing=\{1\}\meno\{1\}=\varnothing$: non è commutativa.</p><p>$(X*Y)*Z=\Big(\big((X\meno\{1\})\cup(Y\meno\{2\})\big)\meno\{1\}\Big)\cup(Z\meno\{2\})=(X\meno\{1\})\cup(Y\meno\{1,2\})\cup(Z\meno\{2\})$.</p><p>$X*(Y*Z)=(X\meno\{1\})\cup\Big(\big((Y\meno\{1\})\cup(Z\meno\{2\})\big)\meno\{2\}\Big)=(X\meno\{1\})\cup(Y\meno\{1,2\})\cup(Z\meno\{2\})$. Sono uguali: è associativa.</p>` },
       { r: r`Nessuno, da nessun lato.`, h: r`<p><b>A sinistra</b>: $L*\varnothing=L\meno\{1\}$ deve essere $\varnothing$, quindi $L\subseteq\{1\}$; $L*\{2\}=L\meno\{1\}$ deve essere $\{2\}$, quindi $2\in L$. Impossibile.</p><p><b>A destra</b>: $\varnothing*R=R\meno\{2\}$ deve essere $\varnothing$, quindi $R\subseteq\{2\}$; $\{1\}*R=R\meno\{2\}$ deve essere $\{1\}$, quindi $1\in R$. Impossibile.</p>` },
       { r: r`Semigruppo, non monoide (quindi non gruppo).`, h: r`<p>È associativa e non ha elemento neutro.</p>` },
       { r: r`Tutti gli elementi di $\pw(\N)$.`, h: r`<p>$X*X=(X\meno\{1\})\cup(X\meno\{2\})=X\meno(\{1\}\cap\{2\})=X\meno\varnothing=X$ (De Morgan).</p>` }],
@@ -271,7 +271,7 @@
       r`In $D$ l'operazione diventa $a+b+\ba5$: il neutro è quello che annulla il $\ba5$.`],
     sol: [
       { r: r`Associativa, non commutativa; neutri a sinistra $\ba0,\ba5$, nessuno a destra; semigruppo.`, h: r`<p>$(a*b)*c=\ba6(\ba6a+b)+c=\ba{36}a+\ba6b+c=\ba6a+\ba6b+c$ e $a*(b*c)=\ba6a+\ba6b+c$: associativa. $\ba1*\ba0=\ba6$, $\ba0*\ba1=\ba1$: non commutativa.</p><p><b>A sinistra</b>: $\ba6l+b=b$ se e solo se $10\mid6l$, cioè $5\mid l$: $\ba0$ e $\ba5$. <b>A destra</b>: con due neutri a sinistra diversi non può essercene nessuno a destra (se $r$ lo fosse, sarebbe uguale a tutti e due). Senza neutro la domanda sui simmetrizzabili non ha senso. È un semigruppo.</p>` },
-      { r: r`Chiuse tutte e due e gruppi abeliani: in $P$ $a*b=a+b$, neutro $\ba0$, simmetrico $-a$; in $D$ $a*b=a+b+\ba5$, neutro $\ba5$, simmetrico $-a$.`, h: r`<p><b>$P$</b>: se $a$ è pari, $\ba5a=\ba0$ e $\ba6a=a$, quindi $a*b=a+b$, che è pari. $(P,*)=(P,+)$ è un gruppo abeliano: tutti gli elementi sono simmetrizzabili.</p><p><b>$D$</b>: se $a$ è dispari, $\ba5a=\ba5$ e $\ba6a=a+\ba5$, quindi $a*b=a+b+\ba5$: dispari più dispari più $5$ è dispari, $D$ è chiusa. È commutativa e associativa; il neutro è $\ba5$ ($a+\ba5+\ba5=a$); il simmetrico di $a$ è $-a$, perché $a-a+\ba5=\ba5$, ed è dispari. È un gruppo abeliano.</p>` }],
+      { r: r`Chiuse tutte e due e gruppi abeliani. In $P$ è $a*b=a+b$, neutro $\ba0$, simmetrico $-a$; in $D$ è $a*b=a+b+\ba5$, neutro $\ba5$, simmetrico $-a$.`, h: r`<p><b>$P$</b>: se $a$ è pari, $\ba5a=\ba0$ e $\ba6a=a$, quindi $a*b=a+b$, che è pari. $(P,*)=(P,+)$ è un gruppo abeliano: tutti gli elementi sono simmetrizzabili.</p><p><b>$D$</b>: se $a$ è dispari, $\ba5a=\ba5$ e $\ba6a=a+\ba5$, quindi $a*b=a+b+\ba5$: dispari più dispari più $5$ è dispari, $D$ è chiusa. È commutativa e associativa; il neutro è $\ba5$ ($a+\ba5+\ba5=a$); il simmetrico di $a$ è $-a$, perché $a-a+\ba5=\ba5$, ed è dispari. È un gruppo abeliano.</p>` }],
     err: [r`Concludere «$D$ non è chiusa perché dispari più dispari fa pari»: l'operazione è $\ba6a+b$, non $a+b$.`],
     cap: [6, 14]
   });

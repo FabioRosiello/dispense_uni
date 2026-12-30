@@ -21,10 +21,21 @@
     }
     return out;
   }
+  function formula(t, d) {
+    const k = (d ? "$$" : "$") + t;
+    if (!CK.has(k)) { let o; try { o = katex.renderToString((d ? t : spezza(t)).replace(/\\triangle/g, "\\mathbin{\\triangle}"), { displayMode: d, throwOnError: false, strict: false, macros: Object.assign({}, MACRO) }); } catch (e) { o = `<code>${esc(t)}</code>`; }
+      // a capo: mai dopo l'ultimo pezzo; le formule corte (fino a 14 segni, 8 nelle tabelle) restano intere
+      const pezzo = '<span class="base">', a = o.indexOf(pezzo), z = o.lastIndexOf(pezzo), segni = t.replace(/\\[a-zA-Z]+/g, "x").replace(/[{}\s^_\\]/g, "").length;
+      if (!d && a > 0) o = o.slice(0, a) + `<span class="${segni <= 8 ? "nb" : segni <= 14 ? "corta" : ""}">` + o.slice(a, z) + '<span class="nb">' + o.slice(z, -14) + "</span></span>" + o.slice(-14);
+      CK.set(k, o); }
+    return CK.get(k);
+  }
+  // la punteggiatura attaccata a una formula resta con lei: il gruppo .nb non va a capo, le formule lunghe al suo interno sì
   function tx(h) {
-    return String(h == null ? "" : h).replace(/\$\$([\s\S]+?)\$\$|\$([^$]+?)\$/g, (m, d, i) => {
-      if (!CK.has(m)) { let o; try { o = katex.renderToString((d || spezza(i)).replace(/\\triangle/g, "\\mathbin{\\triangle}"), { displayMode: !!d, throwOnError: false, strict: false, macros: Object.assign({}, MACRO) }); } catch (e) { o = `<code>${esc(d || i)}</code>`; } CK.set(m, o); }
-      return CK.get(m);
+    return String(h == null ? "" : h).replace(/\$\$([\s\S]+?)\$\$|(?:[(«'’–-]*\$[^$]+?\$[,.;:)»?!–-]*)+/g, (m, d) => {
+      if (d) return formula(d, true);
+      const o = m.replace(/\$([^$]+?)\$([–-]?)/g, (_, t, l) => formula(t, false) + (l && `\u2060${l}\u2060`));   // U+2060: niente a capo intorno al trattino
+      return m[0] === "$" && m.indexOf("$", 1) === m.length - 1 ? o : `<span class="nb">${o}</span>`;
     });
   }
 
