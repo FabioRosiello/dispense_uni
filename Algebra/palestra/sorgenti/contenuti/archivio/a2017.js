@@ -28,7 +28,7 @@
   // ==================== 10 febbraio 2017 ====================
   A("17-02-10", 1, "lg", ["lg-neg", "lg-quant"], "Negare «per ogni … esiste …»", r`(i) Per ogni $x\in\Z$ esiste $y\in\Z$ con $xy=x$; (ii) per ogni $X\in\pw(S)$ esiste $Y\in\pw(S)$ con $X\cap Y\subset X$.`, [
     ["i", r`<b>Esiste $x\in\Z$ tale che per ogni $y\in\Z$ si ha $xy\ne x$.</b> (È falsa: con $y=1$ l'uguaglianza vale sempre.)`],
-    ["ii", r`<b>Esiste $X\in\pw(S)$ tale che per ogni $Y\in\pw(S)$ $X\cap Y$ non è contenuto strettamente in $X$</b>, cioè $X\cap Y=X$. (È vera: $X=\varnothing$.)`]]);
+    ["ii", r`<b>Esiste $X\in\pw(S)$ tale che, per ogni $Y\in\pw(S)$, $X\cap Y$ non è contenuto strettamente in $X$</b>, cioè $X\cap Y=X$. (È vera: $X=\varnothing$.)`]]);
   A("17-02-10", 2, "op", ["op-prop", "op-parti", "ar-inv", "eq-ver", "eq-cla"], "Un gruppo di matrici e un suo sottogruppo", r`$G$: le matrici $\bigl(\begin{smallmatrix}a&b\\0&1\end{smallmatrix}\bigr)$ con $a\in\mathcal U(\Z_{16})$, $b\in\Z_{16}$. Scriviamo $[a,b]$ per questa matrice.`, [
     ["i", r`<b>$|G|=8\cdot16=128$.</b>`],
     ["ii", r`$[a,b][c,d]=[ac,ad+b]$, e $ac$ è invertibile: <b>chiuso</b>. Il prodotto di matrici è associativo; l'unità è $[\ba1,\ba0]$; l'inverso di $[a,b]$ è $[a^{-1},-a^{-1}b]$. <b>Non abeliano</b>: $[\ba1,\ba1][\ba3,\ba0]=[\ba3,\ba1]$, $[\ba3,\ba0][\ba1,\ba1]=[\ba3,\ba3]$.`],

@@ -57,7 +57,7 @@
 
   // ==================== 21 maggio 2018 ====================
   A("18-05-21", 1, "op", ["op-anelli", "ar-inv", "op-parti"], "Quale ℤₙ ha 6 invertibili", r`Dominio di integrità e campo; $\Z_n$ per $7\le n\le10$.`, [
-    ["definizioni", r`<b>Dominio di integrità</b>: anello commutativo unitario, non nullo, senza divisori dello zero. <b>Campo</b>: anello commutativo unitario, non nullo, in cui ogni elemento diverso da $0$ è invertibile.`],
+    ["definizioni", r`<b>Dominio di integrità</b>: anello commutativo unitario, non nullo, senza divisori dello zero diversi da $0$. <b>Campo</b>: anello commutativo unitario, non nullo, in cui ogni elemento diverso da $0$ è invertibile.`],
     ["i", r`Gli invertibili sono le classi dei coprimi con $n$: per $n=7,8,9,10$ sono $6,4,6,4$. <b>$n=7$ e $n=9$.</b>`],
     ["ii", r`<b>$\Z_7$ è un campo</b>, quindi un dominio; $\Z_7\meno\{\ba0\}$ è chiuso per $\cdot$ e non per $+$ ($\ba1+\ba6=\ba0$). <b>$\Z_9$ né l'uno né l'altro</b>: $\ba3\cdot\ba3=\ba0$; $\Z_9\meno\{\ba0\}$ non è chiuso né per $\cdot$ né per $+$.`],
     ["iii", r`<b>Solo in $\Z_7$</b>: $3x\equiv_71$ dà $x=5$, quindi $[3]_7^{-1}=[5]_7$. In $\Z_9$, $\mcd(3,9)=3\ne1$.`]]);
@@ -109,7 +109,7 @@
 
   // ==================== 4 settembre 2018 ====================
   A("18-09-04", 1, "op", ["op-anelli", "op-omo"], "Un prodotto strano su ℤ × ℤ", r`$(a,x)+(b,y)=(a+b,x+y)$, $(a,x)\cdot(b,y)=(ab+ay+bx,xy)$.`, [
-    ["definizioni", r`<b>Anello</b>: $(R,+)$ gruppo abeliano, $\cdot$ associativa e distributiva rispetto a $+$ dai due lati. <b>Divisore dello zero</b>: $u\ne0$ per cui esiste $v\ne0$ con $uv=0$ o $vu=0$. <b>Dominio di integrità</b>: anello commutativo unitario non nullo senza divisori dello zero.`],
+    ["definizioni", r`<b>Anello</b>: $(R,+)$ gruppo abeliano, $\cdot$ associativa e distributiva rispetto a $+$ dai due lati. <b>Divisore dello zero</b>: $u$ per cui esiste $v\ne0$ con $uv=0$ o $vu=0$. <b>Dominio di integrità</b>: anello commutativo unitario non nullo, senza divisori dello zero diversi da $0$.`],
     ["i", r`<b>Commutativo</b>: scambiando le coppie la formula non cambia. <b>$0_R=(0,0)$.</b> $(a,x)(u,v)=(a,x)$ dà $v=1$ e $u(a+x)=0$ per ogni $a,x$: <b>$1_R=(0,1)$</b>.`],
     ["ii", r`$(2,1)(b,y)=(3b+2y,y)$: è $(0,1)$ solo se $3b=-2$, impossibile; è $(0,0)$ solo per $b=y=0$. <b>$(2,1)$ non è né invertibile né divisore dello zero.</b> $(2,-1)(b,y)=(b+2y,-y)$ è $(0,1)$ per $(b,y)=(2,-1)$: <b>$(2,-1)$ è invertibile</b> (è l'inverso di sé stesso), quindi non è un divisore dello zero.`]]);
   A("18-09-04", 2, "or", ["or-min", "or-inf", "or-ret", "or-hasse", "or-dis", "or-sotto"], "Coppie con una condizione incrociata", r`In $\N\times\N$: $(a,b)\,\rho\,(c,d)$ se sono uguali o $a\le c$, $b\le d$ e $a\le d$.`, [
