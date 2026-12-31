@@ -48,6 +48,15 @@ Quando negli appunti di un teorema c'è solo l'enunciato, la dimostrazione è st
 Hanno invece la targhetta `\senzadim`, perché il programma non ne chiede la dimostrazione: infinito e insiemi naturalmente
 ordinati, unicità dei naturali, criterio di distributività, teorema di Stone.
 
+## La palestra
+`palestra/PalestraAlgebra.html` è un sito di allenamento per la prova scritta, in un file solo: guide con il metodo,
+83 domande e 57 esercizi con soluzione punto per punto, diagrammi di Hasse da costruire, congruenze e domande generate
+a caso, simulazioni a tempo. La sezione Teoria raggruppa gli esercizi di tutte le prove in 41 tipi, ognuno collegato
+agli enunciati della dispensa, e spiega uno per uno quelli in programma. Il formato è quello delle prove dal 16 giugno
+2026, la difficoltà è tarata su tutte le 115 prove pubblicate dal 2012. I capitoli citati sono quelli di
+`DispensaAlgebraNuova.pdf`. Sorgenti, verifica delle risposte e istruzioni per aggiungere una prova sono in
+`palestra/README.md`.
+
 ## Struttura
 - `main.tex` — documento principale: carica la classe e il preambolo e include i capitoli
 - `preamble/algebra.tex` — aggiunte alla classe: riquadri «Spiegazione», passi numerati, targhette, stili TikZ
