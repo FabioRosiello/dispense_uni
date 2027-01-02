@@ -17,7 +17,7 @@ const TIPI = [];
     err: [r`Dire che due forme sono equivalenti perché coincidono in una riga.`, r`Leggere $p\to q\to r$ senza guardare le parentesi: la freccia non è associativa.`] });
   T("lg-neg", "lg", "Negare una formula", {
     chiede: r`«Scrivere una negazione che non inizi con $\neg$», «senza il connettivo di implicazione», «senza il quantificatore $\forall$».`,
-    disp: ["1.2", "2.4", "3.14"],
+    disp: ["1.2", "s1.2", "2.4", "3.14"],
     idea: r`<p>Negare vuol dire scrivere quando la formula è falsa. Ogni simbolo ha la sua regola:</p><ul><li>$\neg\forall x\,\varphi$ è $\exists x\,\neg\varphi$; $\ \neg\exists x\,\varphi$ è $\forall x\,\neg\varphi$;</li><li>$\neg(\varphi\to\psi)$ è $\varphi\land\neg\psi$: ipotesi vera e tesi falsa;</li><li>$\neg(\varphi\land\psi)$ è $\neg\varphi\lor\neg\psi$; $\ \neg(\varphi\lor\psi)$ è $\neg\varphi\land\neg\psi$.</li></ul>`,
     passi: [r`Parti dal simbolo <b>più esterno</b> e applica la sua regola: la negazione si sposta di un passo verso l'interno.`, r`Ripeti finché davanti a ogni $\neg$ non resta una formula semplice.`, r`In $\forall x\in A$ l'insieme resta com'è: diventa $\exists x\in A$.`, r`Rileggi i divieti della traccia. Se è vietata la freccia, trasformala; se è vietato un connettivo, usane altri.`],
     es: ["24-10-11.1", r`$\exists x\big((p\lor q)\to(\forall y(r\to s))\big)$. Fuori: $\forall x\,\neg(\dots)$. La freccia: $(p\lor q)\land\neg(\forall y(r\to s))$. L'ultimo pezzo: $\exists y\,(r\land\neg s)$. Risultato: $\forall x\,\big((p\lor q)\land\exists y\,(r\land\neg s)\big)$.`],
@@ -40,7 +40,7 @@ const TIPI = [];
   // ============================================================ INSIEMI
   T("in-id", "in", "Identità e inclusioni tra insiemi", {
     chiede: r`«Quali identità valgono per ogni scelta di $a$, $b$, $c$?», «vale la proprietà distributiva di … rispetto a …?», confrontare due espressioni.`,
-    disp: ["3.1", "3.4", "3.10", "3.11", "3.14"],
+    disp: ["3.1", "3.4", "3.9", "3.10", "3.11", "3.14", "s18.2"],
     idea: r`<p>Un'identità tra insiemi è una frase su <b>un elemento qualsiasi</b>: $t\in a\cup b$ vuol dire «$t\in a$ o $t\in b$», $\cap$ è «e», $\meno$ è «e non», $\triangle$ è «in uno solo dei due». Quindi ogni identità vera è una tautologia tradotta, e una falsa si smentisce con un solo elemento messo nella regione giusta.</p>`,
     passi: [r`Numera le $7$ regioni del diagramma di Venn di $a$, $b$, $c$ e scrivi quali formano ciascuna espressione.`, r`Stesse regioni: identità vera. Regioni di $x$ tutte tra quelle di $y$: vale $x\subseteq y$.`, r`Se una regione è in più, metti lì un elemento, lascia vuoto il resto e hai il controesempio.`, r`Nel compito dimostra con la doppia inclusione o con una catena di «se e solo se» su $t$.`],
     es: ["24-06-13.1", r`$a\cup(b\triangle c)=(a\cup b)\triangle(a\cup c)$? Un elemento che sta solo in $a$ sta a sinistra; a destra sta in tutti e due gli insiemi della differenza simmetrica, quindi no. Controesempio: $a=\{1\}$, $b=c=\varnothing$.`],
@@ -235,7 +235,7 @@ const TIPI = [];
     err: [r`Cercare gli invertibili rispetto a $\ba1$ quando l'unità è un'altra.`, r`Controllare la chiusura rispetto alla somma e dimenticare gli opposti.`, r`Dire che un sottoanello deve avere la stessa unità.`] });
   T("op-bool", "op", "Anelli booleani e algebre di Boole", {
     chiede: r`«Dare la definizione di anello booleano», «$(\pw(S),\triangle,\cap)$ è un anello booleano?», passare da anello ad algebra e viceversa.`,
-    disp: ["7.9", "18.1", "18.2", "18.3", "18.4", "18.5", "18.6"],
+    disp: ["7.9", "s18.2", "18.1", "18.2", "18.3", "18.4", "18.5", "18.6"],
     idea: r`<p>Un anello è <b>booleano</b> se è unitario e $x^2=x$ per ogni $x$: allora è commutativo e $x+x=0$. L'esempio da ricordare è $(\pw(S),\triangle,\cap)$, e per il teorema di Stone quelli finiti sono tutti così: hanno $2^n$ elementi. Anelli booleani, algebre di Boole e reticoli booleani sono tre modi di descrivere la stessa cosa.</p>`,
     passi: [r`Verifica l'unità e $x^2=x$. L'unico $\Z_m$ booleano, con $m>1$, è $\Z_2$.`, r`Da anello ad algebra: $x\land y=xy$, $\ x\lor y=x+y+xy$, $\ x'=1+x$.`, r`Da algebra ad anello: $xy=x\land y$, $\ x+y=(x\land y')\lor(x'\land y)$.`, r`Per confrontare due strutture booleane finite conta gli elementi: se sono tanti uguali, sono isomorfe.`],
     es: ["24-06-13.1", r`Dal solito $(\pw(S),\triangle,\cap)$: $x\lor y=x\triangle y\triangle(x\cap y)=x\cup y$ e $x'=S\triangle x=S\meno x$. È l'algebra di Boole delle parti di $S$.`],
@@ -251,7 +251,7 @@ const TIPI = [];
     err: [r`Dimenticare $\varnothing$, che è una parte di ogni insieme.`, r`Scrivere $\binom{13}6$: $h$ non si può scegliere di nuovo.`] });
   T("ct-app", "ct", "Contare applicazioni e permutazioni", {
     chiede: r`Quante applicazioni da $a$ a $b$, quante iniettive, suriettive, biettive, quante con certi valori fissati.`,
-    disp: ["11.5", "11.6", "11.7"],
+    disp: ["11.5", "11.6", "11.7", "11.3"],
     idea: r`<p>Un'applicazione da $a$ a $b$ si costruisce scegliendo un valore per ogni elemento di $a$: $|b|^{|a|}$. Se è iniettiva le scelte calano di uno ogni volta: $\frac{|b|!}{(|b|-|a|)!}$. Le biettive di $a$ in sé sono $|a|!$.</p>`,
     passi: [r`Base = codominio, esponente = dominio.`, r`Iniettive: ce ne sono solo se $|a|\le|b|$. Suriettive: solo se $|a|\ge|b|$.`, r`Se alcuni valori sono fissati, toglili e conta come si completano gli altri.`, r`Se una condizione lega i valori ($f(a)=f(b)$ quando $a\equiv b$), conta quanti valori si scelgono davvero.`],
     es: ["24-10-11.3", r`Permutazioni di $100$ elementi con $f(42)=18$ e $f(18)=42$: due valori sono decisi, gli altri $98$ elementi si permutano liberamente. $98!$.`],
@@ -281,7 +281,7 @@ const TIPI = [];
   // ============================================================ ARITMETICA
   T("ar-eq", "ar", "Equazioni congruenziali", {
     chiede: r`«Determinare gli interi $n$ tali che $an+b\equiv_mcn+d$», «per quali $c$ ha soluzioni?».`,
-    disp: ["15.4", "15.5", "15.3", "13.7"],
+    disp: ["15.4", "15.5", "15.6", "15.3", "13.7"],
     idea: r`<p>$ax\equiv_mb$ ha soluzioni se e solo se $d=\mcd(a,m)$ divide $b$. In quel caso le soluzioni sono <b>una classe modulo $m/d$</b>, cioè $d$ classi modulo $m$.</p>`,
     passi: [r`Porta le incognite a sinistra e i numeri a destra; riduci modulo $m$.`, r`Calcola $d=\mcd(a,m)$. Se non divide $b$: $\varnothing$.`, r`Dividi per $d$ i due membri <b>e il modulo</b>.`, r`Trova l'inverso del coefficiente modulo $m/d$ (a occhio, con un rappresentante negativo piccolo, o con Euclide) e moltiplica.`, r`Rispondi con una classe, $[c]_{m/d}$, e verifica nell'equazione di partenza.`],
     es: ["23-02-10.3", r`$150n\equiv_{348}12$: $\mcd(150,348)=6$ divide $12$, quindi $25n\equiv_{58}2$. $25\cdot7=175=3\cdot58+1$: l'inverso è $7$ e $n\equiv_{58}14$. Con $8,9,10,11$ al posto di $12$ non ci sono soluzioni.`],
@@ -295,7 +295,7 @@ const TIPI = [];
     err: [r`Dimenticare che anche $[0]_m$ è un divisore dello zero (se $m>1$).`, r`Dire che un numero dispari è invertibile modulo un numero pari qualsiasi: conta il MCD.`] });
   T("ar-eucl", "ar", "MCD, Euclide, Bézout, equazioni diofantee", {
     chiede: r`«Calcolare il MCD con l'algoritmo euclideo», «trovare $u$ e $v$ tali che $au+bv=d$», «l'equazione $ax+by=c$ ha soluzioni intere?».`,
-    disp: ["13.2", "13.5", "13.6", "13.7", "13.8", "15.1", "15.2", "15.3"],
+    disp: ["13.2", "13.4", "13.5", "13.6", "13.7", "13.8", "15.1", "15.2", "15.3"],
     idea: r`<p>L'algoritmo di Euclide divide e ricomincia con il divisore e il resto: l'ultimo resto non nullo è il MCD. Risalendo le divisioni si scrive il MCD come $au+bv$ (<b>Bézout</b>). Di conseguenza $ax+by=c$ ha soluzioni intere se e solo se $\mcd(a,b)\mid c$.</p>`,
     passi: [r`Scrivi le divisioni in colonna, con quozienti e resti.`, r`Per Bézout ricava ogni resto dalla sua riga e sostituisci dal basso verso l'alto, <b>senza moltiplicare</b> i resti.`, r`Per $ax+by=c$: trova una soluzione moltiplicando Bézout per $c/d$; le altre sono $\big(x_0+h\frac bd,\ y_0-h\frac ad\big)$.`, r`Controlla sostituendo.`],
     es: ["ex-ar2", r`$209=1\cdot165+44$, $165=3\cdot44+33$, $44=1\cdot33+11$, $33=3\cdot11$: $\mcd(209,165)=11$. Quindi $209x\equiv_{165}14$ non ha soluzioni e $165x\equiv_{209}44$ sì.`],

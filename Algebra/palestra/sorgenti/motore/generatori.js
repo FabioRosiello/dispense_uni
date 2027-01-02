@@ -480,7 +480,7 @@ const GEN = (() => {
     lg: [equivalenti, tautologie, quantificatori], in: [relazioneInsiemi, relazioneInsiemi, identita], fn: [formuleFunzioni, tabella], eq: [classiParti, modulo, partizioni],
     or: [divisibilita, sottoreticoli, relazioniOrdine], op: [lineare, bilineare, monoide, anelli], ar: [invertibili, tipoSoluzioni, insiemeSoluzioni, divisori], ct: [contaParti, binomiali, contaFunzioni, contaStringhe] };
   let conta = 0;
-  function domanda(sez, R = Math.random) { const q = fin(() => uno(R, PER[sez])(R), 20); if (q) { q.id = "g" + (++conta) + "-" + Math.floor(Math.random() * 1e6).toString(36); q.src = "gen"; } return q; }
+  function domanda(sez, R = Math.random) { let f; const q = fin(() => (f = uno(R, PER[sez]))(R), 20); if (q) { q.gen = f.name; q.id = "g" + (++conta) + "-" + Math.floor(Math.random() * 1e6).toString(36); q.src = "gen"; } return q; }
 
   // ==================== DIAGRAMMI DI HASSE SENZA FINE ====================
   const cifreMax = n => Math.max(...String(n).split("").map(Number));
