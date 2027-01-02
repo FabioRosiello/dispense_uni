@@ -1,8 +1,8 @@
 # Palestra Algebra
 
-Sito di allenamento per la prova scritta di Algebra per Informatica (6 CFU). È un file solo, `PalestraAlgebra.html`:
-si apre con un doppio clic, anche senza connessione (in quel caso cambia solo il carattere del testo). I progressi
-restano nel browser di chi lo usa.
+Sito di allenamento per la prova scritta di Algebra per Informatica (6 CFU), con la dispensa dentro. È un file solo,
+`PalestraAlgebra.html` (4 MB): si apre con un doppio clic, anche senza connessione (in quel caso cambia solo il carattere
+del testo). Progressi e salvaposto restano nel browser di chi lo usa.
 
 ## Che cosa contiene
 Il **formato** è quello delle cinque prove dal 16 giugno 2026 in poi: 6 domande da rispondere sul foglio (vero o falso,
@@ -20,13 +20,19 @@ Il **formato** è quello delle cinque prove dal 16 giugno 2026 in poi: 6 domande
 | Contare | 10, 11, 12 | 9 | 8 (30) |
 | Aritmetica modulare | 13, 14, 15 | 11 | 6 (13) |
 
+- **Dispensa**: `../DispensaAlgebraNuova.pdf` intera, mostrata così com'è dentro il sito
+  - l'indice salta a capitoli, sezioni, ognuno dei 185 enunciati e la sua dimostrazione; segna anche dove sei
+  - «Salva il posto» mette un salvaposto con un nome; li ritrovi nell'indice, nella home e sul bordo delle pagine
+  - riapre dove eri rimasto; si cerca una parola in tutto il testo, si ingrandisce, si legge in scuro, si scarica il PDF
+  - dalle schede della teoria si arriva al punto esatto, e con «indietro» si torna alla scheda com'era
 - **Teoria**: «come si fa ogni esercizio». 41 schede, una per tipo di esercizio, ognuna con come riconoscerlo, gli
   enunciati della dispensa che servono, il metodo passo per passo, un esempio, gli errori tipici e tutti gli esercizi
   dell'archivio di quel tipo. Si cerca per parola o per data e si segna quello che si è capito
 - **Archivio spiegato**: per ognuna delle 115 prove, ogni esercizio in programma spiegato punto per punto: prima la
   risposta, poi il perché. Sono 377 esercizi in più rispetto a quelli svolti per intero, con 84 diagrammi di Hasse disegnati
-- **Enunciati della dispensa**: 185 tra definizioni e teoremi di `../DispensaAlgebraNuova.pdf`, con lo stesso numero e la
-  pagina
+- **Definizioni e teoremi**: i 185 enunciati della dispensa con lo stesso numero. Sotto i teoremi c'è la dimostrazione (76
+  su 80: per gli altri 4 il programma non la chiede). È lo stesso testo del PDF, messo in modo da leggersi bene anche sul
+  telefono
 - **Guide**: una per argomento, con il metodo, le tabelle da ricordare e gli errori tipici. I capitoli sono quelli di
   `../DispensaAlgebraNuova.pdf`
 - **Domande** (83): 30 sono quelle delle cinque prove nuove, 29 sono adattate da prove precedenti, 24 sono nuove. Ogni
@@ -55,7 +61,9 @@ Il **formato** è quello delle cinque prove dal 16 giugno 2026 in poi: 6 domande
     diagramma di Hasse
   - `generatori.js` — domande, ordini e congruenze a caso
   - `app.js` — pagine, correzione, area di lavoro, simulazioni
-  - `pagine_teoria.js` — schede della teoria, archivio prova per prova, enunciati, ricerca, disegno dei diagrammi
+  - `pagine_teoria.js` — schede della teoria, archivio prova per prova, enunciati e dimostrazioni, ricerca, disegno dei
+    diagrammi
+  - `lettore.js` — la dispensa in PDF: pagine, indice a salti, salvaposto, ricerca nel testo
 - `sorgenti/contenuti/`
   - `prove.js` — argomenti, frequenze, composizione delle cinque prove
   - `domande.js` — le domande
@@ -64,21 +72,32 @@ Il **formato** è quello delle cinque prove dal 16 giugno 2026 in poi: 6 domande
   - `teoria.js` — le schede dei tipi di esercizio e a quali tipi appartengono gli esercizi e le domande del sito
   - `archivio/` — l'archivio spiegato: `indice.js` (formato delle voci, elenco delle prove), un file per gruppo di anni
     (`a2012.js`, …, `a2025_2026.js`), `fuori.js` (gli esercizi che non sono in programma)
-  - `dispensa.js` — gli enunciati, generato da `strumenti/dispensa.py`: **non si modifica a mano**
-- `sorgenti/vendor/` — KaTeX 0.16.11 (licenza MIT), con i caratteri incorporati
-- `strumenti/costruisci.mjs` — unisce tutto in `PalestraAlgebra.html`
-- `strumenti/dispensa.py` — legge i sorgenti LaTeX della dispensa e scrive `dispensa.js`; va rilanciato se la dispensa
-  cambia (serve `pdftotext`)
+  - `dispensa.js` — enunciati e dimostrazioni, generato da `strumenti/dispensa.py`: **non si modifica a mano**
+  - `segnalibri.js` — a che pagina e a che altezza del PDF sta ogni cosa, generato da `strumenti/costruisci.mjs`: **non si
+    modifica a mano**
+- `sorgenti/vendor/` — KaTeX 0.16.11 (licenza MIT), con i caratteri incorporati, e pdf.js 3.11.174 (licenza Apache 2.0,
+  versione «legacy», per funzionare anche su telefoni meno recenti)
+- `strumenti/costruisci.mjs` — unisce tutto in `PalestraAlgebra.html`, PDF della dispensa compreso
+- `strumenti/segnalibri.mjs` — ricava dal PDF i punti dove saltare, dai titoli e dai riquadri colorati
+- `strumenti/dispensa.py` — legge i sorgenti LaTeX della dispensa e scrive `dispensa.js` (serve `pdftotext`)
 - `strumenti/verifica.mjs`, `strumenti/verifica/` — ricalcolano le risposte; `verifica/archivio/` ha un file per ogni
-  gruppo di anni, più `disegni.mjs` per i diagrammi
+  gruppo di anni, più `disegni.mjs` per i diagrammi; `verifica/dispensa.mjs` confronta il sito con il PDF
 
 ## Ricostruire e verificare
 Serve solo Node.js, senza pacchetti da installare.
 
 ```bash
 node strumenti/costruisci.mjs    # scrive PalestraAlgebra.html
-node strumenti/verifica.mjs      # circa 32.500 controlli, una ventina di secondi
-node strumenti/verifica.mjs archivio    # solo una parte: domande, esercizi, teoria, archivio, generatori
+node strumenti/verifica.mjs      # circa 34.500 controlli, una ventina di secondi
+node strumenti/verifica.mjs archivio    # solo una parte: domande, esercizi, teoria, archivio, dispensa, generatori
+```
+
+**Se cambia la dispensa**, dopo aver aggiornato `../DispensaAlgebraNuova.pdf`:
+
+```bash
+python3 strumenti/dispensa.py       # enunciati e dimostrazioni dai sorgenti LaTeX
+node strumenti/costruisci.mjs       # nuovo PDF e nuovi salti
+node strumenti/verifica.mjs dispensa
 ```
 
 La verifica non si fida di quello che è scritto nel sito. Per le domande rilegge la formula dal testo e la valuta su
@@ -89,6 +108,9 @@ infiniti non si possono provare per casi: sono state controllate a mano e la ver
 Per l'archivio ogni punto di ogni voce ha il suo controllo: `C(voce, punto, condizione, …)` rifà il conto da capo,
 `M(voce, punti)` segna i punti che sono definizioni o ragionamenti generali, riletti a mano (292 su 1419). La verifica
 segnala un punto senza controllo, un diagramma diverso da quello calcolato e un esercizio dimenticato in una prova.
+
+Per la dispensa controlla che il PDF dentro il sito sia quello della cartella, che ogni salto arrivi sul titolo giusto,
+che enunciati e dimostrazioni abbiano le stesse parole del PDF nello stesso ordine e che tutte le formule si compilino.
 
 ## Aggiungere una prova
 1. Le domande vanno in `domande.js` con `Q(id, argomento, "AA-MM-GG", tipo, testo, righe, nota)`; i tipi sono spiegati

@@ -25,7 +25,7 @@
     const k = (d ? "$$" : "$") + t;
     if (!CK.has(k)) { let o; try { o = katex.renderToString((d ? t : spezza(t)).replace(/\\triangle/g, "\\mathbin{\\triangle}"), { displayMode: d, throwOnError: false, strict: false, macros: Object.assign({}, MACRO) }); } catch (e) { o = `<code>${esc(t)}</code>`; }
       // a capo: mai dopo l'ultimo pezzo; le formule corte (fino a 14 segni, 8 nelle tabelle) restano intere
-      const pezzo = '<span class="base">', a = o.indexOf(pezzo), z = o.lastIndexOf(pezzo), segni = t.replace(/\\[a-zA-Z]+/g, "x").replace(/[{}\s^_\\]/g, "").length;
+      const pezzo = '<span class="base">', a = o.indexOf(pezzo), z = o.lastIndexOf(pezzo), conta = x => x.replace(/\\[a-zA-Z]+/g, "x").replace(/[{}\s^_\\]/g, "").length, segni = conta(t.replace(/\\[{}]/g, "x")) > 22 ? 99 : conta(t);   // le graffe contano solo se sono tante
       if (!d && a > 0) o = o.slice(0, a) + `<span class="${segni <= 8 ? "nb" : segni <= 14 ? "corta" : ""}">` + o.slice(a, z) + '<span class="nb">' + o.slice(z, -14) + "</span></span>" + o.slice(-14);
       CK.set(k, o); }
     return CK.get(k);
@@ -106,7 +106,7 @@
     if (diSez(ESE, k).length) xs.push([k + "-es", "Esercizi"]);
     if (k === "or") xs.push(["or-hasse", "Hasse senza fine"]);
     if (k === "ar") xs.push(["ar-congr", "Congruenze senza fine"]);
-    return `<div class="sec-head"><h1><span class="sec-dot" style="background:${COL(k)[0]}"></span>${SEZ[k].lungo}</h1><span class="badge">Dispensa: ${capitoli(SEZ[k].cap)}</span></div>
+    return `<div class="sec-head"><h1><span class="sec-dot" style="background:${COL(k)[0]}"></span>${SEZ[k].lungo}</h1><span class="badge"><span>Dispensa: ${capitoli(SEZ[k].cap)}</span></span></div>
 <div class="tabs">${xs.map(([h, t]) => `<a href="#${h}"${tab === h ? ' class="on" aria-current="page"' : ""}>${t}</a>`).join("")}</div>`;
   }
 
@@ -151,7 +151,7 @@
 <li>Le ${PROVE.length} prove in questo formato sono tutte qui. Gli altri esercizi vengono dalle prove dal 2012 in poi, scelti e graduati guardandole tutte e 115.</li></ul>
 <a class="btn sm" href="#prova">Che cosa esce, argomento per argomento</a></div></section>
 ${ko.length ? `<a class="card ex-item" href="#errori" style="margin-bottom:20px"><div><h3 style="margin:0 0 2px">Domande da rifare: ${ko.length}</h3><span class="mut">Quelle con almeno una riga sbagliata, da tutti gli argomenti.</span></div><span class="chev">${I.chev}</span></a>` : ""}<h2>Argomenti</h2><div class="grid4">${ORDINE.map(secCard).join("")}</div>
-<h2 style="margin-top:24px">Teoria e archivio</h2><div class="grid4">${carta("#pdf", rip ? `Riprendi da pagina ${rip}` : `PDF, ${PDFI.pagine} pagine`, "La dispensa", "Il PDF intero, con l'indice per saltare a ogni teorema e dimostrazione e i tuoi salvaposto.")}${carta("#teoria", `${TIPI.length} tipi`, "Come si fa ogni esercizio", "Gli esercizi delle prove raggruppati per tipo: teoria della dispensa, metodo, esempio e spiegazioni una per una.")}${carta("#archivio", `${PROVE_TUTTE.length} prove`, "Prova per prova", "Scegli una data e trovi ogni esercizio spiegato, punto per punto.")}${carta("#dispensa", `${Object.keys(DISP).length} enunciati`, "Definizioni e teoremi", "Gli enunciati della dispensa con numero e pagina, da cercare.")}</div>${LP.segni().length ? `<div class="tchips" style="margin-top:12px"><span class="mut">I tuoi salvaposto:</span>${LP.segni().slice(0, 8).map(s => `<a class="tchip" href="#pdf-m${s.id}" style="--c:var(--accent);--cs:var(--accent-soft)">${esc(short(s.t))}</a>`).join("")}</div>` : ""}
+<h2 style="margin-top:24px">Teoria e archivio</h2><div class="grid4">${carta("#pdf", rip ? `Riprendi da pagina ${rip}` : `PDF, ${PDFI.pagine} pagine`, "La dispensa", "Il PDF intero, con l'indice per saltare a ogni teorema e dimostrazione e i tuoi salvaposto.")}${carta("#teoria", `${TIPI.length} tipi`, "Come si fa ogni esercizio", "Gli esercizi delle prove raggruppati per tipo: teoria della dispensa, metodo, esempio e spiegazioni una per una.")}${carta("#archivio", `${PROVE_TUTTE.length} prove`, "Prova per prova", "Scegli una data e trovi ogni esercizio spiegato, punto per punto.")}${carta("#dispensa", `${Object.keys(DISP).length} enunciati`, "Definizioni e teoremi", "Gli enunciati della dispensa con le dimostrazioni, da cercare e da leggere anche sul telefono.")}</div>${LP.segni().length ? `<div class="tchips" style="margin-top:12px"><span class="mut">I tuoi salvaposto:</span>${LP.segni().slice(0, 8).map(s => `<a class="tchip" href="#pdf-m${s.id}" style="--c:var(--accent);--cs:var(--accent-soft)">${esc(short(s.t))}</a>`).join("")}</div>` : ""}
 <h2 style="margin-top:24px">Simulazioni a tempo</h2><div class="grid3">
 ${carta("#sim", "6 domande + 2 esercizi", "Prova a caso", "Domande ed esercizi presi da argomenti diversi, come nelle prove nuove.", ' data-act="simmodo" data-m="caso"')}
 ${carta("#sim", "5 prove", "Prova vera", "Una delle prove dal 16 giugno 2026, intera e a tempo.", ' data-act="simmodo" data-m="vera"')}

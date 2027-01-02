@@ -32,6 +32,8 @@ ed esercizi.
 ```bash
 lualatex -interaction=nonstopmode nuova.tex    # tre volte, per l'indice e i riferimenti
 cp nuova.pdf DispensaAlgebraNuova.pdf
+# il PDF e i testi sono anche dentro il sito di allenamento: se cambiano, si aggiorna così
+python3 palestra/strumenti/dispensa.py && node palestra/strumenti/costruisci.mjs
 ```
 
 Quando negli appunti di un teorema c'è solo l'enunciato, la dimostrazione è stata aggiunta e si apre con `\aggiunta`:
@@ -52,7 +54,8 @@ ordinati, unicità dei naturali, criterio di distributività, teorema di Stone.
 `palestra/PalestraAlgebra.html` è un sito di allenamento per la prova scritta, in un file solo: guide con il metodo,
 83 domande e 57 esercizi con soluzione punto per punto, diagrammi di Hasse da costruire, congruenze e domande generate
 a caso, simulazioni a tempo. La sezione Teoria raggruppa gli esercizi di tutte le prove in 41 tipi, ognuno collegato
-agli enunciati della dispensa, e spiega uno per uno quelli in programma. Il formato è quello delle prove dal 16 giugno
+agli enunciati della dispensa con le loro dimostrazioni, e spiega uno per uno quelli in programma. Dentro c'è anche
+`DispensaAlgebraNuova.pdf` intera, con un indice che salta a ogni enunciato e dimostrazione e i salvaposto. Il formato è quello delle prove dal 16 giugno
 2026, la difficoltà è tarata su tutte le 115 prove pubblicate dal 2012. I capitoli citati sono quelli di
 `DispensaAlgebraNuova.pdf`. Sorgenti, verifica delle risposte e istruzioni per aggiungere una prova sono in
 `palestra/README.md`.

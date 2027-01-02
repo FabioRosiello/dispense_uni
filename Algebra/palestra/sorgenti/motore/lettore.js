@@ -5,7 +5,7 @@
    #pdf-6.5d (la sua dimostrazione), #pdf-m… (un salvaposto). Riceve da app.js gli attrezzi comuni (K). */
 const LETTORE = K => {
   const { $, $$, tx, esc, render, I, S, save, SIGLA, piano, cercaDisp } = K, { pagine: N, w: W, h: H } = PDFI, GAP = 14, ZOOM = [0.5, 0.67, 0.8, 1, 1.25, 1.5, 2, 2.5, 3];
-  const M = () => { const m = S.pdf; if (!Array.isArray(m.segni)) m.segni = []; return m; }, salva = () => save("pdf", S.pdf);   // { pos: [pagina, altezza], segni: [{ id, p, y, t }], z, scura, chiuso }
+  const M = () => { const m = S.pdf; if (!Array.isArray(m.segni)) m.segni = []; return m; }, salva = () => save("pdf", S.pdf);   // { id del PDF, pos: posto, segni: [posto con id e t (nome)], z, scura, chiuso }; un posto è { p: pagina, y: altezza, k: enunciato vicino, d: distanza }
   const tra = (a, x, b) => Math.max(a, Math.min(b, x)), dentro = window.top !== window.self;
   let R = null;                                                      // il lettore sulla pagina: { box, lista, barra, ind, LP, AP (larghezza e altezza di una pagina) }
   const scura = () => (typeof M().scura === "boolean" ? M().scura : (document.documentElement.dataset.theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "")) === "dark");
@@ -51,6 +51,11 @@ const LETTORE = K => {
     window.scrollTo(0, Math.round(R.lista.getBoundingClientRect().top + window.scrollY + (p - 1) * (R.AP + GAP) + y / H * R.AP - fissa - marg)); aggiorna();
   }
   const qui = v => { let a = null; for (const x of PUNTI) { if (ass(x.p, x.y) <= ass(v.p, v.y) + 30) a = x; else break; } return a; };
+  const posto = v => { const x = qui(v); return { p: v.p, y: Math.round(v.y), k: x ? x.k : "", d: x ? Math.round(ass(v.p, v.y) - ass(x.p, x.y)) : 0 }; };
+  function riallinea() {                                             // se la dispensa è cambiata, ogni salvaposto segue l'enunciato a cui era vicino
+    const m = M(), sposta = s => { const x = META[s.k], a = x ? ass(x.p, x.y) + s.d : ass(s.p, s.y); s.p = tra(1, Math.floor(a / H) + 1, N); s.y = tra(0, Math.round(a - (s.p - 1) * H), H); };
+    if (m.id && m.id !== PDFI.id) { m.segni.forEach(sposta); if (m.pos) sposta(m.pos); } if (m.id !== PDFI.id) { m.id = PDFI.id; salva(); }
+  }
   function nomeQui(v) {                                              // il primo titolo o riquadro che comincia in alto, altrimenti quello che si sta leggendo
     const a = ass(v.p, v.y), b = a + (innerHeight - alto()) * 0.35 / R.AP * H, x = PUNTI.find(x => ass(x.p, x.y) >= a - 24 && ass(x.p, x.y) <= b) || qui(v);
     return x ? x.nome : `Pagina ${v.p}`;
@@ -149,8 +154,8 @@ const LETTORE = K => {
 
   // ---------- pagina ----------
   function monta() {
-    const m = M(), pag = Array.from({ length: N }, (_, i) => `<div class="lt-p" role="group" aria-label="Pagina ${i + 1}"><div class="lt-d"></div><div class="lt-s"></div></div>`).join("");
-    render(`<h1 class="sr">La dispensa in PDF</h1><div class="lt${m.chiuso ? " solo" : ""}"><div class="lt-velo" data-act="lchiudi"></div>
+    riallinea(); const pag = Array.from({ length: N }, (_, i) => `<div class="lt-p" role="group" aria-label="Pagina ${i + 1}"><div class="lt-d"></div><div class="lt-s"></div></div>`).join("");
+    render(`<h1 class="sr">La dispensa in PDF</h1><div class="lt${M().chiuso ? " solo" : ""}"><div class="lt-velo" data-act="lchiudi"></div>
 <aside class="lt-ind" aria-label="Indice e salvaposto"><div class="lt-tit"><h2>Algebra per Informatica</h2><button type="button" class="icon-btn" data-act="lchiudi" aria-label="Chiudi l'indice">${I.via}</button></div>
 <div class="cerca"><input type="search" id="lq" placeholder="Cerca: nucleo, Bézout, 9.8…" aria-label="Cerca nella dispensa" autocomplete="off"></div>
 <div class="lt-alb"><div id="lris"></div><div id="lalb"><div class="group-title">I tuoi salvaposto</div><div id="lsegni"></div><div class="group-title">Indice</div>${albero()}</div></div>
@@ -166,7 +171,7 @@ const LETTORE = K => {
     if (!montato()) return; const v = vista(), n = $("#lnum"); if (document.activeElement !== n) n.value = tra(1, Math.floor((alto() + (innerHeight - alto()) * 0.3 - R.lista.getBoundingClientRect().top) / (R.AP + GAP)) + 1, N);
     evidenzia(v); stella(v); disegna(); clearTimeout(R.t); R.t = setTimeout(ricorda, 350);
   }
-  function ricorda() { if (!montato()) return null; const v = vista(); S.pdf.pos = [v.p, Math.round(v.y)]; salva(); return v; }   // l'ultimo punto letto
+  function ricorda() { if (!montato()) return null; const v = vista(); M().pos = posto(v); salva(); return v; }   // l'ultimo punto letto
   function lampo(rr) {                                               // fa vedere per un momento il riquadro cercato
     $$(".lt-luce", R.lista).forEach(e => e.remove());
     (rr || []).forEach(([p, a, b]) => { foglio(p).lastElementChild.insertAdjacentHTML("beforeend", `<i class="lt-luce" style="top:${((a - 5) / H * 100).toFixed(2)}%;height:${((b - a + 9) / H * 100).toFixed(2)}%"></i>`); const e = foglio(p).lastElementChild.lastElementChild; setTimeout(() => e.remove(), 2600); });
@@ -174,26 +179,29 @@ const LETTORE = K => {
   document.addEventListener("input", e => { const c = e.target.closest && e.target.closest("[data-nome]"), s = c && M().segni.find(s => s.id === +c.dataset.nome); if (s && c.value.trim()) { s.t = c.value.trim(); salva(); } });
   document.addEventListener("change", e => { if (montato() && e.target.closest("#lavv [data-nome]")) segni(); });
   const lindice = () => { if (K.stretto()) return indice(true); const v = vista(); M().chiuso = !M().chiuso; salva(); R.box.classList.toggle("solo", M().chiuso); misura(); vai(v, 0); };
-  const indice = su => { R.box.classList.toggle("su", su); document.documentElement.classList.toggle("fermo", su); if (su) { const e = $(".qua", R.ind); if (e) inVista(e); } };
+  const indice = su => {                                             // il cassetto dell'indice, sugli schermi stretti
+    const era = R.box.classList.contains("su"); R.box.classList.toggle("su", su); document.documentElement.classList.toggle("fermo", su);
+    if (su) { const e = $(".qua", R.ind); if (e) inVista(e); setTimeout(() => $(".lt-tit button", R.ind).focus({ preventScroll: true }), 80); } else if (era) $('[data-act="lindice"]', R.barra).focus({ preventScroll: true });
+  };
   function pagLettore(k) {
     if (!montato()) monta(); indice(false);
     const m = k && meta(k), pos = S.pdf.pos, t = K.torna(); if (t && t.v) return vai(t.v, 0);   // tornando indietro si ritrova il punto lasciato
-    if (m && !K.ricarica()) { vai(m, /^m/.test(k) ? 0 : 10); lampo(m.rr); } else if (pos) vai({ p: tra(1, pos[0], N), y: pos[1] }, 0); else vai({ p: 1, y: 0 });
+    if (m && !K.ricarica()) { vai(m, /^m/.test(k) ? 0 : 10); lampo(m.rr); } else if (pos) vai(pos, 0); else vai({ p: 1, y: 0 });
   }
   const salta = k => { if (location.hash === "#pdf-" + k) pagLettore(k); else location.hash = "#pdf-" + k; };
   document.addEventListener("click", e => { const a = montato() && e.target.closest('a[href^="#pdf-"]'); if (a && a.hash === location.hash && !a.dataset.act) { e.preventDefault(); pagLettore(a.hash.slice(5)); } });
   document.addEventListener("keydown", e => { if (e.key === "Escape" && montato() && R.box.classList.contains("su")) indice(false); });
   let af = 0; window.addEventListener("scroll", () => { if (!af && montato()) af = requestAnimationFrame(() => { af = 0; aggiorna(); }); }, { passive: true });
-  window.addEventListener("pagehide", ricorda);
+  window.addEventListener("pagehide", ricorda); riallinea();
   let tr = null; window.addEventListener("resize", () => { if (!montato()) return; clearTimeout(tr); const v = R.v || (R.v = vista()); tr = setTimeout(() => { if (!montato()) return; R.v = null; const l = R.LP; misura(); if (R.LP !== l) vai(v, 0); else aggiorna(); }, 150); });
 
   return {
     rotta: h => h === "pdf" ? () => pagLettore() : h.startsWith("pdf-") ? () => pagLettore(h.slice(4)) : null,
-    lascia: ricorda, ripresa: () => { const p = S.pdf.pos; return p && p[0] > 1 ? p[0] : 0; }, apri, punti: PUNTI, segni: () => M().segni, tema: () => { if (montato()) tinta(); },
+    lascia: ricorda, ripresa: () => { const p = S.pdf.pos; return p && p.p > 1 ? p.p : 0; }, apri, punti: PUNTI, segni: () => M().segni, tema: () => { if (montato()) tinta(); },
     azioni: {
       lindice, lchiudi: () => { if (K.stretto()) indice(false); else lindice(); },
       lzoom: b => { const v = vista(), i = ZOOM.indexOf(zoom()), z = ZOOM[tra(0, (i < 0 ? 3 : i) + +b.dataset.d, ZOOM.length - 1)]; if (z === zoom()) return; M().z = z; salva(); misura(); R.lista.scrollLeft = (R.lista.scrollWidth - R.lista.clientWidth) / 2; vai(v, 0); },
-      lsegna: () => { const v = vista(), s = vicino(v); if (s) { togli(s.id); avviso(`Salvaposto tolto. <button type="button" class="btn sm" data-act="lrimetti">Rimettilo</button>`); R.tolto = s; return; } const n = { id: Date.now(), p: v.p, y: Math.round(v.y), t: nomeQui(v) }; M().segni.push(n); salva(); segni(); avviso(`<label>Posto salvato <input type="text" data-nome="${n.id}" value="${esc(n.t)}" aria-label="Nome del salvaposto" maxlength="90"></label>`); },
+      lsegna: () => { const v = vista(), s = vicino(v); if (s) { togli(s.id); avviso(`Salvaposto tolto. <button type="button" class="btn sm" data-act="lrimetti">Rimettilo</button>`); R.tolto = s; return; } const n = Object.assign({ id: Date.now(), t: nomeQui(v) }, posto(v)); M().segni.push(n); salva(); segni(); avviso(`<label>Posto salvato <input type="text" data-nome="${n.id}" value="${esc(n.t)}" aria-label="Nome del salvaposto" maxlength="90"></label>`); },
       lrimetti: () => { if (R.tolto) { M().segni.push(R.tolto); R.tolto = null; salva(); segni(); } $("#lavv").hidden = true; }, ltogli: b => { R.tolto = M().segni.find(s => s.id === +b.dataset.id); togli(+b.dataset.id); avviso(`Salvaposto tolto. <button type="button" class="btn sm" data-act="lrimetti">Rimettilo</button>`); },
       lnome: b => { const s = M().segni.find(s => s.id === +b.dataset.id), r = b.closest(".lr"); r.innerHTML = `<input type="text" data-nome="${s.id}" value="${esc(s.t)}" aria-label="Nome del salvaposto" maxlength="90">`; const c = $("input", r); c.focus(); c.select(); c.addEventListener("blur", () => segni()); c.addEventListener("keydown", e => { if (e.key === "Enter") c.blur(); }); },
       ltrova: b => { R.poi = [+b.dataset.p, b.dataset.q]; setTimeout(() => { if (R.poi) { const [p, q] = R.poi; R.poi = null; if (montato()) trovato(p, q); } }, 60); },

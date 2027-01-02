@@ -18,8 +18,16 @@ const PAGINE_TEORIA = K => {
 
   // ---------- enunciati della dispensa ----------
   const SIGLA = { Definizione: "Def.", Teorema: "Teo.", Lemma: "Lemma", Corollario: "Cor.", Assioma: "Ass." };
-  const enunciato = (n, aperto) => { const d = DISP[n]; return `<details class="en"${aperto ? " open" : ""} data-en="${n}"><summary><b>${SIGLA[d.k] || d.k} ${n}</b><span class="en-t">${tx(d.t)}</span><span class="pg">p. ${d.p}</span></summary><div class="en-c"></div></details>`; };
-  const corpoEn = n => { const d = DISP[n]; return tx(d.h) + (d.f === "m3n5" ? `<div class="due">${FIG.box(FIG.m3(), "Reticolo trirettangolo")}${FIG.box(FIG.n5(), "Reticolo pentagonale")}</div>` : "") + `<p class="v-l"><a href="#pdf-${n}">Nella dispensa, pagina ${d.p}</a>${PDFI.dim[n] ? ` · <a href="#pdf-${n}d">la dimostrazione</a>` : ""}</p>`; };
+  const enunciato = (n, aperto) => { const d = DISP[n]; return `<details class="en"${aperto ? " open" : ""} data-en="${n}"><summary><b>${SIGLA[d.k] || d.k} ${n}</b><span class="en-t">${tx(d.t)}</span>${d.d ? '<span class="c-d">dim.</span>' : ""}<span class="pg">p. ${d.p}</span></summary><div class="en-c"></div></details>`; };
+  const corpoEn = n => {
+    const d = DISP[n], dim = PDFI.dim[n];
+    return tx(d.h) + (d.f === "m3n5" ? `<div class="due">${FIG.box(FIG.m3(), "Reticolo trirettangolo")}${FIG.box(FIG.n5(), "Reticolo pentagonale")}</div>` : "")
+      + (d.d ? `<details class="dim" data-dim="${n}"><summary>Dimostrazione</summary><div class="dim-c"></div></details>` : d.s ? '<p class="mut">Nella dispensa non c\'è la dimostrazione: il programma non la chiede.</p>' : "")
+      + `<p class="v-l">Nel PDF: <a href="#pdf-${n}">pagina ${d.p}</a>${dim ? `, <a href="#pdf-${n}d">dimostrazione${dim[0][0] === d.p ? "" : ` a pagina ${dim[0][0]}`}</a>` : ""}</p>`;
+  };
+  // l'unica figura dentro una dimostrazione (Teorema 16.1): una catena in s e quella che le corrisponde in s'
+  const catene = () => { const v = ["x", "z₁", "z₂", "z₃", "y"]; return tx(FIG.hasse([...v.map((t, i) => [0, i, t]), ...v.map((t, i) => [1, i, `f(${t})`])], (a, b) => a[0] === b[0] && a[1] <= b[1], x => x[2], "A sinistra la catena da $x$ a $y$ in $s$, a destra quella che le corrisponde in $s'$.")); };
+  const corpoDim = n => DISP[n].d.map(([t, h]) => `<div class="dm">${t ? `<p><b>${tx(t)}</b></p>` : ""}${tx(h).replace("{{catene}}", catene)}<span class="qed" aria-label="Fine della dimostrazione">■</span></div>`).join("");
 
   // ---------- una voce ----------
   const chips = (ids, qui) => ids.filter(t => TT[t] && t !== qui).map(t => `<a class="tchip" href="#t-${t}" style="--c:${COL(TT[t].sez)[0]};--cs:${COL(TT[t].sez)[1]}">${TT[t].tit}</a>`).join("");
@@ -42,10 +50,10 @@ const PAGINE_TEORIA = K => {
   const voce = (v, qui, aperta) => `<details class="voce"${aperta ? " open" : ""} data-voce="${v.id}" data-qui="${qui || ""}" style="--c:${COL(v.sez)[0]}"><summary><span class="v-d">${qui === "prova" ? num(v) : `${quando(v.prova)}, ${num(v)}`}</span><span class="v-t">${esc(v.tit)}</span>${S.arc[v.id] ? `<span class="v-ok">${I.check}</span>` : ""}</summary><div class="v-c"></div></details>`;
   function riempi(d) {
     if (d.dataset.ok) return; d.dataset.ok = 1;
-    if (d.dataset.voce) $(".v-c", d).innerHTML = corpo(V[d.dataset.voce], d.dataset.qui); else if (d.dataset.en) $(".en-c", d).innerHTML = corpoEn(d.dataset.en);
+    if (d.dataset.voce) $(".v-c", d).innerHTML = corpo(V[d.dataset.voce], d.dataset.qui); else if (d.dataset.en) $(".en-c", d).innerHTML = corpoEn(d.dataset.en); else if (d.dataset.dim) $(".dim-c", d).innerHTML = corpoDim(d.dataset.dim);
   }
   const aperte = () => $$("details[open][data-voce],details[open][data-en]").forEach(riempi);
-  document.addEventListener("toggle", e => { if (e.target.open && e.target.dataset && (e.target.dataset.voce || e.target.dataset.en)) riempi(e.target); }, true);
+  document.addEventListener("toggle", e => { const s = e.target.dataset; if (e.target.open && s && (s.voce || s.en || s.dim)) riempi(e.target); }, true);
   document.addEventListener("change", e => { const c = e.target.closest("[data-arc]"); if (!c) return; if (c.checked) S.arc[c.dataset.arc] = 1; else delete S.arc[c.dataset.arc]; save("arc", S.arc); const s = c.closest("details").querySelector("summary"), g = $(".v-ok", s); if (g) g.remove(); if (c.checked) s.insertAdjacentHTML("beforeend", `<span class="v-ok">${I.check}</span>`); });
 
   // ---------- pagine ----------
@@ -56,7 +64,7 @@ const PAGINE_TEORIA = K => {
   function pagTeoria() {
     render(`<h1>Teoria: come si fa ogni esercizio</h1><p class="lead">${VOCI.length} esercizi e domande delle prove vere, raggruppati in ${TIPI.length} tipi. Per ogni tipo: la teoria della dispensa, il metodo passo per passo, un esempio, e poi tutti gli esercizi dell'archivio spiegati uno per uno.</p>
 ${cerca("ct", "Cerca: minimali, congruenza, 15 gennaio 2025…")}
-<div class="grid3" style="margin:6px 0 22px"><a class="card ex-item" href="#pdf"><div><h3>La dispensa in PDF</h3><span class="mut">Con le dimostrazioni, l'indice a salti e i tuoi salvaposto.</span></div><span class="chev">${I.chev}</span></a><a class="card ex-item" href="#archivio"><div><h3>Archivio, prova per prova</h3><span class="mut">Scegli una data e trovi ogni esercizio spiegato.</span></div><span class="chev">${I.chev}</span></a><a class="card ex-item" href="#dispensa"><div><h3>Definizioni e teoremi</h3><span class="mut">I ${Object.keys(DISP).length} enunciati della dispensa, da cercare.</span></div><span class="chev">${I.chev}</span></a></div>
+<div class="grid3" style="margin:6px 0 22px"><a class="card ex-item" href="#pdf"><div><h3>La dispensa in PDF</h3><span class="mut">Con l'indice per saltare dove serve e i tuoi salvaposto.</span></div><span class="chev">${I.chev}</span></a><a class="card ex-item" href="#archivio"><div><h3>Archivio, prova per prova</h3><span class="mut">Scegli una data e trovi ogni esercizio spiegato.</span></div><span class="chev">${I.chev}</span></a><a class="card ex-item" href="#dispensa"><div><h3>Definizioni e teoremi</h3><span class="mut">I ${Object.keys(DISP).length} enunciati della dispensa, con le dimostrazioni.</span></div><span class="chev">${I.chev}</span></a></div>
 ${ORDINE.map(k => `<h2 class="th"><span class="sec-dot" style="background:${COL(k)[0]}"></span>${SEZ[k].lungo}</h2><div class="grid3 tipi">${TIPI.filter(t => t.sez === k).map(cartaTipo).join("")}</div>`).join("")}`, "teoria", "Teoria");
     montaCerca("ct");
   }
@@ -92,7 +100,7 @@ ${anni.map(a => `<h2 class="th">${a}</h2><div class="date">${PROVE_TUTTE.filter(
   }
   function pagDispensa(n) {
     const caps = Object.keys(DISP_CAP);
-    render(briciole([["teoria", "Teoria"], ["", "Definizioni e teoremi"]]) + `<h1>Definizioni e teoremi</h1><p class="lead">Gli enunciati di «Algebra per Informatica», la dispensa degli appunti, con lo stesso numero. Da ognuno si va al punto esatto del PDF e alla dimostrazione.</p><p><a class="btn sm" href="#pdf">Apri la dispensa ${I.right}</a></p>
+    render(briciole([["teoria", "Teoria"], ["", "Definizioni e teoremi"]]) + `<h1>Definizioni e teoremi</h1><p class="lead">Gli enunciati di «Algebra per Informatica», la dispensa degli appunti, con lo stesso numero. Nei teoremi c'è anche la dimostrazione, e da ognuno si va al punto esatto del PDF.</p><p><a class="btn sm" href="#pdf">Apri la dispensa ${I.right}</a></p>
 ${cerca("cd", "Cerca un enunciato: nucleo, minimale, Bézout…")}
 ${caps.map(c => `<h2 class="th">${c}. ${tx(DISP_CAP[c])}</h2><div class="ens">${Object.keys(DISP).filter(x => String(DISP[x].c) === c).map(x => enunciato(x, x === n)).join("")}</div>`).join("")}`, "teoria", "Definizioni e teoremi");
     montaCerca("cd"); aperte(); const e = n && $(`[data-en="${n}"]`); if (e && !torna()) setTimeout(() => e.scrollIntoView({ block: "center" }), 60);

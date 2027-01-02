@@ -14,7 +14,7 @@ export const SCRIPT = ["motore/ordini.js", "motore/generatori.js", "contenuti/pr
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const dispensa = fs.readFileSync(DISPENSA), segni = await segnalibri(dispensa);
   fs.writeFileSync(path.join(radice, "sorgenti", "contenuti", "segnalibri.js"), `/* GENERATO da strumenti/costruisci.mjs: dove sono le cose in DispensaAlgebraNuova.pdf. Non modificare a mano.
-   Pagina e altezze in punti dal bordo alto: parti [numero, titolo, pagina, capitoli], capitoli [pagina, titolo], sezioni [titolo, pagina, altezza],
+   id = impronta del PDF. Pagina e altezze in punti dal bordo alto: parti [numero, titolo, pagina, capitoli], capitoli [pagina, titolo], sezioni [titolo, pagina, altezza],
    en = enunciati [pagina, inizio, fine], dim = riquadri delle dimostrazioni di ogni enunciato [[pagina, inizio, fine], …] */
 const PDFI = ${JSON.stringify(segni)};\n`);
   const sicuro = s => s.replace(/<\/script/gi, "<\\/script");

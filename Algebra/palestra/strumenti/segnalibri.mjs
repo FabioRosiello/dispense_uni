@@ -2,9 +2,10 @@
 // Il PDF non viene toccato: si leggono l'indice interno, i titoli grandi e i riquadri colorati disegnati in ogni pagina.
 // Lo usa costruisci.mjs a ogni costruzione, così i salti corrispondono sempre al PDF che sta dentro il sito.
 // Altezze in punti dal bordo alto della pagina (A4: 595 × 842).
+import { createHash } from "node:crypto";
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
-function libreria() {                                                  // pdf.js in node avvisa che manca «canvas»: qui non si disegna niente
+export function libreria() {                                                  // pdf.js in node avvisa che manca «canvas»: qui non si disegna niente
   const zitto = [console.log, console.warn]; console.log = console.warn = () => {};
   try { globalThis.pdfjsWorker = require("../sorgenti/vendor/pdf.worker.min.js"); return require("../sorgenti/vendor/pdf.min.js"); } finally { [console.log, console.warn] = zitto; }
 }
@@ -36,7 +37,7 @@ async function titoli(pag, alto) {
 
 export async function segnalibri(dati) {
   const L = libreria(), pdf = await L.getDocument({ data: new Uint8Array(dati), isEvalSupported: false, verbosity: 0 }).promise;
-  const [, , w, h] = (await pdf.getPage(1)).view, t = Math.round, out = { pagine: pdf.numPages, w, h, parti: [], capitoli: {}, sezioni: {}, en: {}, dim: {} };
+  const [, , w, h] = (await pdf.getPage(1)).view, t = Math.round, out = { id: createHash("sha256").update(dati).digest("hex").slice(0, 10), pagine: pdf.numPages, w, h, parti: [], capitoli: {}, sezioni: {}, en: {}, dim: {} };
   const dove = async d => { const [rif, , , y] = await pdf.getDestination(d); return [await pdf.getPageIndex(rif) + 1, h - y]; };
   // parti e capitoli dall'indice interno (cominciano sempre in cima alla pagina)
   const sez = [];
