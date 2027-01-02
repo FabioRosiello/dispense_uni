@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { SCRIPT } from "../costruisci.mjs";
 const radice = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "sorgenti");
 const amb = vm.createContext({ console, Math, JSON });
-vm.runInContext(SCRIPT.filter(f => !/motore\/(app|pagine_teoria)\.js$/.test(f)).map(f => fs.readFileSync(path.join(radice, f), "utf8")).join("\n") + "\nglobalThis.X={DOM,ESE,GEN,ORD,PROVE,SEZ,GUIDE,ARCH,FUORI,DISP,TIPI,TIPI_ESE,TIPI_DOM,PROVE_TUTTE,DISEGNI};", amb);
+vm.runInContext(SCRIPT.filter(f => !/motore\/(app|pagine_teoria|lettore)\.js$/.test(f)).map(f => fs.readFileSync(path.join(radice, f), "utf8")).join("\n") + "\nglobalThis.X={DOM,ESE,GEN,ORD,PROVE,SEZ,GUIDE,ARCH,FUORI,DISP,TIPI,TIPI_ESE,TIPI_DOM,PROVE_TUTTE,DISEGNI};", amb);
 const { DOM, ESE, GEN, ORD, PROVE, SEZ, GUIDE, ARCH, FUORI, DISP, TIPI, TIPI_ESE, TIPI_DOM, PROVE_TUTTE, DISEGNI } = amb.X;
 const conto = { ok: 0 }, male = [], aMano = [];                     // controlli superati, errori, righe da controllare a mano
 const uguale = (a, b) => JSON.stringify(a) === JSON.stringify(b);

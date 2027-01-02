@@ -43,7 +43,7 @@
   const KEY = "palestra-algebra-v1:";
   const load = (k, d) => { try { const v = localStorage.getItem(KEY + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
   const save = (k, v) => { try { localStorage.setItem(KEY + k, JSON.stringify(v)); } catch (e) { /* memoria non disponibile */ } };
-  const S = { done: load("done", {}), chk: load("chk", {}), dom: load("dom", {}), seen: load("seen", {}), gen: load("gen", {}), gym: load("gym", {}), storia: load("storia", []), arc: load("arc", {}) };
+  const S = { done: load("done", {}), chk: load("chk", {}), dom: load("dom", {}), seen: load("seen", {}), gen: load("gen", {}), gym: load("gym", {}), storia: load("storia", []), arc: load("arc", {}), pdf: load("pdf", {}) };
 
   const EX = {}, DQ = {};
   ESE.forEach(e => { EX[e.id] = e; });
@@ -60,6 +60,7 @@
     bulb: ic('<path d="M9 18h6M10 22h4M12 2a7 7 0 00-4 12.7V17h8v-2.3A7 7 0 0012 2z"/>'), eye: ic('<path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/>'),
     left: ic('<path d="M15 18l-6-6 6-6"/>'), right: ic('<path d="M9 18l6-6-6-6"/>'), check: ic('<path d="M20 6L9 17l-5-5"/>', 13), chev: ic('<path d="M9 18l6-6-6-6"/>', 20), clock: ic('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', 18),
     theme: ic('<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 010 18z" fill="currentColor"/>'), tidy: ic('<path d="M12 3v6M12 9l-6 6M12 9l6 6M6 15l6 6M18 15l-6 6"/>'),
+    lista: ic('<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>'), nastro: ic('<path d="M18 21l-6-4.5L6 21V5a2 2 0 012-2h8a2 2 0 012 2z"/>'), giu: ic('<path d="M12 3v12M7 11l5 5 5-5M4 21h16"/>'), via: ic('<path d="M6 6l12 12M18 6L6 18"/>'),
     logo: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 4.5L5.5 12 12 19.5 18.5 12z"/><g fill="#fff" stroke="none"><circle cx="12" cy="4.5" r="2.3"/><circle cx="5.5" cy="12" r="2.3"/><circle cx="18.5" cy="12" r="2.3"/><circle cx="12" cy="19.5" r="2.3"/></g></svg>'
   };
 
@@ -80,18 +81,18 @@
   const LIV = ["", "●○○ di base", "●●○ da esame", "●●● impegnativo"];
   const rom = (ex, i) => (ex.nomi ? ex.nomi[i] : ["i", "ii", "iii", "iv", "v", "vi", "vii", "viii", "ix", "x"][i]);
   const badges = e => `${fonte(e, "es.")}<span class="badge liv">${LIV[e.liv]}</span><span class="badge">circa ${e.min} min</span>${S.done[e.id] ? `<span class="badge done">${I.check} Fatto</span>` : ""}`;
-  const capitoli = cs => `cap. ${cs.join(", ")}`;
+  const capitoli = cs => `cap. ${cs.map(c => `<a href="#pdf-c${c}">${c}</a>`).join(", ")}`;
 
   // ---------- struttura della pagina ----------
   const app = $("#app");
   let TICK = [], RESIZE = [];
   function header(active) {
-    const items = [["home", "Home"], ["teoria", "Teoria"], ...ORDINE.map(k => [k, SEZ[k].nome]), ["sim", "Simulazione"]];
+    const items = [["home", "Home"], ["teoria", "Teoria"], ["pdf", "Dispensa"], ...ORDINE.map(k => [k, SEZ[k].nome]), ["sim", "Simulazione"]];
     return `<header class="top"><div class="top-in"><a class="brand" href="#home" aria-label="Palestra Algebra, home"><span class="logo">${I.logo}</span><span>Palestra <span class="full">Algebra</span></span></a>
 <nav class="nav" aria-label="Sezioni">${items.map(([h, t]) => `<a href="#${h}"${active === h ? ' class="on" aria-current="page"' : ""}>${t}</a>`).join("")}</nav>
 <button class="icon-btn" type="button" data-act="theme" aria-label="Tema chiaro o scuro">${I.theme}</button></div></header>`;
   }
-  const footer = () => `<footer class="foot"><p>Domande ed esercizi con una data vengono dalle prove scritte di Algebra pubblicate sul sito del dipartimento, trascritte qui; il link al PDF originale è in ogni traccia. <b>Le soluzioni sono proposte, non ufficiali</b>: le risposte sono state ricalcolate al computer, ma se qualcosa non ti torna fidati del ragionamento e chiedi. I capitoli citati sono quelli di «Algebra per Informatica», la dispensa degli appunti. Polinomi e grafi non ci sono: sulle tracce sono riservati a chi si è immatricolato prima del 2024/25.</p><p>I progressi restano solo in questo dispositivo. <button type="button" class="lnk" data-act="azzera">Azzera i progressi</button></p></footer>`;
+  const footer = () => `<footer class="foot"><p>Domande ed esercizi con una data vengono dalle prove scritte di Algebra pubblicate sul sito del dipartimento, trascritte qui; il link al PDF originale è in ogni traccia. <b>Le soluzioni sono proposte, non ufficiali</b>: le risposte sono state ricalcolate al computer, ma se qualcosa non ti torna fidati del ragionamento e chiedi. I capitoli citati sono quelli di «Algebra per Informatica», la <a href="#pdf">dispensa degli appunti</a>. Polinomi e grafi non ci sono: sulle tracce sono riservati a chi si è immatricolato prima del 2024/25.</p><p>I progressi restano solo in questo dispositivo. <button type="button" class="lnk" data-act="azzera">Azzera i progressi</button></p></footer>`;
   function render(html, active, titolo) {
     app.innerHTML = header(active) + `<main id="main" tabindex="-1">${html}</main>` + footer();
     document.title = (titolo ? titolo + " · " : "") + "Palestra Algebra";
@@ -109,7 +110,10 @@
 <div class="tabs">${xs.map(([h, t]) => `<a href="#${h}"${tab === h ? ' class="on" aria-current="page"' : ""}>${t}</a>`).join("")}</div>`;
   }
 
-  const TP = PAGINE_TEORIA({ $, $$, tx, esc, render, secHead, I, data, pdf, COL, EX, DQ, rom, S, save });
+  let TORNA = null, RICARICA = false;                                // si sta tornando indietro; la pagina è stata ricaricata
+  const TP = PAGINE_TEORIA({ $, $$, tx, esc, render, secHead, I, data, pdf, COL, EX, DQ, rom, S, save, torna: () => TORNA });
+  const LP = LETTORE({ $, $$, tx, esc, render, I, S, save, SIGLA: TP.SIGLA, piano: TP.piano, cercaDisp: TP.cercaDisp, torna: () => TORNA, ricarica: () => RICARICA, stretto: () => matchMedia("(max-width: 900px)").matches,
+    PDFD: /\/Algebra\/palestra\/[^/]*$/.test(location.pathname) ? "../DispensaAlgebraNuova.pdf" : "https://github.com/FabioRosiello/dispense_uni/blob/main/Algebra/DispensaAlgebraNuova.pdf" });
 
   // ---------- home ----------
   function avanzamento(k) {
@@ -137,7 +141,7 @@
   }
   const carta = (h, pill, t, d, act) => `<a class="card sec-card" href="${h}"${act || ""} style="--c:var(--accent);--cs:var(--accent-soft)"><span class="pill">${pill}</span><h3>${t}</h3><div class="meta">${d}</div></a>`;
   function pagHome() {
-    const nx = prossimo(), ko = DOM.filter(q => fatta(q) === "ko");
+    const nx = prossimo(), ko = DOM.filter(q => fatta(q) === "ko"), rip = LP.ripresa();
     render(`<section class="hero"><div><h1>Palestra Algebra</h1>
 <p class="lead">Allenamento per la prova scritta: teoria collegata alla dispensa, guide con il metodo, domande e ${ESE.length} esercizi delle prove vere, soluzioni punto per punto, diagrammi di Hasse da costruire e simulazioni a tempo.</p>
 <div class="card next"><div class="label">Prossimo passo</div><h3>${esc(nx.t)}</h3><p class="mut">${nx.s}</p><a class="btn primary" href="${nx.h}"${nx.m ? ` data-act="modo" data-k="${nx.m[0]}" data-m="${nx.m[1]}"` : ""}>${nx.b} ${I.right}</a></div></div>
@@ -147,7 +151,7 @@
 <li>Le ${PROVE.length} prove in questo formato sono tutte qui. Gli altri esercizi vengono dalle prove dal 2012 in poi, scelti e graduati guardandole tutte e 115.</li></ul>
 <a class="btn sm" href="#prova">Che cosa esce, argomento per argomento</a></div></section>
 ${ko.length ? `<a class="card ex-item" href="#errori" style="margin-bottom:20px"><div><h3 style="margin:0 0 2px">Domande da rifare: ${ko.length}</h3><span class="mut">Quelle con almeno una riga sbagliata, da tutti gli argomenti.</span></div><span class="chev">${I.chev}</span></a>` : ""}<h2>Argomenti</h2><div class="grid4">${ORDINE.map(secCard).join("")}</div>
-<h2 style="margin-top:24px">Teoria e archivio</h2><div class="grid3">${carta("#teoria", `${TIPI.length} tipi`, "Come si fa ogni esercizio", "Gli esercizi delle prove raggruppati per tipo: teoria della dispensa, metodo, esempio e spiegazioni una per una.")}${carta("#archivio", `${PROVE_TUTTE.length} prove`, "Prova per prova", "Scegli una data e trovi ogni esercizio spiegato, punto per punto.")}${carta("#dispensa", "Dispensa", "Definizioni e teoremi", "Gli enunciati della dispensa con numero e pagina, da cercare.")}</div>
+<h2 style="margin-top:24px">Teoria e archivio</h2><div class="grid4">${carta("#pdf", rip ? `Riprendi da pagina ${rip}` : `PDF, ${PDFI.pagine} pagine`, "La dispensa", "Il PDF intero, con l'indice per saltare a ogni teorema e dimostrazione e i tuoi salvaposto.")}${carta("#teoria", `${TIPI.length} tipi`, "Come si fa ogni esercizio", "Gli esercizi delle prove raggruppati per tipo: teoria della dispensa, metodo, esempio e spiegazioni una per una.")}${carta("#archivio", `${PROVE_TUTTE.length} prove`, "Prova per prova", "Scegli una data e trovi ogni esercizio spiegato, punto per punto.")}${carta("#dispensa", `${Object.keys(DISP).length} enunciati`, "Definizioni e teoremi", "Gli enunciati della dispensa con numero e pagina, da cercare.")}</div>${LP.segni().length ? `<div class="tchips" style="margin-top:12px"><span class="mut">I tuoi salvaposto:</span>${LP.segni().slice(0, 8).map(s => `<a class="tchip" href="#pdf-m${s.id}" style="--c:var(--accent);--cs:var(--accent-soft)">${esc(short(s.t))}</a>`).join("")}</div>` : ""}
 <h2 style="margin-top:24px">Simulazioni a tempo</h2><div class="grid3">
 ${carta("#sim", "6 domande + 2 esercizi", "Prova a caso", "Domande ed esercizi presi da argomenti diversi, come nelle prove nuove.", ' data-act="simmodo" data-m="caso"')}
 ${carta("#sim", "5 prove", "Prova vera", "Una delle prove dal 16 giugno 2026, intera e a tempo.", ' data-act="simmodo" data-m="vera"')}
@@ -541,7 +545,7 @@ ${SIM.es.map((id, i) => `<section class="card sol" style="margin-top:14px"><div 
 
   // ---------- azioni ----------
   const AZ = {
-    theme: cambiaTema,
+    theme: () => { cambiaTema(); LP.tema(); },
     modo: b => { save("dm:" + b.dataset.k, b.dataset.m); Q = null; },
     simmodo: b => { save("simModo", b.dataset.m); if (location.hash === "#sim") pagSim(); },
     dmodo: b => { save("dm:" + Q.k, b.dataset.m); pagDomande(Q.k); },
@@ -557,9 +561,9 @@ ${SIM.es.map((id, i) => `<section class="card sol" style="margin-top:14px"><div 
     cliv: b => { save("cliv", +b.dataset.l); pagCongr(true); }, cnuova: () => pagCongr(true), cver: () => verCongr(false), cno: () => verCongr(true), cvis: () => { C.vis = !C.vis; C.visto = true; $("#cp").innerHTML = C.vis ? svolgi() : ""; },
     simvia: viaSim, simfine: fineSim, simbutta: () => { SIM = null; save("sim", null); pagSim(); },
     simtab: b => { SIM.tab = +b.dataset.n; salvaSim(); $$(".simp").forEach(p => { p.hidden = +p.dataset.n !== SIM.tab; }); $$("[data-act=simtab]").forEach(c => c.classList.toggle("on", c === b)); $$(".sch textarea").forEach(a => { if (a.offsetParent) { a.style.height = "auto"; a.style.height = Math.max(44, a.scrollHeight + 2) + "px"; } }); RESIZE.forEach(f => f()); },
-    azzera: b => { if (!b.dataset.ok) { b.dataset.ok = 1; b.textContent = "Tocca di nuovo per cancellare tutto: progressi, risposte e appunti"; return; } try { Object.keys(localStorage).filter(k => k.startsWith(KEY) && k !== KEY + "theme").forEach(k => localStorage.removeItem(k)); } catch (e) { /* niente */ } ["done", "chk", "dom", "seen", "gen", "gym", "arc"].forEach(k => { S[k] = {}; }); S.storia = []; SIM = null; Q = null; H = null; C = null; if (location.hash === "#home") pagHome(); else location.hash = "#home"; }
+    azzera: b => { if (!b.dataset.ok) { b.dataset.ok = 1; b.textContent = "Tocca di nuovo per cancellare tutto: progressi, risposte, appunti e salvaposto"; return; } try { Object.keys(localStorage).filter(k => k.startsWith(KEY) && k !== KEY + "theme").forEach(k => localStorage.removeItem(k)); } catch (e) { /* niente */ } ["done", "chk", "dom", "seen", "gen", "gym", "arc", "pdf"].forEach(k => { S[k] = {}; }); S.storia = []; SIM = null; Q = null; H = null; C = null; if (location.hash === "#home") pagHome(); else location.hash = "#home"; }
   };
-  Object.assign(AZ, TP.azioni);
+  Object.assign(AZ, TP.azioni, LP.azioni);
   document.addEventListener("click", e => {
     const b = e.target.closest("[data-act]"); if (b && AZ[b.dataset.act]) return AZ[b.dataset.act](b);
     const m = e.target.closest("[data-hm]"), s = e.target.closest("[data-hs]");
@@ -580,8 +584,21 @@ ${SIM.es.map((id, i) => `<section class="card sol" style="margin-top:14px"><div 
     const h = decodeURIComponent((location.hash || "#home").slice(1)) || "home", m = /^(\w\w)(-dom|-es)?$/.exec(h);
     if (m && SEZ[m[1]]) return m[2] === "-dom" ? pagDomande(m[1]) : m[2] === "-es" && diSez(ESE, m[1]).length ? pagElenco(m[1]) : pagGuida(m[1]);
     if (h.startsWith("ex-")) return pagEsercizio(h.slice(3));
-    const tp = TP.rotta(h); if (tp) return tp();
+    const tp = LP.rotta(h) || TP.rotta(h); if (tp) return tp();
     return ({ "or-hasse": () => pagHasse(), "ar-congr": () => pagCongr(), prova: pagProva, errori: pagErrori, sim: pagSim, "sim-run": pagSimRun, "sim-fine": pagSimFine }[h] || pagHome)();
   }
-  applicaTema(); window.addEventListener("hashchange", () => { route(); const m = $("#main"); if (m) m.focus({ preventScroll: true }); }); route();
+  // tornando indietro si ritrova la pagina com'era: altezza, riquadri aperti, ricerca. Ogni passo della cronologia ha un numero (history.state.n)
+  const LUOGHI = new Map(), chiave = d => ["voce", "en", "dim"].filter(k => d.dataset[k]).map(k => `[data-${k}="${d.dataset[k]}"]`)[0]; let PASSO = 0, conta = Date.now();
+  function passo() { let n = history.state && history.state.n; const gia = !!n; if (!gia) { n = ++conta; try { history.replaceState({ n }, ""); } catch (e) { /* senza cronologia si riparte dall'alto */ } } PASSO = n; return gia; }
+  const luogo = () => ({ y: window.scrollY, v: LP.lascia(), q: ($("#main .cerca input") || {}).value || "", ap: $$("#main details[open]").map(chiave).filter(Boolean) });
+  function ritrova(l) {
+    const c = $("#main .cerca input"), fine = () => { l.ap.forEach(s => { const d = $$("#main " + s).find(d => !d.open); if (d) { d.open = true; TP.riempi(d); } }); window.scrollTo(0, l.y); };
+    if (c && l.q) { c.value = l.q; c.dispatchEvent(new Event("input")); setTimeout(fine, 240); } else fine();
+  }
+  try { history.scrollRestoration = "manual"; } catch (e) { /* niente */ }
+  window.addEventListener("hashchange", () => {
+    LUOGHI.set(PASSO, luogo()); TORNA = (passo() && LUOGHI.get(PASSO)) || null;
+    route(); const m = $("#main"); if (m) m.focus({ preventScroll: true }); if (TORNA && !TORNA.v) ritrova(TORNA); TORNA = null;
+  });
+  applicaTema(); RICARICA = passo(); route(); RICARICA = false;
 })();
