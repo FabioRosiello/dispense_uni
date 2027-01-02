@@ -4,7 +4,7 @@
    Indirizzi: #pdf (riprende da dove eri), #pdf-p27 (pagina), #pdf-c6 (capitolo), #pdf-s6.2 (sezione), #pdf-6.5 (enunciato),
    #pdf-6.5d (la sua dimostrazione), #pdf-m… (un salvaposto). Riceve da app.js gli attrezzi comuni (K). */
 const LETTORE = K => {
-  const { $, $$, tx, esc, render, I, S, save, SIGLA, piano, cercaDisp } = K, { pagine: N, w: W, h: H } = PDFI, GAP = 14, ZOOM = [0.5, 0.67, 0.8, 1, 1.25, 1.5, 2, 2.5, 3];
+  const { $, $$, tx, esc, render, I, S, save, SIGLA, nudo, piano, cercaDisp } = K, { pagine: N, w: W, h: H } = PDFI, GAP = 14, ZOOM = [0.5, 0.67, 0.8, 1, 1.25, 1.5, 2, 2.5, 3];
   const M = () => { const m = S.pdf; if (!Array.isArray(m.segni)) m.segni = []; return m; }, salva = () => save("pdf", S.pdf);   // { id del PDF, pos: posto, segni: [posto con id e t (nome)], z, scura, chiuso }; un posto è { p: pagina, y: altezza, k: enunciato vicino, d: distanza }
   const tra = (a, x, b) => Math.max(a, Math.min(b, x)), dentro = window.top !== window.self;
   let R = null;                                                      // il lettore sulla pagina: { box, lista, barra, ind, LP, AP (larghezza e altezza di una pagina) }
@@ -13,7 +13,6 @@ const LETTORE = K => {
   const montato = () => R && R.box.isConnected;
 
   // ---------- i punti dove saltare, nell'ordine della dispensa ----------
-  const nudo = t => t.replace(/\\operatorname\{(\w+)\}/g, "$1").replace(/\\Z(?![a-zA-Z]) ?/g, "ℤ").replace(/\\wedge/g, "∧").replace(/\\vee/g, "∨").replace(/\\rho/g, "ρ").replace(/[$\\{}_]/g, "");
   const PUNTI = [], META = {}, metti = x => { META[x.k] = x; PUNTI.push(x); }, SEZK = [];
   Object.entries(PDFI.capitoli).forEach(([c, [p, t]]) => metti({ k: "c" + c, tipo: "cap", c, p, y: 0, nome: c === "0" ? t : `Cap. ${c}, ${t}` }));
   Object.entries(PDFI.sezioni).forEach(([c, xs]) => xs.forEach(([t, p, y], i) => { metti({ k: `s${c}.${i + 1}`, tipo: "sez", c, p, y, t, nome: t.replace(/<[^>]*>/g, "") }); SEZK.push(`s${c}.${i + 1}`); }));

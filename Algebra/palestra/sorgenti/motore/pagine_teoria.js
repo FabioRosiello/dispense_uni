@@ -18,39 +18,68 @@ const PAGINE_TEORIA = K => {
 
   // ---------- enunciati della dispensa ----------
   const SIGLA = { Definizione: "Def.", Teorema: "Teo.", Lemma: "Lemma", Corollario: "Cor.", Assioma: "Ass." };
-  const enunciato = (n, aperto) => { const d = DISP[n]; return `<details class="en"${aperto ? " open" : ""} data-en="${n}"><summary><b>${SIGLA[d.k] || d.k} ${n}</b><span class="en-t">${tx(d.t)}</span>${d.d ? '<span class="c-d">dim.</span>' : ""}<span class="pg">p. ${d.p}</span></summary><div class="en-c"></div></details>`; };
+  const nudo = t => t.replace(/\\operatorname\{(\w+)\}/g, "$1").replace(/\\Z(?![a-zA-Z]) ?/g, "ℤ").replace(/\\wedge/g, "∧").replace(/\\vee/g, "∨").replace(/\\rho/g, "ρ").replace(/[$\\{}_]/g, "");   // un titolo senza formule
+  const enunciato = (n, aperto, nota) => { const d = DISP[n]; return `<details class="en"${aperto ? " open" : ""} data-en="${n}"><summary><b>${SIGLA[d.k] || d.k} ${n}</b><span class="en-t">${tx(d.t)}</span>${d.d ? '<span class="c-d">dim.</span>' : ""}<span class="pg">${nota || "p. " + d.p}</span></summary><div class="en-c"></div></details>`; };
   const corpoEn = n => {
     const d = DISP[n], dim = PDFI.dim[n];
     return tx(d.h) + (d.f === "m3n5" ? `<div class="due">${FIG.box(FIG.m3(), "Reticolo trirettangolo")}${FIG.box(FIG.n5(), "Reticolo pentagonale")}</div>` : "")
       + (d.d ? `<details class="dim" data-dim="${n}"><summary>Dimostrazione</summary><div class="dim-c"></div></details>` : d.s ? '<p class="mut">Nella dispensa non c\'è la dimostrazione: il programma non la chiede.</p>' : "")
-      + `<p class="v-l">Nel PDF: <a href="#pdf-${n}">pagina ${d.p}</a>${dim ? `, <a href="#pdf-${n}d">dimostrazione${dim[0][0] === d.p ? "" : ` a pagina ${dim[0][0]}`}</a>` : ""}</p>`;
+      + `<p class="v-l">Nel PDF: <a href="#pdf-${n}">pagina ${d.p}</a>${dim ? `, <a href="#pdf-${n}d">dimostrazione${dim[0][0] === d.p ? "" : ` a pagina ${dim[0][0]}`}</a>` : ""} · ${inProve(n) ? `<a href="#e-${n}">serve in ${inProve(n)} ${inProve(n) === 1 ? "prova" : "prove"} su ${PROVE_TUTTE.length}</a>` : "nelle prove non serve mai direttamente"}</p>`;
   };
   // l'unica figura dentro una dimostrazione (Teorema 16.1): una catena in s e quella che le corrisponde in s'
   const catene = () => { const v = ["x", "z₁", "z₂", "z₃", "y"]; return tx(FIG.hasse([...v.map((t, i) => [0, i, t]), ...v.map((t, i) => [1, i, `f(${t})`])], (a, b) => a[0] === b[0] && a[1] <= b[1], x => x[2], "A sinistra la catena da $x$ a $y$ in $s$, a destra quella che le corrisponde in $s'$.")); };
   const corpoDim = n => DISP[n].d.map(([t, h]) => `<div class="dm">${t ? `<p><b>${tx(t)}</b></p>` : ""}${tx(h).replace("{{catene}}", catene)}<span class="qed" aria-label="Fine della dimostrazione">■</span></div>`).join("");
 
+  // ---------- che cosa serve sapere: da ogni punto agli enunciati (SERVE), e da ogni enunciato alle prove ----------
+  const serve = id => (SERVE[id] || "").split("|").map(x => x.split(" ").filter(Boolean));          // un elenco per ogni punto
+  const capDi = n => n.replace("s", "").split(".")[0], peso = n => { const [, s, c, i] = /^(s?)(\d+)\.(\d+)$/.exec(n); return c * 1000 + (s ? 0 : 500) + +i; };
+  const insieme = xs => [...new Set(xs.flat())].sort((a, b) => peso(a) - peso(b)), sezione = n => PDFI.sezioni[capDi(n)][n.split(".")[1] - 1];   // [titolo, pagina, altezza]
+  const PROVEDI = {}, CAPDI = {}; VOCI.forEach(v => insieme(serve(v.id)).forEach(n => { (PROVEDI[n] = PROVEDI[n] || new Set()).add(v.prova); (CAPDI[capDi(n)] = CAPDI[capDi(n)] || new Set()).add(v.prova); }));
+  const inProve = n => (PROVEDI[n] ? PROVEDI[n].size : 0);
+  const rf = n => n[0] === "s" ? `<a class="rf" href="#pdf-${n}" title="Sezione della dispensa, pagina ${sezione(n)[1]}">${sezione(n)[0]}</a>` : `<button type="button" class="rf" data-act="rif" data-n="${n}" aria-expanded="false" title="${esc(nudo(DISP[n].t))}">${SIGLA[DISP[n].k]} ${n}</button>`;
+  const rif = (ns, r) => (ns && ns.length ? `<div class="rif" data-r="${r}"><span>Serve:</span>${ns.map(rf).join("")}</div>` : "");
+  const perCap = ns => { const g = new Map(); ns.forEach(n => { const c = capDi(n); if (!g.has(c)) g.set(c, []); g.get(c).push(n); }); return [...g]; };
+  const studio = (ns, r) => perCap(ns).map(([c, xs]) => `<div class="rif stu" data-r="${r}.c${c}"><a href="#pdf-c${c}">Cap. ${c}, ${DISP_CAP[c]}</a>${xs.map(rf).join("")}</div>`).join("");   // riepilogo di un esercizio
+  const righe = (ns, nota) => `<div class="ens">${ns.map(n => n[0] === "s" ? `<a class="en en-s" href="#pdf-${n}"><b>Cap. ${capDi(n)}</b><span class="en-t">${sezione(n)[0]}</span><span class="pg">p. ${sezione(n)[1]}</span></a>` : enunciato(n, false, nota && nota(n))).join("")}</div>`;
+  function scheda(id) {                                               // nell'esercizio, prima di farlo: i capitoli si vedono, gli enunciati si aprono
+    const g = perCap(insieme(serve("ex-" + id))), n = g.reduce((s, x) => s + x[1].length, 0);
+    return `<details class="studio" data-zona="stu"><summary><b>Che cosa studiare per farlo</b><span>cap. ${g.map(x => x[0]).join(", ")}: ${n} ${n === 1 ? "enunciato" : "enunciati"}</span></summary>${g.map(([c, xs]) => `<div class="group-title"><a href="#pdf-c${c}">Cap. ${c}, ${DISP_CAP[c]}</a></div>${righe(xs)}`).join("")}</details>`;
+  }
+  function daRipassare(id) {                                          // dopo la soluzione: gli enunciati dei punti non spuntati
+    const ps = serve("ex-" + id), st = S.chk[id] || [], no = ps.filter((_, i) => !st[i]);
+    if (!no.length) return `<p><b>Tutti i punti a posto.</b> Qui non hai niente da ripassare.</p>`;
+    return no.length === ps.length ? `<p class="mut">Spunta i punti giusti: qui resta solo quello che ti conviene ripassare.</p>${studio(insieme(ps), "rip-" + id)}` : `<p class="mut">${no.length === 1 ? "Dal punto che non hai spuntato" : `Dai ${no.length} punti che non hai spuntato`}:</p>${righe(insieme(no))}`;
+  }
+  function errori() {                                                 // righe sbagliate nelle domande, punti non spuntati negli esercizi
+    const m = new Map(), segna = (ns, tit, h) => insieme(ns).forEach(n => { const x = m.get(n) || { n, q: 0, dove: new Map() }; x.q++; x.dove.set(h, tit); m.set(n, x); });
+    DOM.forEach(q => { const r = S.dom[q.id], ps = serve("dom-" + q.id); if (r && r.g < r.t) (r.k ? ps.filter((_, i) => r.k.includes(i)) : [insieme(ps)]).forEach(ns => segna(ns, "Domande: " + SEZ[q.sez].lungo, "#errori")); });
+    ESE.forEach(e => { const st = S.chk[e.id]; if (st && st.some(Boolean)) serve("ex-" + e.id).forEach((ns, i) => { if (!st[i]) segna(ns, e.tit, "#ex-" + e.id); }); });
+    return [...m.values()].sort((a, b) => b.q - a.q || inProve(b.n) - inProve(a.n));
+  }
+
   // ---------- una voce ----------
   const chips = (ids, qui) => ids.filter(t => TT[t] && t !== qui).map(t => `<a class="tchip" href="#t-${t}" style="--c:${COL(TT[t].sez)[0]};--cs:${COL(TT[t].sez)[1]}">${TT[t].tit}</a>`).join("");
   const disegni = p => DISEGNI(p).map(d => { const su = {}; d.cop.forEach(([a, b]) => (su[a] = su[a] || []).push(b)); const sotto = (a, b) => a === b || (su[a] || []).some(c => sotto(c, b)); return tx(FIG.hasse(d.nodi, sotto, null, d.cap)); }).join("");
-  const punti = ps => `<dl class="pt">${ps.map(p => { const [e, h] = p, f = disegni(p); return `<div${e.length > 5 ? ' class="lungo"' : e ? "" : ' class="solo"'}>${e ? `<dt>${e}</dt>` : ""}<dd>${tx(h)}</dd>${f ? `<dd class="dis">${f}</dd>` : ""}</div>`; }).join("")}</dl>`;
+  const punti = (ps, sv, r) => `<dl class="pt">${ps.map((p, i) => { const [e, h] = p, f = disegni(p), b = rif(sv[i], r + "." + i); return `<div${e.length > 5 ? ' class="lungo"' : e ? "" : ' class="solo"'}>${e ? `<dt>${e}</dt>` : ""}<dd>${tx(h)}${f ? "" : b}</dd>${f ? `<dd class="dis">${f}</dd><dd class="dr">${b}</dd>` : ""}</div>`; }).join("")}</dl>`;
   function rispDom(q) {
-    if (q.tipo === "aperta") return tx(q.nota);
+    const sv = serve("dom-" + q.id); if (q.tipo === "aperta") return tx(q.nota) + rif(sv[0], "dom-" + q.id);
     const dire = x => Array.isArray(x[1]) ? x[1].map((s, i) => s ? q.tipo.col[i] : "").filter(Boolean).join(", ") || "nessuna" : q.tipo === "segna" ? (x[1] ? "vera, da marcare" : "da non marcare") : ({ V: "vero", F: "falso" }[x[1]] && q.tipo === "vf" ? { V: "vero", F: "falso" }[x[1]] : x[1]);
-    return `<ul class="rd">${q.righe.map(x => `<li>${tx(x[0])}: <b>${esc(dire(x))}</b>. ${tx(x[2])}</li>`).join("")}</ul>${q.nota ? `<p>${tx(q.nota)}</p>` : ""}`;
+    return `<ul class="rd">${q.righe.map(x => `<li>${tx(x[0])}: <b>${esc(dire(x))}</b>. ${tx(x[2])}</li>`).join("")}</ul>${q.nota ? `<p>${tx(q.nota)}</p>` : ""}${rif(insieme(sv), "dom-" + q.id)}`;
   }
   function corpo(v, qui) {
     let h;
-    if (v.v) h = `<p class="v-b">${tx(v.v.breve)}</p>${punti(v.v.punti)}`;
+    if (v.v) h = `<p class="v-b">${tx(v.v.breve)}</p>${punti(v.v.punti, serve(v.id), v.id)}`;
     else if (v.q) h = `<div class="v-b">${tx(v.q.testo)}</div>${rispDom(v.q)}`;
-    else h = `<div class="v-b">${tx(v.ex.testo)}</div>${punti(v.ex.sol.map((s, i) => [rom(v.ex, i), `<p><b>${s.r}</b></p>${s.h}`]))}<p><a class="btn sm" href="#ex-${v.ex.id}">Prova a farlo, con gli aiuti ${I.right}</a></p>`;
+    else h = `<div class="v-b">${tx(v.ex.testo)}</div>${punti(v.ex.sol.map((s, i) => [rom(v.ex, i), `<p><b>${s.r}</b></p>${s.h}`]), serve(v.id), v.id)}<p><a class="btn sm" href="#ex-${v.ex.id}">Prova a farlo, con gli aiuti ${I.right}</a></p>`;
     const vedi = v.v && v.v.vedi ? ` · <a href="#ex-${v.v.vedi}">svolto nel sito</a>` : "", altri = chips(v.tipi, qui);
-    return h + (altri ? `<div class="tchips">${altri}</div>` : "") + `<p class="v-l">${pdf(v.prova, "Testo originale (PDF)")} · <a href="#pr-${v.prova}">tutta la prova</a>${vedi} <label class="v-f"><input type="checkbox" data-arc="${v.id}"${S.arc[v.id] ? " checked" : ""}> capito</label></p>`;
+    const cs = [...new Set(insieme(serve(v.id)).map(capDi))];
+    return h + (altri ? `<div class="tchips">${altri}</div>` : "") + `<p class="v-l">Da studiare: cap. ${cs.map(c => `<a href="#pdf-c${c}" title="${DISP_CAP[c]}">${c}</a>`).join(", ")} della dispensa.</p>` + `<p class="v-l">${pdf(v.prova, "Testo originale (PDF)")} · <a href="#pr-${v.prova}">tutta la prova</a>${vedi} <label class="v-f"><input type="checkbox" data-arc="${v.id}"${S.arc[v.id] ? " checked" : ""}> capito</label></p>`;
   }
   const num = v => (v.q ? "dom. " : "es. ") + v.n;
   const voce = (v, qui, aperta) => `<details class="voce"${aperta ? " open" : ""} data-voce="${v.id}" data-qui="${qui || ""}" style="--c:${COL(v.sez)[0]}"><summary><span class="v-d">${qui === "prova" ? num(v) : `${quando(v.prova)}, ${num(v)}`}</span><span class="v-t">${esc(v.tit)}</span>${S.arc[v.id] ? `<span class="v-ok">${I.check}</span>` : ""}</summary><div class="v-c"></div></details>`;
   function riempi(d) {
     if (d.dataset.ok) return; d.dataset.ok = 1;
-    if (d.dataset.voce) $(".v-c", d).innerHTML = corpo(V[d.dataset.voce], d.dataset.qui); else if (d.dataset.en) $(".en-c", d).innerHTML = corpoEn(d.dataset.en); else if (d.dataset.dim) $(".dim-c", d).innerHTML = corpoDim(d.dataset.dim);
+    if (d.dataset.voce) { $(".v-c", d).innerHTML = corpo(V[d.dataset.voce], d.dataset.qui); const u = d.closest("[data-usa]"); if (u) $$(`.rf[data-n="${u.dataset.usa}"]`, d).forEach(b => b.classList.add("qui")); } else if (d.dataset.en) $(".en-c", d).innerHTML = corpoEn(d.dataset.en); else if (d.dataset.dim) $(".dim-c", d).innerHTML = corpoDim(d.dataset.dim);
   }
   const aperte = () => $$("details[open][data-voce],details[open][data-en]").forEach(riempi);
   document.addEventListener("toggle", e => { const s = e.target.dataset; if (e.target.open && s && (s.voce || s.en || s.dim)) riempi(e.target); }, true);
@@ -64,7 +93,7 @@ const PAGINE_TEORIA = K => {
   function pagTeoria() {
     render(`<h1>Teoria: come si fa ogni esercizio</h1><p class="lead">${VOCI.length} esercizi e domande delle prove vere, raggruppati in ${TIPI.length} tipi. Per ogni tipo: la teoria della dispensa, il metodo passo per passo, un esempio, e poi tutti gli esercizi dell'archivio spiegati uno per uno.</p>
 ${cerca("ct", "Cerca: minimali, congruenza, 15 gennaio 2025…")}
-<div class="grid3" style="margin:6px 0 22px"><a class="card ex-item" href="#pdf"><div><h3>La dispensa in PDF</h3><span class="mut">Con l'indice per saltare dove serve e i tuoi salvaposto.</span></div><span class="chev">${I.chev}</span></a><a class="card ex-item" href="#archivio"><div><h3>Archivio, prova per prova</h3><span class="mut">Scegli una data e trovi ogni esercizio spiegato.</span></div><span class="chev">${I.chev}</span></a><a class="card ex-item" href="#dispensa"><div><h3>Definizioni e teoremi</h3><span class="mut">I ${Object.keys(DISP).length} enunciati della dispensa, con le dimostrazioni.</span></div><span class="chev">${I.chev}</span></a></div>
+<div class="grid4" style="margin:6px 0 22px"><a class="card ex-item" href="#studio"><div><h3>Che cosa studiare</h3><span class="mut">Gli enunciati dei tuoi errori e quelli che servono di più.</span></div><span class="chev">${I.chev}</span></a><a class="card ex-item" href="#pdf"><div><h3>La dispensa in PDF</h3><span class="mut">Con l'indice per saltare dove serve e i tuoi salvaposto.</span></div><span class="chev">${I.chev}</span></a><a class="card ex-item" href="#archivio"><div><h3>Archivio, prova per prova</h3><span class="mut">Scegli una data e trovi ogni esercizio spiegato.</span></div><span class="chev">${I.chev}</span></a><a class="card ex-item" href="#dispensa"><div><h3>Definizioni e teoremi</h3><span class="mut">I ${Object.keys(DISP).length} enunciati della dispensa, con le dimostrazioni.</span></div><span class="chev">${I.chev}</span></a></div>
 ${ORDINE.map(k => `<h2 class="th"><span class="sec-dot" style="background:${COL(k)[0]}"></span>${SEZ[k].lungo}</h2><div class="grid3 tipi">${TIPI.filter(t => t.sez === k).map(cartaTipo).join("")}</div>`).join("")}`, "teoria", "Teoria");
     montaCerca("ct");
   }
@@ -76,7 +105,7 @@ ${ORDINE.map(k => `<h2 class="th"><span class="sec-dot" style="background:${COL(
     const xs = diTipo(id), anni = [...new Set(xs.map(v => anno(v.prova)))], i = TIPI.indexOf(t), pr = TIPI[i - 1], su = TIPI[i + 1], [rif, es] = t.es, w = V[rif];
     render(briciole([["teoria", "Teoria"], [t.sez + "-teo", SEZ[t.sez].lungo], ["", t.tit]]) + `<h1>${t.tit}</h1>
 <section class="g"><h3>Come lo riconosci</h3><p>${tx(t.chiede)}</p></section>
-<section class="g"><h3>La teoria che serve</h3>${tx(t.idea)}<div class="group-title">Dalla dispensa</div><div class="ens">${t.disp.map(n => enunciato(n)).join("")}</div></section>
+<section class="g"><h3>La teoria che serve</h3>${tx(t.idea)}<div class="group-title">Dalla dispensa</div>${righe(t.disp)}</section>
 <section class="g"><h3>Come si fa</h3><ol class="steps">${t.passi.map(p => `<li>${tx(p)}</li>`).join("")}</ol></section>
 <section class="g"><h3>Un esempio</h3><p>${tx(es)}</p>${t.fig ? tx(t.fig()) : ""}${w ? `<p class="v-l">${w.q ? "Domanda" : "Esercizio"} ${w.n} del ${quando(w.prova)}: ${w.ex ? `<a href="#ex-${w.ex.id}">svolto per intero</a>` : `<a href="#pr-${w.prova}">tutta la prova</a>`}</p>` : ""}</section>
 <section class="g"><h3>Errori tipici</h3><ul class="errs">${t.err.map(x => `<li>${tx(x)}</li>`).join("")}</ul></section>
@@ -106,6 +135,23 @@ ${caps.map(c => `<h2 class="th">${c}. ${tx(DISP_CAP[c])}</h2><div class="ens">${
     montaCerca("cd"); aperte(); const e = n && $(`[data-en="${n}"]`); if (e && !torna()) setTimeout(() => e.scrollIntoView({ block: "center" }), 60);
   }
 
+  // gli esercizi in cui serve un enunciato
+  function pagUsi(n) {
+    const d = DISP[n]; if (!d) return pagDispensa();
+    const xs = VOCI.filter(v => serve(v.id).flat().includes(n)), anni = [...new Set(xs.map(v => anno(v.prova)))], nome = `${SIGLA[d.k]} ${n}`;
+    render(briciole([["teoria", "Teoria"], ["studio", "Che cosa studiare"], ["", nome]]) + `<h1>Dove serve: ${nome}</h1><p class="lead">${xs.length ? `${xs.length} ${xs.length === 1 ? "esercizio" : "esercizi"} in ${inProve(n)} ${inProve(n) === 1 ? "prova" : "prove"} su ${PROVE_TUTTE.length}. In ogni punto trovi gli enunciati che servono: il tuo è evidenziato.` : "Nelle prove questo enunciato non serve mai direttamente."}</p><div class="ens" style="margin-bottom:16px">${enunciato(n)}</div>
+${anni.map(a => `<div class="group-title">${a}</div><div class="voci" data-usa="${n}">${xs.filter(v => anno(v.prova) === a).map(v => voce(v, "")).join("")}</div>`).join("")}`, "teoria", "Dove serve: " + nome);
+  }
+  function pagStudio() {
+    const er = errori(), tot = PROVE_TUTTE.length, nuove = PROVE.map(p => p.id), cl = Object.keys(DISP).filter(inProve).sort((a, b) => inProve(b) - inProve(a) || peso(a) - peso(b)), caps = Object.keys(CAPDI).sort((a, b) => CAPDI[b].size - CAPDI[a].size);
+    const barra = k => `<div class="progress"><i style="width:${Math.round(k / tot * 100)}%"></i></div>`, quante = n => `${inProve(n)} ${inProve(n) === 1 ? "prova" : "prove"}`;
+    render(briciole([["teoria", "Teoria"], ["", "Che cosa studiare"]]) + `<h1>Che cosa studiare</h1><p class="lead">Ogni punto di ogni esercizio è collegato alle definizioni e ai teoremi che servono per farlo. Da qui si vede su quali tornare.</p>
+<h2 class="th">Da ripassare, in base ai tuoi errori</h2>${er.length ? `<p class="mut">Vengono dalle righe sbagliate nelle domande e dai punti che non hai spuntato negli esercizi. Quando li rifai giusti spariscono da qui.</p><div class="ens" data-zona="err">${er.slice(0, 15).map(x => `<div class="er">${x.n[0] === "s" ? righe([x.n]) : enunciato(x.n, false, `${x.q} ${x.q === 1 ? "errore" : "errori"}`)}<p class="v-l">${[...x.dove].slice(0, 4).map(([h, t]) => `<a href="${h}">${esc(t)}</a>`).join(" · ")}</p></div>`).join("")}</div>${er.length > 15 ? `<p class="mut">E altri ${er.length - 15}, con meno errori.</p>` : ""}` : `<p class="card">Ancora niente. Fai qualche domanda o un esercizio, e spunta i punti giusti nella soluzione: qui compaiono gli enunciati di quelli sbagliati.</p>`}
+<h2 class="th">I capitoli che servono di più</h2><p class="mut">In quante delle ${tot} prove dal 2012 serve almeno un enunciato del capitolo. Contano solo gli esercizi in programma.</p><div class="card">${caps.map(c => `<a class="cap-r" href="#pdf-c${c}"><b>${c}</b><span>${DISP_CAP[c]}</span>${barra(CAPDI[c].size)}<i>${CAPDI[c].size}</i></a>`).join("")}</div>
+<h2 class="th">Gli enunciati che servono di più</h2><p class="mut">I primi 25 in tutte le prove. Con <span class="stella">●</span> quelli serviti anche in almeno 3 delle ultime ${nuove.length}, nel formato nuovo. Apri un enunciato per leggerlo, con la dimostrazione e gli esercizi in cui serve.</p><div data-zona="top">${righe(cl.slice(0, 25), n => (nuove.filter(p => PROVEDI[n].has(p)).length >= 3 ? '<span class="stella">●</span> ' : "") + quante(n))}</div>
+<p style="margin-top:12px"><a class="btn sm" href="#dispensa">Tutti gli enunciati, capitolo per capitolo ${I.right}</a></p>`, "teoria", "Che cosa studiare");
+  }
+
   // ---------- ricerca ----------
   const piano = s => String(s).replace(/<[^>]*>/g, " ").replace(/\\(?:ba|im|ant|operatorname|mathcal|text|mathrm)\s*/g, "").replace(/\\[a-zA-Z]+/g, " ").replace(/[$\\{}]/g, "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   let IDX = null, IDD = null;
@@ -133,9 +179,16 @@ ${caps.map(c => `<h2 class="th">${c}. ${tx(DISP_CAP[c])}</h2><div class="ens">${
       if (h.startsWith("t-")) return () => pagTipo(h.slice(2));
       if (h.startsWith("pr-")) return () => pagProva(h.slice(3));
       if (h.startsWith("d-")) return () => pagDispensa(h.slice(2));
-      return { teoria: pagTeoria, archivio: pagArchivio, dispensa: () => pagDispensa() }[h];
+      if (h.startsWith("e-")) return () => pagUsi(h.slice(2));
+      return { teoria: pagTeoria, archivio: pagArchivio, studio: pagStudio, dispensa: () => pagDispensa() }[h];
     },
-    azioni: { vtutte: b => { const xs = $$("details.voce"), apri = xs.some(d => !d.open); xs.forEach(d => { d.open = apri; if (apri) riempi(d); }); b.textContent = apri ? "Chiudi tutti" : "Apri tutti"; } },
-    chips, quante: VOCI.length, prove: PROVEVOCI.size, SIGLA, piano, cercaDisp, riempi
+    azioni: {
+      rif: b => {                                                     // apre l'enunciato sotto la riga, lo stesso tocco lo chiude
+        const r = b.closest(".rif"), c = r.nextElementSibling, era = c && c.classList.contains("rif-c") ? c : null, n = b.dataset.n, stesso = era && era.dataset.n === n;
+        $$(".rf", r).forEach(x => x.setAttribute("aria-expanded", "false")); if (era) era.remove(); if (stesso) return;
+        r.insertAdjacentHTML("afterend", `<div class="rif-c" data-n="${n}">${enunciato(n, true)}</div>`); b.setAttribute("aria-expanded", "true"); riempi($("details", r.nextElementSibling));
+      },
+      vtutte: b => { const xs = $$("details.voce"), apri = xs.some(d => !d.open); xs.forEach(d => { d.open = apri; if (apri) riempi(d); }); b.textContent = apri ? "Chiudi tutti" : "Apri tutti"; } },
+    chips, quante: VOCI.length, prove: PROVEVOCI.size, SIGLA, nudo, piano, cercaDisp, riempi, serve, insieme, rif, scheda, daRipassare, errori
   };
 };

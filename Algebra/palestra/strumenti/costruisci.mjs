@@ -10,7 +10,7 @@ const radice = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const leggi = f => fs.readFileSync(path.join(radice, "sorgenti", f), "utf8");
 const ARCHIVIO = fs.readdirSync(path.join(radice, "sorgenti", "contenuti", "archivio")).filter(f => /^a\d.*\.js$/.test(f)).sort().reverse().map(f => "contenuti/archivio/" + f);   // dalle prove più recenti
 export const DISPENSA = path.join(radice, "..", "DispensaAlgebraNuova.pdf");
-export const SCRIPT = ["motore/ordini.js", "motore/generatori.js", "contenuti/prove.js", "contenuti/domande.js", "contenuti/esercizi_nuovi.js", "contenuti/esercizi_anni.js", "contenuti/esercizi_2012_2022.js", "contenuti/guide.js", "contenuti/dispensa.js", "contenuti/segnalibri.js", "contenuti/teoria.js", "contenuti/archivio/indice.js", ...ARCHIVIO, "contenuti/archivio/fuori.js", "motore/pagine_teoria.js", "motore/lettore.js", "motore/app.js"];
+export const SCRIPT = ["motore/ordini.js", "motore/generatori.js", "contenuti/prove.js", "contenuti/domande.js", "contenuti/esercizi_nuovi.js", "contenuti/esercizi_anni.js", "contenuti/esercizi_2012_2022.js", "contenuti/guide.js", "contenuti/dispensa.js", "contenuti/segnalibri.js", "contenuti/teoria.js", "contenuti/archivio/indice.js", ...ARCHIVIO, "contenuti/archivio/fuori.js", "contenuti/serve.js", "motore/pagine_teoria.js", "motore/lettore.js", "motore/app.js"];
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const dispensa = fs.readFileSync(DISPENSA), segni = await segnalibri(dispensa);
   fs.writeFileSync(path.join(radice, "sorgenti", "contenuti", "segnalibri.js"), `/* GENERATO da strumenti/costruisci.mjs: dove sono le cose in DispensaAlgebraNuova.pdf. Non modificare a mano.

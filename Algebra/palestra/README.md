@@ -28,6 +28,12 @@ Il **formato** è quello delle cinque prove dal 16 giugno 2026 in poi: 6 domande
 - **Teoria**: «come si fa ogni esercizio». 41 schede, una per tipo di esercizio, ognuna con come riconoscerlo, gli
   enunciati della dispensa che servono, il metodo passo per passo, un esempio, gli errori tipici e tutti gli esercizi
   dell'archivio di quel tipo. Si cerca per parola o per data e si segna quello che si è capito
+- **Che cosa studiare**: ogni punto di ogni esercizio, domanda e prova (2057 in tutto) dice quali definizioni, teoremi e
+  capitoli della dispensa servono. Un tocco apre l'enunciato lì sotto, con la dimostrazione e il collegamento al PDF
+  - prima di fare un esercizio c'è l'elenco per capitolo; dopo la soluzione resta quello da ripassare, cioè gli enunciati
+    dei punti non spuntati; nelle domande gli enunciati stanno sotto ogni riga sbagliata
+  - la pagina «Che cosa studiare» raccoglie gli enunciati degli errori fatti e mostra quali servono di più nelle 115 prove
+  - da ogni enunciato si torna agli esercizi in cui serve
 - **Archivio spiegato**: per ognuna delle 115 prove, ogni esercizio in programma spiegato punto per punto: prima la
   risposta, poi il perché. Sono 377 esercizi in più rispetto a quelli svolti per intero, con 84 diagrammi di Hasse disegnati
 - **Definizioni e teoremi**: i 185 enunciati della dispensa con lo stesso numero. Sotto i teoremi c'è la dimostrazione (76
@@ -51,6 +57,8 @@ Il **formato** è quello delle cinque prove dal 16 giugno 2026 in poi: 6 domande
 - Le spiegazioni dell'archivio riassumono la traccia in una riga: vanno lette con il PDF originale aperto accanto, che è
   collegato a ogni esercizio
 - La durata della prova non è scritta sulle tracce: i 150 minuti delle simulazioni sono un'ipotesi e si possono cambiare
+- Gli enunciati collegati a un punto sono scelti a mano, leggendo la soluzione proposta: chi lo risolve in un altro modo può
+  aver bisogno di altri. Dicono che cosa si usa direttamente, non tutto quello che viene prima
 - Le frequenze degli argomenti vengono da una ricerca di parole chiave nei testi: sono un ordine di grandezza
 
 ## Struttura
@@ -61,8 +69,8 @@ Il **formato** è quello delle cinque prove dal 16 giugno 2026 in poi: 6 domande
     diagramma di Hasse
   - `generatori.js` — domande, ordini e congruenze a caso
   - `app.js` — pagine, correzione, area di lavoro, simulazioni
-  - `pagine_teoria.js` — schede della teoria, archivio prova per prova, enunciati e dimostrazioni, ricerca, disegno dei
-    diagrammi
+  - `pagine_teoria.js` — schede della teoria, archivio prova per prova, enunciati e dimostrazioni, «che cosa studiare»,
+    ricerca, disegno dei diagrammi
   - `lettore.js` — la dispensa in PDF: pagine, indice a salti, salvaposto, ricerca nel testo
 - `sorgenti/contenuti/`
   - `prove.js` — argomenti, frequenze, composizione delle cinque prove
@@ -70,6 +78,7 @@ Il **formato** è quello delle cinque prove dal 16 giugno 2026 in poi: 6 domande
   - `esercizi_nuovi.js`, `esercizi_anni.js`, `esercizi_2012_2022.js` — gli esercizi
   - `guide.js` — le guide
   - `teoria.js` — le schede dei tipi di esercizio e a quali tipi appartengono gli esercizi e le domande del sito
+  - `serve.js` — gli enunciati che servono per ogni punto di esercizi, domande e archivio
   - `archivio/` — l'archivio spiegato: `indice.js` (formato delle voci, elenco delle prove), un file per gruppo di anni
     (`a2012.js`, …, `a2025_2026.js`), `fuori.js` (gli esercizi che non sono in programma)
   - `dispensa.js` — enunciati e dimostrazioni, generato da `strumenti/dispensa.py`: **non si modifica a mano**
@@ -88,8 +97,8 @@ Serve solo Node.js, senza pacchetti da installare.
 
 ```bash
 node strumenti/costruisci.mjs    # scrive PalestraAlgebra.html
-node strumenti/verifica.mjs      # circa 34.500 controlli, una ventina di secondi
-node strumenti/verifica.mjs archivio    # solo una parte: domande, esercizi, teoria, archivio, dispensa, generatori
+node strumenti/verifica.mjs      # circa 44.500 controlli, meno di mezzo minuto
+node strumenti/verifica.mjs archivio    # solo una parte: domande, esercizi, teoria, archivio, serve, dispensa, generatori
 ```
 
 **Se cambia la dispensa**, dopo aver aggiornato `../DispensaAlgebraNuova.pdf`:
@@ -109,6 +118,11 @@ Per l'archivio ogni punto di ogni voce ha il suo controllo: `C(voce, punto, cond
 `M(voce, punti)` segna i punti che sono definizioni o ragionamenti generali, riletti a mano (292 su 1419). La verifica
 segnala un punto senza controllo, un diagramma diverso da quello calcolato e un esercizio dimenticato in una prova.
 
+Per «che cosa studiare» controlla che ogni punto abbia i suoi enunciati e che ogni numero esista nella dispensa. Che siano
+quelli giusti non lo può sapere: sono stati scelti leggendo i punti e poi confrontati con le domande originali delle prove,
+cercando quelle che nominano una cosa (per esempio «iniettiva») senza il suo enunciato e gli enunciati di cui la domanda non
+parla. Su 2057 punti qualcuno discutibile può essere rimasto: si corregge in `serve.js`.
+
 Per la dispensa controlla che il PDF dentro il sito sia quello della cartella, che ogni salto arrivi sul titolo giusto,
 che enunciati e dimostrazioni abbiano le stesse parole del PDF nello stesso ordine e che tutte le formule si compilino.
 
@@ -122,7 +136,9 @@ che enunciati e dimostrazioni abbiano le stesse parole del PDF nello stesso ordi
 5. Per l'archivio: la data va in fondo a `PROVE_TUTTE` (`archivio/indice.js`), gli esercizi che non sono già tra quelli
    del sito vanno nel file dell'anno con `VOCE(…)`, quelli su polinomi e grafi in `fuori.js`; i controlli in
    `strumenti/verifica/archivio/`. In `teoria.js`, in fondo, si dice a quali tipi appartengono domande ed esercizi nuovi
-6. Si ricostruisce e si verifica
+6. In `serve.js` si aggiunge una riga per ogni domanda ed esercizio nuovo, con i numeri degli enunciati che servono per
+   ogni punto: senza, la verifica segnala che manca
+7. Si ricostruisce e si verifica
 
 Nei testi le formule stanno tra `$…$` o `$$…$$`; le abbreviazioni (`\pw`, `\im`, `\ant`, `\ba`, `\meno`, `\sse`, …) sono
 definite in `app.js`.
